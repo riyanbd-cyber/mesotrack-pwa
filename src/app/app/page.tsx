@@ -1,10 +1,9 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 
-export default async function DashboardPage() {
-  await cookies();
+async function DashboardContent() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -48,5 +47,13 @@ export default async function DashboardPage() {
         </Link>
       </div>
     </main>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen p-8">Loading...</main>}>
+      <DashboardContent />
+    </Suspense>
   );
 }
