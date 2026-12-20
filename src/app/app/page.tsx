@@ -1,10 +1,10 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 
-export const dynamic = 'force-dynamic';
-
 export default async function DashboardPage() {
+  await cookies();
   const supabase = await createClient();
   const {
     data: { user },
