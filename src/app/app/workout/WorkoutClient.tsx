@@ -506,10 +506,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3">
-        <div className="mb-2 flex items-center justify-between text-xs text-neutral-400">
-          <span className="font-medium text-neutral-200">Weekly Direct + Fractional Volume</span>
-          <span>{deloadSlotsCount > 0 ? `Deload signal: ${deloadSlotsCount} slot(s) at soreness 3` : "Checked sets in active mesocycle"}</span>
-        </div>
+        
         <div className="flex flex-wrap gap-2">
           {Object.entries(WEEKLY_VOLUME_TARGETS).map(([muscle, target]) => {
             const val = Number((weeklyVolume[muscle] ?? 0).toFixed(1));
@@ -709,40 +706,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-neutral-950/70 px-4 py-3 text-xs text-neutral-300">
-        {(() => {
-          let doneSets = 0;
-          let tonnage = 0;
-          let peakE1rm = 0;
-          for (const slot of currentDay?.routine_slots ?? []) {
-            for (const ps of slot.prescribed_sets) {
-              const d = logs[`${slot.id}:${ps.set_number}`];
-              if (!d?.done) continue;
-              const load = Number(d.load || 0);
-              const reps = Number(d.reps || 0);
-              doneSets += 1;
-              tonnage += load * reps;
-              const e1rm = reps > 0 ? load * (1 + reps / 30) : load;
-              if (e1rm > peakE1rm) peakE1rm = e1rm;
-            }
-          }
-          return (
-            <>
-              <span>Checked Sets: <strong className="text-white">{doneSets}</strong></span>
-              <span>Session Tonnage: <strong className="text-white">{Math.round(tonnage)} {unit}</strong></span>
-            </>
-          );
-        })()}
-        {queuedCount > 0 && (
-          <button
-            type="button"
-            onClick={() => { void flushOfflineQueue(); }}
-            className="rounded border border-amber-600/70 bg-amber-950/50 px-2.5 py-1 text-amber-300"
-          >
-            Sync {queuedCount} queued
-          </button>
-        )}
-      </div>
+      
     </div>
   );
 }
