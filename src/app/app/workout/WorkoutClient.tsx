@@ -38,6 +38,116 @@ const SYNERGIST_CREDIT: Record<string, Array<[string, number]>> = {
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+type ExerciseOption = { id: string; name: string; muscle_group: string };
+
+function ExerciseCombobox({
+  value,
+  options,
+  onSelect,
+}: {
+  value: string;
+  options: ExerciseOption[];
+  onSelect: (exerciseId: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const current = options.find((o) => o.id === value);
+  const currentLabel = current ? `${current.name} (${current.muscle_group})` : "";
+
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? options.filter((o) =>
+        `${o.name} ${o.muscle_group}`.toLowerCase().includes(q)
+      )
+    : options;
+
+  return (
+    <div
+      className="relative min-w-[240px]"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setOpen(false);
+          setQuery("");
+        }
+      }}
+    >
+      <div className="relative flex items-center">
+        <input
+          type="text"
+          value={open ? query : currentLabel}
+          placeholder={currentLabel || "Search exercise..."}
+          onFocus={() => {
+            setQuery("");
+            setOpen(true);
+          }}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setOpen(false);
+              setQuery("");
+              (e.currentTarget as HTMLInputElement).blur();
+            } else if (e.key === "Enter" && open && filtered.length > 0) {
+              e.preventDefault();
+              onSelect(filtered[0].id);
+              setOpen(false);
+              setQuery("");
+            }
+          }}
+          className="w-full pr-8 px-3 py-1.5 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm font-semibold focus:outline-none focus:border-neutral-500"
+        />
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Toggle exercise list"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            if (open) {
+              setOpen(false);
+              setQuery("");
+            } else {
+              setQuery("");
+              setOpen(true);
+            }
+          }}
+          className="absolute right-2 text-neutral-400 hover:text-neutral-200 text-xs px-1"
+        >
+          v
+        </button>
+      </div>
+
+      {open && (
+        <div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-neutral-700 bg-neutral-950 shadow-xl">
+          {filtered.length === 0 ? (
+            <div className="px-3 py-2 text-xs text-neutral-400">No matching exercise</div>
+          ) : (
+            filtered.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onSelect(item.id);
+                  setOpen(false);
+                  setQuery("");
+                }}
+                className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-neutral-800 ${
+                  item.id === value ? "bg-neutral-900 text-white font-medium" : "text-neutral-200"
+                }`}
+              >
+                <span>{item.name}</span>
+                <span className="ml-2 text-neutral-400">{item.muscle_group}</span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function WorkoutClient({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState('');
@@ -406,9 +516,11 @@ export default function WorkoutClient({ userId }: { userId: string }) {
               <div key={slot.id} className="p-5 rounded-xl border border-neutral-800 bg-neutral-950/60 text-neutral-200 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <select value={slot.exercise_id} onChange={(e) => swapExercise(slot.id, e.target.value)} className="px-3 py-1.5 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 font-semibold">
-                      {exercises.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.muscle_group})</option>)}
-                    </select>
+                    <ExerciseCombobox
+                      value={slot.exercise_id}
+                      options={exercises}
+                      onSelect={(exerciseId) => swapExercise(slot.id, exerciseId)}
+                    />
                     <button onClick={() => setRestSecondsLeft(slot.rest_seconds)} className="px-2.5 py-1 rounded border border-neutral-700 text-xs">
                       Timer {slot.rest_seconds}s
                     </button>
