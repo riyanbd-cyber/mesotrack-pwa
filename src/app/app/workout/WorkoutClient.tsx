@@ -333,6 +333,8 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     "Lower",
     "Accessories",
     "Full Body",
+    "Chest & Back",
+    "Arms & Shoulders",
     "Rest & Recovery",
   ];
 
@@ -340,21 +342,22 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     const day = activeSchedule?.schedule_days.find((d) => d.id === dayId);
     const prefix = day ? `Day ${day.day_index + 1} — ` : "";
     const nextLabel = split === "Rest & Recovery" ? split : `${prefix}${split}`;
+    const nextType = split === "Rest & Recovery" ? "rest" : "workout";
 
     setSchedules((prev) =>
       prev.map((sch) => ({
         ...sch,
         schedule_days: sch.schedule_days.map((d) =>
-          d.id === dayId ? { ...d, label: nextLabel } : d
+          d.id === dayId ? { ...d, title: nextLabel, day_type: nextType } : d
         ),
       }))
     );
 
     try {
-      await api({ action: "update_day_label", dayId, label: nextLabel });
-      setStatusMsg(`Updated day to ${nextLabel}`);
+      await api({ action: "update_day_label", dayId, title: nextLabel, dayType: nextType });
+      setStatusMsg(`Updated to ${nextLabel}`);
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : "Failed to update day");
+      setStatusMsg(err instanceof Error ? err.message : "Failed to update day split");
       await loadAll();
     }
   }
@@ -549,7 +552,22 @@ export default function WorkoutClient({ userId }: { userId: string }) {
             className={`p-3 rounded-xl border text-left ${day.day_index === selectedDayIndex ? 'border-white bg-neutral-800 text-white' : 'border-neutral-800 bg-neutral-950/60 text-neutral-200'}`}
           >
             <div className="text-xs text-neutral-400">{DAY_LABELS[day.day_index]}</div>
-            <div className="text-sm font-semibold truncate">{day.title}</div>
+            <div className="text-sm font-semibold truncate"><select
+                aria-label="Select workout split for this day"
+                value={DAY_SPLIT_OPTIONS.find((opt) => (day.title ?? "").includes(opt)) ?? "Push"}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  void updateDayLabel(day.id, e.target.value);
+                }}
+                className="mt-1 w-full bg-neutral-900 text-neutral-100 text-xs font-semibold border border-neutral-600 hover:border-neutral-400 focus:border-white rounded px-1.5 py-1 cursor-pointer"
+              >
+                {DAY_SPLIT_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt} className="bg-neutral-900 text-neutral-100">
+                    {opt}
+                  </option>
+                ))}
+              </select></div>
             <div className="text-[11px] uppercase text-neutral-400 mt-1">{day.day_type}</div>
           </button>
         ))}
