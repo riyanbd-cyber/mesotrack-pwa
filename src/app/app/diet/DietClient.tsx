@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { getAuthedUserId, pullDietProfileFromCloud, syncDietProfileToCloud } from "@/lib/mesotrackSync";
 
 type Sex = "male" | "female";
 type Goal = "cut" | "maintain" | "bulk";
@@ -45,6 +46,9 @@ export default function DietClient() {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
   const [savedMsg, setSavedMsg] = useState("");
+  const [cloudSynced, setCloudSynced] = useState(false);
+  const [showBudgetDrawer, setShowBudgetDrawer] = useState(false);
+  const [oilTbsp, setOilTbsp] = useState(1);
   const [checkedMeals, setCheckedMeals] = useState<Record<string, boolean>>({});
   const [rawCookedMode, setRawCookedMode] = useState<"raw" | "cooked">("raw");
 
@@ -56,6 +60,15 @@ export default function DietClient() {
         setProfile((p) => ({ ...p, ...parsed }));
       }
     } catch {}
+    void (async () => {
+      const uid = await getAuthedUserId();
+      if (!uid) return;
+      const remote = await pullDietProfileFromCloud();
+      if (remote) {
+        setProfile((p) => ({ ...p, ...remote }));
+        setCloudSynced(true);
+      }
+    })();
   }, []);
 
   const metrics = useMemo(() => {
@@ -173,7 +186,13 @@ export default function DietClient() {
   function savePlan() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-      setSavedMsg("Plan saved on this device.");
+      setSavedMsg("Plan saved locally.");
+      void syncDietProfileToCloud(profile).then((ok) => {
+        if (ok) {
+          setCloudSynced(true);
+          setSavedMsg("Plan saved & synced to Supabase.");
+        }
+      });
       setTimeout(() => setSavedMsg(""), 3000);
     } catch {}
   }
@@ -184,7 +203,7 @@ export default function DietClient() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
-              MesoTrek Hub · Diet &amp; Macros
+              MesoTrek Hub · Diet &amp; Macros · {cloudSynced ? "Cloud Synced" : "Local Draft"}
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">
               Your Nutrition Setup
@@ -563,6 +582,55 @@ export default function DietClient() {
             </div>
           </div>
         )}
+
+        {/* BD Budget Protein & Oil-Trap Drawer */}
+        <div className="rounded-2xl border border-white/10 bg-[#11151B] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                Dhaka Kitchen Guard
+              </p>
+              <h3 className="text-sm font-bold text-white">
+                Budget Protein Value &amp; Cooking Oil Trap
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowBudgetDrawer((v) => !v)}
+              className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white hover:border-emerald-400/50 cursor-pointer"
+            >
+              {showBudgetDrawer ? "Hide Guard" : "Open Guard"}
+            </button>
+          </div>
+          {showBudgetDrawer && (
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4 space-y-2 text-xs">
+                <p className="font-bold text-emerald-300">Typical Protein Density (per 100g)</p>
+                <div className="flex justify-between text-[#C6CED8]"><span>Chicken Breast (raw)</span><span className="tabular-nums-ui">~23g P</span></div>
+                <div className="flex justify-between text-[#C6CED8]"><span>Whole Egg (1 large ~50g)</span><span className="tabular-nums-ui">~6.3g P</span></div>
+                <div className="flex justify-between text-[#C6CED8]"><span>Rui / Pangash / Tilapia</span><span className="tabular-nums-ui">~18–20g P</span></div>
+                <div className="flex justify-between text-[#C6CED8]"><span>Thick Dal (cooked)</span><span className="tabular-nums-ui">~7–9g P</span></div>
+              </div>
+              <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-4 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <p className="font-bold text-amber-200">Hidden Curry Oil Calculator</p>
+                  <span className="font-bold text-amber-300 tabular-nums-ui">+{oilTbsp * 120} kcal</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={6}
+                  value={oilTbsp}
+                  onChange={(e) => setOilTbsp(Number(e.target.value))}
+                  className="w-full accent-emerald-400"
+                />
+                <p className="text-[#C6CED8] tabular-nums-ui">
+                  {oilTbsp} tbsp oil ≈ {oilTbsp * 120} kcal. Measure oil before bhuna/tarka so cuts stay honest.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

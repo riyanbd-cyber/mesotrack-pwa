@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
+import { syncCheckInToCloud } from "@/lib/mesotrackSync";
 
 type Goal = "cut" | "maintain" | "bulk";
 type PrepMode = "prep" | "bulk" | "peak";
@@ -219,6 +220,7 @@ export default function AppHubPage() {
       };
       localStorage.setItem(DIET_KEY, JSON.stringify(merged));
       setDietProfile(merged);
+      void syncCheckInToCloud({ date: today, weightKg: w, waistIn: n });
     } catch {}
     setCheckInOpen(false);
     setSavedToast(`Logged ${w} kg · ${n}" navel waist (${today})`);

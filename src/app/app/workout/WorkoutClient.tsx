@@ -158,7 +158,10 @@ function ExerciseCombobox({
   );
 }
 
+import { syncSessionProofToCloud } from "@/lib/mesotrackSync";
+
 export default function WorkoutClient({ userId }: { userId: string }) {
+  const [proofModal, setProofModal] = useState<{ dayLabel: string; totalSets: number; totalVolumeKg: number; savedAt: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState('');
   const [unit, setUnit] = useState<'kg' | 'lb'>('kg');
