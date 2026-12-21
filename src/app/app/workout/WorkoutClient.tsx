@@ -17,6 +17,8 @@ type ScheduleDay = {
 };
 type Schedule = { id: string; name: string; is_active: boolean; schedule_days: ScheduleDay[] };
 type LogDraft = { load: string; reps: string; rir: string; done: boolean };
+type PrevSet = { load: number; reps: number; rir: number | null; unit: string };
+const PREV_KEY = "mesotrack_prev_sets_v1";
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -33,6 +35,14 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   const [customExName, setCustomExName] = useState('');
   const [customExMuscle, setCustomExMuscle] = useState('Chest');
   const [restSecondsLeft, setRestSecondsLeft] = useState<number | null>(null);
+  const [prevSets, setPrevSets] = useState<Record<string, PrevSet>>({});
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(PREV_KEY);
+      if (raw) setPrevSets(JSON.parse(raw));
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (restSecondsLeft === null || restSecondsLeft <= 0) return;
@@ -164,6 +174,17 @@ export default function WorkoutClient({ userId }: { userId: string }) {
       };
     });
     await api({ action: 'save_session', dayId: currentDay.id, sets });
+    const nextPrev = { ...prevSets };
+    for (const row of sets) {
+      nextPrev[`${row.exercise_id}:${row.set_number}`] = {
+        load: row.load,
+        reps: row.reps,
+        rir: row.rir,
+        unit: row.unit,
+      };
+    }
+    setPrevSets(nextPrev);
+    try { localStorage.setItem(PREV_KEY, JSON.stringify(nextPrev)); } catch {}
     setStatusMsg(`Saved ${sets.length} sets for ${currentDay.title}.`);
   }
 
@@ -273,10 +294,26 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                                 </select>
                               ) : ps.set_type}
                             </td>
-                            <td>{ps.target_reps_min}–{ps.target_reps_max} @ {ps.target_rir ?? '-'} RIR</td>
-                            <td><input type="number" step="0.5" value={draft.load} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))} className="w-20 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
-                            <td><input type="number" value={draft.reps} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
-                            <td><input type="number" step="0.5" value={draft.rir} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
+                            <td>
+                          <div>{ps.target_reps_min}–{ps.target_reps_max} @ {ps.target_rir ?? '-'} RIR</div>
+                          {(() => {
+                            const prev = prevSets[`${slot.exercise_id}:${ps.set_number}`];
+                            if (!prev) return null;
+                            const step = unit === 'kg' ? 2.5 : 5;
+                            const bump = prev.reps >= ps.target_reps_max;
+                            const nextLoad = bump ? prev.load + step : prev.load;
+                            const nextReps = bump ? ps.target_reps_min : prev.reps + 1;
+                            return (
+                              <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px]">
+                                <span className="text-neutral-400">Prev: {prev.load}{prev.unit}×{prev.reps}{prev.rir !== null ? ` @ ${prev.rir}` : ''}</span>
+                                <span className="text-emerald-400 font-medium">Next: {nextLoad}{unit}×{nextReps}</span>
+                              </div>
+                            );
+                          })()}
+                        </td>
+                            <td><input type="number" inputMode="decimal" step="0.5" value={draft.load} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))} className="w-20 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
+                            <td><input type="number" inputMode="numeric" value={draft.reps} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
+                            <td><input type="number" inputMode="decimal" step="0.5" value={draft.rir} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
                             <td><input type="checkbox" checked={draft.done} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, done: e.target.checked } }))} /></td>
                           </tr>
                         );
