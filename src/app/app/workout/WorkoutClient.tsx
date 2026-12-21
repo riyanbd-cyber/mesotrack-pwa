@@ -730,7 +730,6 @@ export default function WorkoutClient({ userId }: { userId: string }) {
             <>
               <span>Checked Sets: <strong className="text-white">{doneSets}</strong></span>
               <span>Session Tonnage: <strong className="text-white">{Math.round(tonnage)} {unit}</strong></span>
-              <span>Peak e1RM: <strong className="text-emerald-400">{peakE1rm.toFixed(1)} {unit}</strong></span>
             </>
           );
         })()}
