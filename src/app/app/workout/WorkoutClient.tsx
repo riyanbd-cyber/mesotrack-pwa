@@ -486,17 +486,6 @@ export default function WorkoutClient({ userId }: { userId: string }) {
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <select value={activeScheduleId} onChange={(e) => setActiveScheduleId(e.target.value)} className="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm">
-            {schedules.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-          <button onClick={() => setEditMode((v) => !v)} className="px-3 py-2 rounded border border-neutral-700 text-sm">
-            {editMode ? 'Done Editing' : 'Edit Plan'}
-          </button>
-          <button onClick={() => setUnit((u) => (u === 'kg' ? 'lb' : 'kg'))} className="px-3 py-2 rounded border border-neutral-700 text-sm uppercase">
-            {unit}
-          </button>
-        </div>
         <div className="flex items-center gap-3">
           {restSecondsLeft !== null && restSecondsLeft > 0 && (
             <span className="px-3 py-1.5 rounded bg-neutral-800 text-sm font-mono">Rest: {restSecondsLeft}s</span>
