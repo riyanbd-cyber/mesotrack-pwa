@@ -500,9 +500,15 @@ export default function WorkoutClient({ userId }: { userId: string }) {
           {restSecondsLeft !== null && restSecondsLeft > 0 && (
             <span className="px-3 py-1.5 rounded bg-neutral-800 text-sm font-mono">Rest: {restSecondsLeft}s</span>
           )}
-          <button onClick={saveSession} className="px-4 py-2 rounded bg-white text-black font-medium text-sm">
-            Finish & Save Session
-          </button>
+          <button
+  type="button"
+  onClick={() => { void saveSession(); }}
+  className="group relative inline-flex w-full sm:w-auto items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-emerald-300/45 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600 px-6 py-3.5 text-sm font-bold tracking-wide text-[#05110B] shadow-[0_0_28px_rgba(16,185,129,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition-all duration-150 hover:brightness-110 hover:shadow-[0_0_36px_rgba(16,185,129,0.45),inset_0_1px_0_rgba(255,255,255,0.6)] active:scale-[0.98] cursor-pointer"
+>
+  <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+  <span className="relative">Finish &amp; Save Session</span>
+  <span className="relative text-base leading-none transition-transform duration-150 group-hover:translate-x-0.5">⚡</span>
+</button>
         </div>
       </div>
 
