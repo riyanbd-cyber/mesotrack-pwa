@@ -53,7 +53,7 @@ const PREP_MODES: Record<
   { title: string; badge: string; note: string; hydration: string }
 > = {
   prep: {
-    title: "WNBF Cut / Prep",
+    title: "Cut / Prep",
     badge: "DEFICIT LOCKED",
     note: "Preserve bar speed & protein floor; let waist trend down before cutting carbs further.",
     hydration: "3.5–4.5L + ORS on heavy sweat days",
@@ -245,7 +245,7 @@ export default function AppHubPage() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/12 px-3 py-0.5 text-[11px] font-bold uppercase tracking-widest text-emerald-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
-                WNBF Command Hub
+                Iron Command Hub
               </span>
               <span className="rounded-full border border-emerald-500/25 bg-[#11151B] px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
                 {modeMeta.badge}
