@@ -163,6 +163,17 @@ import { syncSessionProofToCloud } from "@/lib/mesotrackSync";
 import { MuscleMapHeatOverlay, PlateBarLoaderVisualizer } from "@/components/MesoCraftModules";
 
 export default function WorkoutClient({ userId }: { userId: string }) {
+  const SET_TYPE_DRAFT_KEY = "mesotrack_set_types_draft_v1";
+  const normalizeSetType = (raw: string) => {
+    const v = String(raw || "").toLowerCase();
+    if (v === "wk" || v === "working" || v === "working set") return "working";
+    if (v === "warmup" || v === "warm-up" || v === "warm-up set") return "warmup";
+    if (v === "drop" || v === "drop set") return "drop";
+    if (v === "myo" || v === "myo-rep" || v === "myo-rep set") return "myo";
+    if (v === "partial" || v === "partial set") return "partial";
+    return "normal";
+  };
+
   const [proofModal, setProofModal] = useState<{ dayLabel: string; totalSets: number; totalVolumeKg: number; savedAt: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState('');
