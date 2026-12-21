@@ -512,7 +512,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
           <button
             key={day.id}
             onClick={() => setSelectedDayIndex(day.day_index)}
-            className={`p-3 rounded-xl border text-left ${day.day_index === selectedDayIndex ? 'border-white bg-neutral-800 text-white' : 'border-neutral-800 bg-neutral-950/60 text-neutral-200'}`}
+            className={`p-3 rounded-xl border text-left transition-all ${day.day_index === selectedDayIndex ? "border-emerald-400/60 bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[0_0_0_1px_rgba(16,185,129,0.2)]" : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"}`}
           >
             <div className="text-xs text-neutral-400">{DAY_LABELS[day.day_index]}</div>
             <div className="text-sm font-semibold truncate"><select
@@ -573,7 +573,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="text-neutral-400 border-b border-neutral-800 bg-neutral-950/60 text-neutral-200 text-left">
+                      <tr className="text-[11px] uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)] bg-[var(--bg-input)]/70 text-left">
                         <th className="py-1.5">Set</th><th>Type</th><th>Target</th><th>Load ({unit})</th><th>Reps</th><th>RIR</th><th>Partials</th><th>Done</th>
                         <th className="py-1.5">Del</th>
                       </tr>
@@ -620,10 +620,10 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             );
                           })()}
                         </td>
-                            <td><input type="number" inputMode="decimal" step="0.5" value={draft.load} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))} className="w-20 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
-                            <td><input type="number" inputMode="numeric" value={draft.reps} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
-                            <td><input type="number" inputMode="decimal" step="0.5" value={draft.rir} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
-                            <td><input type="number" inputMode="numeric" placeholder="0p" value={draft.partials ?? ""} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, partials: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
+                            <td><input type="number" inputMode="decimal" step="0.5" value={draft.load} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))} className="w-20 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-400/60 transition-colors" /></td>
+                            <td><input type="number" inputMode="numeric" value={draft.reps} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-400/60 transition-colors" /></td>
+                            <td><input type="number" inputMode="decimal" step="0.5" value={draft.rir} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-400/60 transition-colors" /></td>
+                            <td><input type="number" inputMode="numeric" placeholder="0p" value={draft.partials ?? ""} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, partials: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-400/60 transition-colors" /></td>
                           <td><input type="checkbox" checked={draft.done} onChange={(e) => {
                               const checked = e.target.checked;
                               setLogs((p) => ({ ...p, [key]: { ...draft, done: checked } }));
