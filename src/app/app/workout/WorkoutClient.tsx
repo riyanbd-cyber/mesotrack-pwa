@@ -1,5 +1,6 @@
 'use client';
 
+import { RestTimerControl } from "@/components/RestTimerControl";
 import { useEffect, useState } from 'react';
 
 type Exercise = { id: string; name: string; muscle_group: string; equipment: string; default_cue: string };
