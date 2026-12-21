@@ -1,0 +1,539 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+
+type Sex = "male" | "female";
+type Goal = "cut" | "maintain" | "bulk";
+
+interface Profile {
+  sex: Sex;
+  age: number;
+  feet: number;
+  inches: number;
+  weightKg: number;
+  activity: number;
+  waistIn: number;
+  neckIn: number;
+  hipIn: number;
+  goal: Goal;
+}
+
+const STORAGE_KEY = "mesotrack_diet_plan_v1";
+
+const DEFAULT_PROFILE: Profile = {
+  sex: "male",
+  age: 26,
+  feet: 5,
+  inches: 7,
+  weightKg: 75,
+  activity: 1.55,
+  waistIn: 35,
+  neckIn: 15,
+  hipIn: 38,
+  goal: "cut",
+};
+
+const ACTIVITY_OPTIONS = [
+  { label: "Sedentary (Desk job, little exercise)", value: 1.2 },
+  { label: "Light (1–3 gym days/week)", value: 1.375 },
+  { label: "Moderate (4–5 gym days/week)", value: 1.55 },
+  { label: "Hardcore (6 days heavy lifting)", value: 1.725 },
+];
+
+export default function DietClient() {
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
+  const [savedMsg, setSavedMsg] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Profile;
+        setProfile((p) => ({ ...p, ...parsed }));
+      }
+    } catch {}
+  }, []);
+
+  const metrics = useMemo(() => {
+    const heightIn = Math.max(48, profile.feet * 12 + profile.inches);
+    const heightCm = heightIn * 2.54;
+    const heightM = heightCm / 100;
+    const bmi = profile.weightKg / (heightM * heightM);
+
+    // Mifflin-St Jeor BMR
+    const bmr =
+      profile.sex === "male"
+        ? 10 * profile.weightKg + 6.25 * heightCm - 5 * profile.age + 5
+        : 10 * profile.weightKg + 6.25 * heightCm - 5 * profile.age - 161;
+    const tdee = Math.round(bmr * profile.activity);
+
+    // US Navy Body Fat % (inches)
+    let bfPercent = 18;
+    if (profile.sex === "male" && profile.waistIn > profile.neckIn) {
+      bfPercent =
+        86.01 * Math.log10(profile.waistIn - profile.neckIn) -
+        70.041 * Math.log10(heightIn) +
+        36.76;
+    } else if (
+      profile.sex === "female" &&
+      profile.waistIn + profile.hipIn > profile.neckIn
+    ) {
+      bfPercent =
+        163.205 *
+          Math.log10(profile.waistIn + profile.hipIn - profile.neckIn) -
+        97.684 * Math.log10(heightIn) -
+        78.387;
+    }
+    bfPercent = Math.max(4, Math.min(55, bfPercent));
+
+    const fatMassKg = profile.weightKg * (bfPercent / 100);
+    const leanMassKg = profile.weightKg - fatMassKg;
+
+    let bmiLabel = "Healthy Weight";
+    if (bmi < 18.5) bmiLabel = "Underweight";
+    else if (bmi >= 25 && bmi < 30) bmiLabel = "Overweight (or high muscle)";
+    else if (bmi >= 30) bmiLabel = "Obese (check waist & BF%)";
+
+    const goalDelta =
+      profile.goal === "cut" ? -450 : profile.goal === "bulk" ? 250 : 0;
+    const targetCalories = Math.max(1300, tdee + goalDelta);
+    const proteinG = Math.round(profile.weightKg * (profile.goal === "cut" ? 2.0 : 1.8));
+    const fatG = Math.round(Math.max(40, (targetCalories * 0.23) / 9));
+    const carbsG = Math.max(
+      80,
+      Math.round((targetCalories - proteinG * 4 - fatG * 9) / 4)
+    );
+    const waterL = Number((profile.weightKg * 0.04).toFixed(1));
+
+    return {
+      bmi: Number(bmi.toFixed(1)),
+      bmiLabel,
+      bmr: Math.round(bmr),
+      tdee,
+      bfPercent: Number(bfPercent.toFixed(1)),
+      leanMassKg: Number(leanMassKg.toFixed(1)),
+      fatMassKg: Number(fatMassKg.toFixed(1)),
+      targetCalories,
+      proteinG,
+      fatG,
+      carbsG,
+      waterL,
+    };
+  }, [profile]);
+
+  const dietChart = useMemo(() => {
+    const chickenG = Math.max(200, Math.round((metrics.proteinG * 0.55) / 0.23 / 10) * 10);
+    const cookedRiceG = Math.max(200, Math.round((metrics.carbsG * 0.55) / 0.28 / 10) * 10);
+    const oatsG = Math.max(40, Math.round((metrics.carbsG * 0.15) / 0.66 / 5) * 5);
+
+    return [
+      {
+        meal: "Meal 1 — First Meal / Pre-Work",
+        items: [
+          `3 whole eggs + 2 egg whites`,
+          `${oatsG}g oats (or 2 slices brown bread)`,
+          `1 medium banana (kola)`,
+        ],
+        note: "Steady energy + morning protein anchor",
+      },
+      {
+        meal: "Meal 2 — Main Midday Meal",
+        items: [
+          `${Math.round(chickenG * 0.5)}g chicken breast (raw weight)`,
+          `${Math.round(cookedRiceG * 0.5)}g cooked white rice`,
+          `150g thick/watery dal (lentils) + salad`,
+        ],
+        note: "Keep cooking oil measured (max 1 tsp)",
+      },
+      {
+        meal: "Meal 3 — Pre-Workout / Evening",
+        items: [
+          `2 slices brown bread (or 150g boiled potato)`,
+          `1 tbsp peanut butter or 1 banana`,
+          `Water + 1 packet ORS if training hard in heat`,
+        ],
+        note: "Light, fast-digesting carbs before lifting",
+      },
+      {
+        meal: "Meal 4 — Post-Workout Dinner",
+        items: [
+          `${Math.round(chickenG * 0.5)}g chicken breast (raw weight) or lean fish`,
+          `${Math.round(cookedRiceG * 0.5)}g cooked white rice`,
+          `150g dal + mixed vegetables`,
+        ],
+        note: "Replenishes glycogen and supports recovery",
+      },
+    ];
+  }, [metrics]);
+
+  function savePlan() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+      setSavedMsg("Plan saved on this device.");
+      setTimeout(() => setSavedMsg(""), 3000);
+    } catch {}
+  }
+
+  return (
+    <div className="min-h-screen bg-[#090b0e] text-[#F3F5F8] px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-3xl flex flex-col gap-6">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
+              MesoTrek Hub · Diet &amp; Macros
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">
+              Your Nutrition Setup
+            </h1>
+          </div>
+          <Link
+            href="/app/workout"
+            className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs text-[#9AA4B2] hover:text-white transition"
+          >
+            ← Workout Portal
+          </Link>
+        </div>
+
+        {/* 4-Step Progress Strip */}
+        <div className="grid grid-cols-4 gap-2">
+          {[
+            { n: 1, label: "1. Info" },
+            { n: 2, label: "2. Body Stats" },
+            { n: 3, label: "3. Goal" },
+            { n: 4, label: "4. Diet Chart" },
+          ].map((item) => (
+            <button
+              key={item.n}
+              type="button"
+              onClick={() => setStep(item.n as 1 | 2 | 3 | 4)}
+              className={`rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                step === item.n
+                  ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-300"
+                  : step > item.n
+                  ? "border-emerald-500/25 bg-[#11151B] text-[#F3F5F8]"
+                  : "border-white/10 bg-[#11151B]/60 text-[#9AA4B2]"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {/* STEP 1 */}
+        {step === 1 && (
+          <div className="rounded-2xl border border-white/10 bg-[#11151B] p-6 flex flex-col gap-5">
+            <div>
+              <h2 className="text-lg font-semibold">Step 1: Basic Information</h2>
+              <p className="text-xs text-[#9AA4B2] mt-1">
+                Height in feet/inches and tape measurements in inches—just like a local tailor measures.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
+                Sex
+                <select
+                  value={profile.sex}
+                  onChange={(e) => setProfile({ ...profile, sex: e.target.value as Sex })}
+                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white"
+                >
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
+                Age
+                <input
+                  type="number"
+                  value={profile.age}
+                  onChange={(e) => setProfile({ ...profile, age: Number(e.target.value) || 0 })}
+                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
+                Height (ft)
+                <input
+                  type="number"
+                  value={profile.feet}
+                  onChange={(e) => setProfile({ ...profile, feet: Number(e.target.value) || 0 })}
+                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
+                Height (in)
+                <input
+                  type="number"
+                  value={profile.inches}
+                  onChange={(e) => setProfile({ ...profile, inches: Number(e.target.value) || 0 })}
+                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
+                Current Weight (kg)
+                <input
+                  type="number"
+                  step="0.5"
+                  value={profile.weightKg}
+                  onChange={(e) => setProfile({ ...profile, weightKg: Number(e.target.value) || 0 })}
+                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
+                Training / Activity Level
+                <select
+                  value={profile.activity}
+                  onChange={(e) => setProfile({ ...profile, activity: Number(e.target.value) })}
+                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white"
+                >
+                  {ACTIVITY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 flex flex-col gap-3">
+              <p className="text-xs font-semibold text-emerald-300">
+                Tape Measurements (for Body Fat % &amp; Lean Body Mass)
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
+                  Navel Waist (in)
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={profile.waistIn}
+                    onChange={(e) => setProfile({ ...profile, waistIn: Number(e.target.value) || 0 })}
+                    className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
+                  Neck (in)
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={profile.neckIn}
+                    onChange={(e) => setProfile({ ...profile, neckIn: Number(e.target.value) || 0 })}
+                    className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                  />
+                </label>
+                {profile.sex === "female" && (
+                  <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
+                    Hip (in)
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={profile.hipIn}
+                      onChange={(e) => setProfile({ ...profile, hipIn: Number(e.target.value) || 0 })}
+                      className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              className="rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-5 py-3 text-sm font-bold text-[#05110B] hover:brightness-110 transition cursor-pointer"
+            >
+              Calculate My Body Stats →
+            </button>
+          </div>
+        )}
+
+        {/* STEP 2 */}
+        {step === 2 && (
+          <div className="rounded-2xl border border-white/10 bg-[#11151B] p-6 flex flex-col gap-5">
+            <div>
+              <h2 className="text-lg font-semibold">Step 2: Your Body Composition &amp; Maintenance</h2>
+              <p className="text-xs text-[#9AA4B2] mt-1">
+                Estimated using the Mifflin-St Jeor formula and US Navy tape-measure method.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+                <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">Body Fat %</p>
+                <p className="mt-1 text-2xl font-bold text-amber-400 tabular-nums-ui">{metrics.bfPercent}%</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+                <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">Lean Body Mass</p>
+                <p className="mt-1 text-2xl font-bold text-emerald-400 tabular-nums-ui">{metrics.leanMassKg} kg</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+                <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">Fat Mass</p>
+                <p className="mt-1 text-2xl font-bold text-white tabular-nums-ui">{metrics.fatMassKg} kg</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+                <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">BMI</p>
+                <p className="mt-1 text-2xl font-bold text-white tabular-nums-ui">{metrics.bmi}</p>
+                <p className="text-[11px] text-[#9AA4B2] mt-0.5">{metrics.bmiLabel}</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+                <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">BMR (Resting)</p>
+                <p className="mt-1 text-2xl font-bold text-white tabular-nums-ui">{metrics.bmr}</p>
+                <p className="text-[11px] text-[#9AA4B2] mt-0.5">kcal / day</p>
+              </div>
+              <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4">
+                <p className="text-[11px] uppercase tracking-wider text-emerald-300">Maintenance (TDEE)</p>
+                <p className="mt-1 text-2xl font-bold text-emerald-300 tabular-nums-ui">{metrics.tdee}</p>
+                <p className="text-[11px] text-emerald-200/80 mt-0.5">kcal / day to stay same</p>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[#9AA4B2] hover:text-white cursor-pointer"
+              >
+                ← Back
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep(3)}
+                className="flex-1 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-5 py-3 text-sm font-bold text-[#05110B] hover:brightness-110 transition cursor-pointer"
+              >
+                Choose My Goal →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3 */}
+        {step === 3 && (
+          <div className="rounded-2xl border border-white/10 bg-[#11151B] p-6 flex flex-col gap-5">
+            <div>
+              <h2 className="text-lg font-semibold">Step 3: What Is Your Goal?</h2>
+              <p className="text-xs text-[#9AA4B2] mt-1">
+                We suggest calories based on your {metrics.tdee} kcal maintenance.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {[
+                { id: "cut", title: "Lose Weight (Cut)", desc: "-450 kcal/day · Keep muscle" },
+                { id: "maintain", title: "Maintain Weight", desc: "At TDEE · Recomp & performance" },
+                { id: "bulk", title: "Gain Muscle (Bulk)", desc: "+250 kcal/day · Clean lean bulk" },
+              ].map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setProfile({ ...profile, goal: g.id as Goal })}
+                  className={`rounded-xl border p-4 text-left transition cursor-pointer ${
+                    profile.goal === g.id
+                      ? "border-emerald-400/70 bg-emerald-500/15"
+                      : "border-white/10 bg-[#090b0e] hover:border-white/25"
+                  }`}
+                >
+                  <p className="text-sm font-bold text-white">{g.title}</p>
+                  <p className="text-xs text-[#9AA4B2] mt-1">{g.desc}</p>
+                </button>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+              <div>
+                <p className="text-[11px] uppercase text-[#9AA4B2]">Daily Calories</p>
+                <p className="text-xl font-bold text-emerald-400 tabular-nums-ui">{metrics.targetCalories}</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase text-[#9AA4B2]">Protein</p>
+                <p className="text-xl font-bold text-white tabular-nums-ui">{metrics.proteinG}g</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase text-[#9AA4B2]">Carbs</p>
+                <p className="text-xl font-bold text-white tabular-nums-ui">{metrics.carbsG}g</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase text-[#9AA4B2]">Fat</p>
+                <p className="text-xl font-bold text-white tabular-nums-ui">{metrics.fatG}g</p>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[#9AA4B2] hover:text-white cursor-pointer"
+              >
+                ← Back
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep(4)}
+                className="flex-1 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-5 py-3 text-sm font-bold text-[#05110B] hover:brightness-110 transition cursor-pointer"
+              >
+                Generate My Diet Chart →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4 */}
+        {step === 4 && (
+          <div className="rounded-2xl border border-white/10 bg-[#11151B] p-6 flex flex-col gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-semibold">Step 4: Your Starter Diet Chart (Bangladesh)</h2>
+                <p className="text-xs text-[#9AA4B2] mt-1">
+                  Target: <span className="text-emerald-300 font-semibold tabular-nums-ui">{metrics.targetCalories} kcal</span> · {metrics.proteinG}g P · {metrics.carbsG}g C · {metrics.fatG}g F · {metrics.waterL}L water/day
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={savePlan}
+                className="rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
+              >
+                Save Plan
+              </button>
+            </div>
+
+            {savedMsg && <p className="text-xs text-emerald-400">{savedMsg}</p>}
+
+            <div className="flex flex-col gap-3">
+              {dietChart.map((m) => (
+                <div key={m.meal} className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-white">{m.meal}</p>
+                    <span className="text-[11px] text-emerald-400">{m.note}</span>
+                  </div>
+                  <ul className="mt-2 space-y-1 text-xs text-[#C6CED8]">
+                    {m.items.map((item) => (
+                      <li key={item}>• {item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setStep(3)}
+                className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[#9AA4B2] hover:text-white cursor-pointer"
+              >
+                ← Adjust Goal
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[#9AA4B2] hover:text-white cursor-pointer"
+              >
+                Start Over
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
