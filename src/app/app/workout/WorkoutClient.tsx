@@ -433,15 +433,6 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     await loadAll();
   }
 
-  async function createCustomExercise(e: React.FormEvent) {
-    e.preventDefault();
-    if (!customExName.trim()) return;
-    await api({ action: 'create_exercise', name: customExName.trim(), muscleGroup: customExMuscle });
-    setCustomExName('');
-    setStatusMsg('Added custom exercise.');
-    await loadAll();
-  }
-
   async function saveSession() {
     if (!currentDay) return;
     const entries = Object.entries(logs).filter(([, v]) => v.done);
@@ -718,14 +709,6 @@ export default function WorkoutClient({ userId }: { userId: string }) {
         </div>
       )}
 
-      <form onSubmit={createCustomExercise} className="p-5 rounded-xl border border-neutral-800 bg-neutral-950/60 text-neutral-200 flex flex-wrap items-center gap-3">
-        <span className="text-sm font-medium">Add Custom Exercise:</span>
-        <input value={customExName} onChange={(e) => setCustomExName(e.target.value)} placeholder="e.g., Seated Pendulum Calf Raise" className="px-3 py-1.5 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm" />
-        <select value={customExMuscle} onChange={(e) => setCustomExMuscle(e.target.value)} className="px-3 py-1.5 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm">
-          {['Chest', 'Back', 'Quads', 'Hamstrings', 'Glutes', 'Shoulders', 'Biceps', 'Triceps', 'Calves', 'Abs'].map((m) => <option key={m} value={m}>{m}</option>)}
-        </select>
-        <button className="px-3 py-1.5 rounded border border-neutral-700 text-sm">Save Exercise</button>
-      </form>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-neutral-950/70 px-4 py-3 text-xs text-neutral-300">
         {(() => {
           let doneSets = 0;
