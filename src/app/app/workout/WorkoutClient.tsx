@@ -55,6 +55,41 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   const AUTOREG_KEY = "mesotrack_autoreg_v1";
   type AutoRegEntry = { pump: number; soreness: number };
   const [autoReg, setAutoReg] = useState<Record<string, AutoRegEntry>>({});
+  const OFFLINE_QUEUE_KEY = "mesotrack_offline_queue_v1";
+  const [queuedCount, setQueuedCount] = useState(0);
+
+  async function flushOfflineQueue() {
+    try {
+      const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+      const queue: Array<Record<string, unknown>> = raw ? JSON.parse(raw) : [];
+      if (!queue.length) {
+        setQueuedCount(0);
+        return;
+      }
+      const remaining: Array<Record<string, unknown>> = [];
+      for (const payload of queue) {
+        const res = await fetch("/api/workout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) remaining.push(payload);
+      }
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
+      setQueuedCount(remaining.length);
+    } catch {}
+  }
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+      const queue = raw ? JSON.parse(raw) : [];
+      setQueuedCount(Array.isArray(queue) ? queue.length : 0);
+    } catch {}
+    const onOnline = () => { void flushOfflineQueue(); };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, []);
 
   useEffect(() => {
     try {
@@ -103,6 +138,17 @@ export default function WorkoutClient({ userId }: { userId: string }) {
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
+      if (payload.action === "save_session" || !navigator.onLine) {
+        try {
+          const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+          const queue = raw ? JSON.parse(raw) : [];
+          queue.push(payload);
+          localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
+          setQueuedCount(queue.length);
+          setStatusMsg("Saved offline — will sync automatically when back online.");
+          return;
+        } catch {}
+      }
       const err = await res.json().catch(() => ({}));
       setStatusMsg(err.error || `Request failed (${res.status})`);
     }
@@ -212,7 +258,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
       return {
         exercise_id: slot?.exercise_id ?? exercises[0]?.id,
         set_number: Number(setNumStr),
-        set_type: 'N',
+        set_type: slot?.prescribed_sets.find((x) => x.set_number === Number(setNumStr))?.set_type || 'N',
         reps: Number(draft.reps || 0),
         load: Number(draft.load || 0),
         unit,
@@ -237,6 +283,10 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   }
 
   if (loading) return <p className="text-neutral-400">Loading workout tracker...</p>;
+
+  const deloadSlotsCount = Object.entries(autoReg).filter(
+    ([k, v]) => k.startsWith(`${currentDay?.id ?? ""}:`) && v.soreness >= 3
+  ).length;
 
   const weeklyVolume = (() => {
     const totals: Record<string, number> = {};
@@ -270,7 +320,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
       <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3">
         <div className="mb-2 flex items-center justify-between text-xs text-neutral-400">
           <span className="font-medium text-neutral-200">Weekly Direct + Fractional Volume</span>
-          <span>Checked sets in active mesocycle</span>
+          <span>{deloadSlotsCount > 0 ? `Deload signal: ${deloadSlotsCount} slot(s) at soreness 3` : "Checked sets in active mesocycle"}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {Object.entries(WEEKLY_VOLUME_TARGETS).map(([muscle, target]) => {
@@ -440,6 +490,41 @@ export default function WorkoutClient({ userId }: { userId: string }) {
         </select>
         <button className="px-3 py-1.5 rounded border border-neutral-700 text-sm">Save Exercise</button>
       </form>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-neutral-950/70 px-4 py-3 text-xs text-neutral-300">
+        {(() => {
+          let doneSets = 0;
+          let tonnage = 0;
+          let peakE1rm = 0;
+          for (const slot of currentDay?.routine_slots ?? []) {
+            for (const ps of slot.prescribed_sets) {
+              const d = logs[`${slot.id}:${ps.set_number}`];
+              if (!d?.done) continue;
+              const load = Number(d.load || 0);
+              const reps = Number(d.reps || 0);
+              doneSets += 1;
+              tonnage += load * reps;
+              const e1rm = reps > 0 ? load * (1 + reps / 30) : load;
+              if (e1rm > peakE1rm) peakE1rm = e1rm;
+            }
+          }
+          return (
+            <>
+              <span>Checked Sets: <strong className="text-white">{doneSets}</strong></span>
+              <span>Session Tonnage: <strong className="text-white">{Math.round(tonnage)} {unit}</strong></span>
+              <span>Peak e1RM: <strong className="text-emerald-400">{peakE1rm.toFixed(1)} {unit}</strong></span>
+            </>
+          );
+        })()}
+        {queuedCount > 0 && (
+          <button
+            type="button"
+            onClick={() => { void flushOfflineQueue(); }}
+            className="rounded border border-amber-600/70 bg-amber-950/50 px-2.5 py-1 text-amber-300"
+          >
+            Sync {queuedCount} queued
+          </button>
+        )}
+      </div>
     </div>
   );
 }
