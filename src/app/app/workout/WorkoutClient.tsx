@@ -581,23 +581,19 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                         return (
                           <tr key={ps.id} className="border-b border-neutral-900">
                             <td className="py-2">{ps.set_number}</td>
-                            <td>
-                              {editMode ? (
-                                <select
+                            <td><select
   aria-label="Set type"
   value={ps.set_type || "N"}
   onChange={(e) => { void updateSetType(ps.id, e.target.value); }}
   className="bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1 text-xs"
 >
   <option value="N">Normal Set</option>
-  <option value="W">Warm-up Set</option>
   <option value="WK">Working Set</option>
+  <option value="W">Warm-up Set</option>
   <option value="D">Drop Set</option>
   <option value="M">Myo-rep Set</option>
   <option value="P">Partial Set</option>
-</select>
-                              ) : ps.set_type}
-                            </td>
+</select></td>
                             <td>
                           <div>{ps.target_reps_min}–{ps.target_reps_max} @ {ps.target_rir ?? '-'} RIR</div>
                           {(() => {
