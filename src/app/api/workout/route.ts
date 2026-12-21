@@ -1,0 +1,136 @@
+import { NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+
+export async function GET() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const [{ data: exercises, error: exErr }, { data: schedules, error: scErr }] = await Promise.all([
+    supabase.from('exercises').select('*').order('name'),
+    supabase
+      .from('workout_schedules')
+      .select(`
+        id, name, is_active,
+        schedule_days (
+          id, schedule_id, day_index, day_type, title, notes,
+          routine_slots (
+            id, schedule_day_id, exercise_id, sort_order, rest_seconds, cue_override,
+            prescribed_sets (
+              id, routine_slot_id, set_number, set_type, target_reps_min, target_reps_max, target_load, target_rir
+            )
+          )
+        )
+      `)
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }),
+  ]);
+
+  if (exErr || scErr) {
+    return NextResponse.json({ error: exErr?.message || scErr?.message }, { status: 400 });
+  }
+  return NextResponse.json({ userId: user.id, exercises: exercises ?? [], schedules: schedules ?? [] });
+}
+
+export async function POST(req: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const body = await req.json();
+
+  if (body.action === 'create_starter') {
+    const { data: sched, error: sErr } = await supabase
+      .from('workout_schedules')
+      .insert({ user_id: user.id, name: '7-Day Custom Mesocycle', is_active: true })
+      .select().single();
+    if (sErr || !sched) return NextResponse.json({ error: sErr?.message || 'Failed' }, { status: 400 });
+
+    const days = [
+      { day_index: 0, day_type: 'workout', title: 'Day 1 — Push' },
+      { day_index: 1, day_type: 'workout', title: 'Day 2 — Pull' },
+      { day_index: 2, day_type: 'workout', title: 'Day 3 — Legs' },
+      { day_index: 3, day_type: 'workout', title: 'Day 4 — Upper' },
+      { day_index: 4, day_type: 'workout', title: 'Day 5 — Lower' },
+      { day_index: 5, day_type: 'workout', title: 'Day 6 — Accessories' },
+      { day_index: 6, day_type: 'rest', title: 'Rest & Recovery' },
+    ].map((d) => ({ ...d, schedule_id: sched.id, notes: '' }));
+
+    const { data: insertedDays } = await supabase.from('schedule_days').insert(days).select();
+    const firstDay = insertedDays?.find((d) => d.day_index === 0);
+    const firstExId = body.firstExerciseId;
+
+    if (firstDay && firstExId) {
+      const { data: slot } = await supabase
+        .from('routine_slots')
+        .insert({ schedule_day_id: firstDay.id, exercise_id: firstExId, sort_order: 0, rest_seconds: 150 })
+        .select().single();
+      if (slot) {
+        await supabase.from('prescribed_sets').insert([
+          { routine_slot_id: slot.id, set_number: 1, set_type: 'N', target_reps_min: 8, target_reps_max: 12, target_rir: 2 },
+          { routine_slot_id: slot.id, set_number: 2, set_type: 'N', target_reps_min: 8, target_reps_max: 12, target_rir: 1 },
+          { routine_slot_id: slot.id, set_number: 3, set_type: 'N', target_reps_min: 8, target_reps_max: 12, target_rir: 1 },
+        ]);
+      }
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === 'day_type') {
+    await supabase.from('schedule_days').update({ day_type: body.dayType }).eq('id', body.dayId);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === 'add_slot') {
+    const { data: slot } = await supabase
+      .from('routine_slots')
+      .insert({ schedule_day_id: body.dayId, exercise_id: body.exerciseId, sort_order: body.sortOrder, rest_seconds: 150 })
+      .select().single();
+    if (slot) {
+      await supabase.from('prescribed_sets').insert([
+        { routine_slot_id: slot.id, set_number: 1, set_type: 'N', target_reps_min: 8, target_reps_max: 12, target_rir: 2 },
+        { routine_slot_id: slot.id, set_number: 2, set_type: 'N', target_reps_min: 8, target_reps_max: 12, target_rir: 1 },
+      ]);
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === 'swap_exercise') {
+    await supabase.from('routine_slots').update({ exercise_id: body.exerciseId }).eq('id', body.slotId);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === 'add_set') {
+    await supabase.from('prescribed_sets').insert({
+      routine_slot_id: body.slotId, set_number: body.setNumber, set_type: 'N',
+      target_reps_min: 8, target_reps_max: 12, target_rir: 1,
+    });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === 'update_set') {
+    await supabase.from('prescribed_sets').update(body.patch).eq('id', body.setId);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === 'create_exercise') {
+    await supabase.from('exercises').insert({
+      user_id: user.id, name: body.name, muscle_group: body.muscleGroup,
+      equipment: 'Custom', default_cue: 'Control eccentric, log RIR honestly.',
+    });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === 'save_session') {
+    const { data: session } = await supabase
+      .from('workout_sessions')
+      .insert({ user_id: user.id, schedule_day_id: body.dayId, status: 'completed' })
+      .select().single();
+    if (!session) return NextResponse.json({ error: 'Session failed' }, { status: 400 });
+    const rows = (body.sets as Array<Record<string, unknown>>).map((r) => ({ ...r, session_id: session.id }));
+    await supabase.from('logged_sets').insert(rows);
+    return NextResponse.json({ ok: true });
+  }
+
+  return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
+}
