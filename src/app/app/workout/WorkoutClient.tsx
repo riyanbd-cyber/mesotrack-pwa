@@ -173,7 +173,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <select value={activeScheduleId} onChange={(e) => setActiveScheduleId(e.target.value)} className="px-3 py-2 rounded bg-neutral-900 border border-neutral-700 text-sm">
+          <select value={activeScheduleId} onChange={(e) => setActiveScheduleId(e.target.value)} className="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm">
             {schedules.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
           <button onClick={() => setEditMode((v) => !v)} className="px-3 py-2 rounded border border-neutral-700 text-sm">
@@ -200,7 +200,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
           <button
             key={day.id}
             onClick={() => setSelectedDayIndex(day.day_index)}
-            className={`p-3 rounded-xl border text-left ${day.day_index === selectedDayIndex ? 'border-white bg-neutral-900' : 'border-neutral-800'}`}
+            className={`p-3 rounded-xl border text-left ${day.day_index === selectedDayIndex ? 'border-white bg-neutral-800 text-white' : 'border-neutral-800 bg-neutral-950/60 text-neutral-200'}`}
           >
             <div className="text-xs text-neutral-400">{DAY_LABELS[day.day_index]}</div>
             <div className="text-sm font-semibold truncate">{day.title}</div>
@@ -216,7 +216,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
             <button
               key={t}
               onClick={() => updateDayType(t)}
-              className={`px-3 py-1.5 rounded text-xs uppercase border ${currentDay.day_type === t ? 'border-white bg-neutral-800' : 'border-neutral-800'}`}
+              className={`px-3 py-1.5 rounded text-xs uppercase border ${currentDay.day_type === t ? 'border-white bg-neutral-800' : 'border-neutral-800 bg-neutral-950/60 text-neutral-200'}`}
             >
               {t}
             </button>
@@ -225,7 +225,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
       )}
 
       {currentDay?.day_type === 'rest' ? (
-        <div className="p-8 rounded-xl border border-neutral-800 text-center">
+        <div className="p-8 rounded-xl border border-neutral-800 bg-neutral-950/60 text-neutral-200 text-center">
           <h2 className="text-xl font-semibold">Scheduled Rest Day</h2>
           <p className="text-sm text-neutral-400 mt-1">Switch to <strong>workout</strong> above anytime if you want to train today.</p>
         </div>
@@ -234,10 +234,10 @@ export default function WorkoutClient({ userId }: { userId: string }) {
           {currentDay?.routine_slots.map((slot) => {
             const ex = exerciseById(slot.exercise_id);
             return (
-              <div key={slot.id} className="p-5 rounded-xl border border-neutral-800 flex flex-col gap-3">
+              <div key={slot.id} className="p-5 rounded-xl border border-neutral-800 bg-neutral-950/60 text-neutral-200 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <select value={slot.exercise_id} onChange={(e) => swapExercise(slot.id, e.target.value)} className="px-3 py-1.5 rounded bg-neutral-900 border border-neutral-700 font-semibold">
+                    <select value={slot.exercise_id} onChange={(e) => swapExercise(slot.id, e.target.value)} className="px-3 py-1.5 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 font-semibold">
                       {exercises.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.muscle_group})</option>)}
                     </select>
                     <button onClick={() => setRestSecondsLeft(slot.rest_seconds)} className="px-2.5 py-1 rounded border border-neutral-700 text-xs">
@@ -250,7 +250,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="text-neutral-400 border-b border-neutral-800 text-left">
+                      <tr className="text-neutral-400 border-b border-neutral-800 bg-neutral-950/60 text-neutral-200 text-left">
                         <th className="py-1.5">Set</th><th>Type</th><th>Target</th><th>Load ({unit})</th><th>Reps</th><th>RIR</th><th>Done</th>
                       </tr>
                     </thead>
@@ -268,15 +268,15 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             <td className="py-2">{ps.set_number}</td>
                             <td>
                               {editMode ? (
-                                <select value={ps.set_type} onChange={(e) => updatePrescribedSet(ps.id, { set_type: e.target.value as PrescribedSet['set_type'] })} className="bg-neutral-900 border border-neutral-700 rounded px-1.5 py-1">
+                                <select value={ps.set_type} onChange={(e) => updatePrescribedSet(ps.id, { set_type: e.target.value as PrescribedSet['set_type'] })} className="bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-1.5 py-1">
                                   <option value="N">N</option><option value="W">W</option><option value="D">D</option><option value="M">M</option>
                                 </select>
                               ) : ps.set_type}
                             </td>
                             <td>{ps.target_reps_min}–{ps.target_reps_max} @ {ps.target_rir ?? '-'} RIR</td>
-                            <td><input type="number" step="0.5" value={draft.load} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))} className="w-20 bg-neutral-900 border border-neutral-700 rounded px-2 py-1" /></td>
-                            <td><input type="number" value={draft.reps} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))} className="w-16 bg-neutral-900 border border-neutral-700 rounded px-2 py-1" /></td>
-                            <td><input type="number" step="0.5" value={draft.rir} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))} className="w-16 bg-neutral-900 border border-neutral-700 rounded px-2 py-1" /></td>
+                            <td><input type="number" step="0.5" value={draft.load} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))} className="w-20 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
+                            <td><input type="number" value={draft.reps} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
+                            <td><input type="number" step="0.5" value={draft.rir} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
                             <td><input type="checkbox" checked={draft.done} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, done: e.target.checked } }))} /></td>
                           </tr>
                         );
@@ -293,10 +293,10 @@ export default function WorkoutClient({ userId }: { userId: string }) {
         </div>
       )}
 
-      <form onSubmit={createCustomExercise} className="p-5 rounded-xl border border-neutral-800 flex flex-wrap items-center gap-3">
+      <form onSubmit={createCustomExercise} className="p-5 rounded-xl border border-neutral-800 bg-neutral-950/60 text-neutral-200 flex flex-wrap items-center gap-3">
         <span className="text-sm font-medium">Add Custom Exercise:</span>
-        <input value={customExName} onChange={(e) => setCustomExName(e.target.value)} placeholder="e.g., Seated Pendulum Calf Raise" className="px-3 py-1.5 rounded bg-neutral-900 border border-neutral-700 text-sm" />
-        <select value={customExMuscle} onChange={(e) => setCustomExMuscle(e.target.value)} className="px-3 py-1.5 rounded bg-neutral-900 border border-neutral-700 text-sm">
+        <input value={customExName} onChange={(e) => setCustomExName(e.target.value)} placeholder="e.g., Seated Pendulum Calf Raise" className="px-3 py-1.5 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm" />
+        <select value={customExMuscle} onChange={(e) => setCustomExMuscle(e.target.value)} className="px-3 py-1.5 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm">
           {['Chest', 'Back', 'Quads', 'Hamstrings', 'Glutes', 'Shoulders', 'Biceps', 'Triceps', 'Calves', 'Abs'].map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
         <button className="px-3 py-1.5 rounded border border-neutral-700 text-sm">Save Exercise</button>
