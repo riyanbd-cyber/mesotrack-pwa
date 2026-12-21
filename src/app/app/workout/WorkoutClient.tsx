@@ -341,6 +341,11 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     await loadAll();
   }
 
+  async function deleteSetFromSlot(slot: RoutineSlot, setNumber: number) {
+    await api({ action: "delete_set", slotId: slot.id, setNumber });
+    await loadAll();
+  }
+
   async function updatePrescribedSet(setId: string, patch: Partial<PrescribedSet>) {
     await api({ action: 'update_set', setId, patch });
     await loadAll();
@@ -533,6 +538,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                     <thead>
                       <tr className="text-neutral-400 border-b border-neutral-800 bg-neutral-950/60 text-neutral-200 text-left">
                         <th className="py-1.5">Set</th><th>Type</th><th>Target</th><th>Load ({unit})</th><th>Reps</th><th>RIR</th><th>Partials</th><th>Done</th>
+                        <th className="py-1.5">Del</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -574,11 +580,13 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             <td><input type="number" inputMode="decimal" step="0.5" value={draft.load} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))} className="w-20 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
                             <td><input type="number" inputMode="numeric" value={draft.reps} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
                             <td><input type="number" inputMode="decimal" step="0.5" value={draft.rir} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
-                            <td><input type="checkbox" checked={draft.done} onChange={(e) => {
+                            <td><input type="number" inputMode="numeric" placeholder="0p" value={draft.partials ?? ""} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, partials: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
+                          <td><input type="checkbox" checked={draft.done} onChange={(e) => {
                               const checked = e.target.checked;
                               setLogs((p) => ({ ...p, [key]: { ...draft, done: checked } }));
                               if (checked) setRestSecondsLeft(slot.rest_seconds || 150);
                             }} /></td>
+                          <td><button type="button" onClick={() => void deleteSetFromSlot(slot, ps.set_number)} title="Delete set" className="px-2 py-0.5 rounded border border-neutral-700 text-neutral-300 hover:border-red-500/70 hover:text-red-300 text-xs">×</button></td>
                           </tr>
                         );
                       })}
