@@ -229,6 +229,14 @@ export default function DietClient() {
               <p className="text-xs text-[#9AA4B2] mt-1">
                 Height in feet/inches and tape measurements in inches—just like a local tailor measures.
               </p>
+              <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+                <span className="mt-0.5 text-sm leading-none">⚠️</span>
+                <p>
+                  <strong className="font-semibold text-amber-300">Empty-stomach rule:</strong> Weigh yourself and take your waist/neck tape measurements first thing in the morning—on an empty stomach, after using the bathroom, and before drinking water or eating. Keep the tape snug but not compressing your skin.
+                </p>
+              </div>
+              <p className="hidden">
+              </p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
