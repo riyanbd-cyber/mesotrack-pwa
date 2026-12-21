@@ -19,10 +19,7 @@ export async function GET() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { data: exercises, error: exErr } = await supabase
-    .from('exercises')
-    .select('*')
-    .order('name');
+  const { data: exercises, error: exErr } = await supabase.from('exercises').select('*').order('name');
   if (exErr) return NextResponse.json({ error: exErr.message }, { status: 400 });
 
   let { data: schedules, error: scErr } = await supabase
@@ -89,14 +86,16 @@ export async function POST(req: Request) {
   const body = await req.json();
 
   if (body.action === 'day_type') {
-    await supabase.from('schedule_days').update({ day_type: body.dayType }).eq('id', body.dayId);
+    const { error } = await supabase.from('schedule_days').update({ day_type: body.dayType }).eq('id', body.dayId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
   if (body.action === 'add_slot') {
-    const { data: slot } = await supabase
+    const { data: slot, error } = await supabase
       .from('routine_slots')
       .insert({ schedule_day_id: body.dayId, exercise_id: body.exerciseId, sort_order: body.sortOrder, rest_seconds: 150 })
       .select().single();
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     if (slot) {
       await supabase.from('prescribed_sets').insert([
         { routine_slot_id: slot.id, set_number: 1, set_type: 'N', target_reps_min: 8, target_reps_max: 12, target_rir: 2 },
@@ -106,35 +105,40 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
   if (body.action === 'swap_exercise') {
-    await supabase.from('routine_slots').update({ exercise_id: body.exerciseId }).eq('id', body.slotId);
+    const { error } = await supabase.from('routine_slots').update({ exercise_id: body.exerciseId }).eq('id', body.slotId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
   if (body.action === 'add_set') {
-    await supabase.from('prescribed_sets').insert({
+    const { error } = await supabase.from('prescribed_sets').insert({
       routine_slot_id: body.slotId, set_number: body.setNumber, set_type: 'N',
       target_reps_min: 8, target_reps_max: 12, target_rir: 1,
     });
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
   if (body.action === 'update_set') {
-    await supabase.from('prescribed_sets').update(body.patch).eq('id', body.setId);
+    const { error } = await supabase.from('prescribed_sets').update(body.patch).eq('id', body.setId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
   if (body.action === 'create_exercise') {
-    await supabase.from('exercises').insert({
+    const { error } = await supabase.from('exercises').insert({
       user_id: user.id, name: body.name, muscle_group: body.muscleGroup,
       equipment: 'Custom', default_cue: 'Control eccentric, log RIR honestly.',
     });
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
   if (body.action === 'save_session') {
-    const { data: session } = await supabase
+    const { data: session, error: sErr } = await supabase
       .from('workout_sessions')
       .insert({ user_id: user.id, schedule_day_id: body.dayId, status: 'completed' })
       .select().single();
-    if (!session) return NextResponse.json({ error: 'Session failed' }, { status: 400 });
+    if (sErr || !session) return NextResponse.json({ error: sErr?.message || 'Session failed' }, { status: 400 });
     const rows = (body.sets as Array<Record<string, unknown>>).map((r) => ({ ...r, session_id: session.id }));
-    await supabase.from('logged_sets').insert(rows);
+    const { error: lErr } = await supabase.from('logged_sets').insert(rows);
+    if (lErr) return NextResponse.json({ error: lErr.message }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
 
