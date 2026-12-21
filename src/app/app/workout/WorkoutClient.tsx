@@ -16,8 +16,8 @@ type ScheduleDay = {
   title: string; notes: string; routine_slots: RoutineSlot[];
 };
 type Schedule = { id: string; name: string; is_active: boolean; schedule_days: ScheduleDay[] };
-type LogDraft = { load: string; reps: string; rir: string; done: boolean };
-type PrevSet = { load: number; reps: number; rir: number | null; unit: string };
+type LogDraft = { load: string; reps: string; partials?: string; rir: string; done: boolean };
+type PrevSet = { load: number; reps: number; partials?: number; rir: number | null; unit: string };
 const PREV_KEY = "mesotrack_prev_sets_v1";
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -191,6 +191,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
         load: Number(draft.load || 0),
         unit,
         rir: draft.rir === '' ? null : Number(draft.rir),
+        partials: Number(draft.partials || 0),
       };
     });
     await api({ action: 'save_session', dayId: currentDay.id, sets });
@@ -200,6 +201,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
         load: row.load,
         reps: row.reps,
         rir: row.rir,
+        partials: row.partials,
         unit: row.unit,
       };
     }
@@ -292,7 +294,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-neutral-400 border-b border-neutral-800 bg-neutral-950/60 text-neutral-200 text-left">
-                        <th className="py-1.5">Set</th><th>Type</th><th>Target</th><th>Load ({unit})</th><th>Reps</th><th>RIR</th><th>Done</th>
+                        <th className="py-1.5">Set</th><th>Type</th><th>Target</th><th>Load ({unit})</th><th>Reps</th><th>RIR</th><th>Partials</th><th>Done</th>
                       </tr>
                     </thead>
                     <tbody>
