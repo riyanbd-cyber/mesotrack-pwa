@@ -154,6 +154,36 @@ function ExerciseCombobox({
         </div>
       )}
     </div>
+      {typeof restSecondsLeft === "number" && restSecondsLeft > 0 && (
+        <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-[#11151B]/90 px-4 py-2 text-xs text-[#F3F5F8] shadow-2xl backdrop-blur-md tabular-nums-ui">
+          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="font-semibold text-emerald-300">
+            {Math.floor(restSecondsLeft / 60)}:{String(restSecondsLeft % 60).padStart(2, "0")}
+          </span>
+          <button
+            type="button"
+            onClick={() => setRestSecondsLeft((prev) => (typeof prev === "number" ? Math.max(0, prev - 15) : 0))}
+            className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-[#9AA4B2] hover:text-white cursor-pointer"
+          >
+            -15s
+          </button>
+          <button
+            type="button"
+            onClick={() => setRestSecondsLeft((prev) => (typeof prev === "number" ? prev + 30 : 30))}
+            className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-[#9AA4B2] hover:text-white cursor-pointer"
+          >
+            +30s
+          </button>
+          <button
+            type="button"
+            onClick={() => setRestSecondsLeft(null)}
+            className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
+          >
+            Clear
+          </button>
+        </div>
+      )}
+
   );
 }
 
@@ -563,7 +593,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                     }}
                     className="bg-neutral-900 text-neutral-100 border border-neutral-700 hover:border-neutral-500 focus:border-white rounded-lg px-3 py-1.5 text-sm font-semibold outline-none w-full max-w-xs"
                   />
-                    <button onClick={() => setRestSecondsLeft(slot.rest_seconds)} className="px-2.5 py-1 rounded border border-neutral-700 text-xs">
+                    <button type="button" onClick={() => setRestSecondsLeft(slot.rest_seconds)} className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300 tabular-nums-ui transition hover:bg-emerald-500/20 active:scale-95 cursor-pointer">
                       Timer {slot.rest_seconds}s
                     </button>
                   </div>
