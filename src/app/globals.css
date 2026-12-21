@@ -1,46 +1,36 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #090b0e;
-  --bg-surface: #11151b;
-  --bg-elevated: #171c24;
-  --bg-input: #0e1217;
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.14);
-
-  --text-primary: #f3f5f8;
-  --text-secondary: #9aa4b2;
-  --text-muted: #667080;
-
-  --signal-done: #10b981;     /* completed set / overload hit */
-  --signal-caution: #f59e0b;  /* deload / RIR caution */
-  --signal-alert: #ef4444;    /* missed / high fatigue */
-  --accent-hero: #38bdf8;     /* single active focus accent */
-
-  color-scheme: dark;
-}
-
-@theme inline {
-  --color-background: var(--bg-canvas);
-  --color-foreground: var(--text-primary);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --bg-obsidian: #090b0e;
+  --surface-card: #11151b;
+  --accent-emerald: #10b981;
 }
 
 html,
 body {
-  background: var(--bg-canvas);
-  color: var(--text-primary);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
+  background-color: var(--bg-obsidian);
+  color: #f3f5f8;
 }
 
 .tabular-nums-ui {
   font-variant-numeric: tabular-nums;
 }
 
-input,
-select,
-textarea {
-  color-scheme: dark;
+.meso-grid-bg {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.06) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+@keyframes mesoPulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 24px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 38px rgba(16, 185, 129, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+}
+
+.meso-cta-glow {
+  animation: mesoPulseGlow 3.2s ease-in-out infinite;
 }

@@ -45,6 +45,8 @@ export default function DietClient() {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
   const [savedMsg, setSavedMsg] = useState("");
+  const [checkedMeals, setCheckedMeals] = useState<Record<string, boolean>>({});
+  const [rawCookedMode, setRawCookedMode] = useState<"raw" | "cooked">("raw");
 
   useEffect(() => {
     try {
@@ -507,7 +509,7 @@ export default function DietClient() {
           <div className="rounded-2xl border border-white/10 bg-[#11151B] p-6 flex flex-col gap-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-lg font-semibold">Step 4: Your Starter Diet Chart (Bangladesh)</h2>
+                <h2 className="text-lg font-semibold">Step 4: Your Starter Diet Chart (Bangladesh) · <button type="button" onClick={(e) => { e.stopPropagation(); setRawCookedMode((m) => (m === "raw" ? "cooked" : "raw")); }} className="ml-1 rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">{rawCookedMode === "raw" ? "Raw Basis" : "Cooked Basis"}</button></h2>
                 <p className="text-xs text-[#9AA4B2] mt-1">
                   Target: <span className="text-emerald-300 font-semibold tabular-nums-ui">{metrics.targetCalories} kcal</span> · {metrics.proteinG}g P · {metrics.carbsG}g C · {metrics.fatG}g F · {metrics.waterL}L water/day
                 </p>
@@ -525,7 +527,11 @@ export default function DietClient() {
 
             <div className="flex flex-col gap-3">
               {dietChart.map((m) => (
-                <div key={m.meal} className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+                <div
+                  key={m.meal}
+                  onClick={() => setCheckedMeals((prev) => ({ ...prev, [m.meal]: !prev[m.meal] }))}
+                  className={`rounded-xl border p-4 transition cursor-pointer ${checkedMeals[m.meal] ? "border-emerald-400/50 bg-emerald-500/10" : "border-white/10 bg-[#090b0e] hover:border-white/25"}`}
+                >
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-bold text-white">{m.meal}</p>
                     <span className="text-[11px] text-emerald-400">{m.note}</span>

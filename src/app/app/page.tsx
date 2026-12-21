@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
 
 type Goal = "cut" | "maintain" | "bulk";
+type PrepMode = "prep" | "bulk" | "peak";
 
 interface SavedDietProfile {
   sex?: "male" | "female";
@@ -24,24 +25,58 @@ interface CheckInEntry {
   waistIn: number;
 }
 
+interface LastSessionProof {
+  savedAt: string;
+  dayLabel: string;
+  totalSets: number;
+  totalVolumeKg: number;
+}
+
 const DIET_KEY = "mesotrack_diet_plan_v1";
 const PREV_KEY = "mesotrack_prev_sets_v1";
 const CHECKINS_KEY = "mesotrack_fasted_checkins_v1";
+const PROOF_KEY = "mesotrack_last_session_proof_v1";
 
 const SPLIT_DAYS = [
-  { day: "D1", label: "Push A", focus: "Chest · Delts · Triceps" },
-  { day: "D2", label: "Pull A", focus: "Back Width · Rear Delts · Curls" },
-  { day: "D3", label: "Legs A", focus: "Quads · Hamstrings · Calves" },
-  { day: "D4", label: "Push B", focus: "Incline · Side Delts · Lockout" },
-  { day: "D5", label: "Pull B", focus: "Machine Row · Preacher · Abs" },
-  { day: "D6", label: "Legs B", focus: "Pendulum Calf · Posterior · Core" },
+  { day: "D1", label: "Push A", focus: "Chest · Delts · Triceps", cue: "RIR 1–2 · Slow 3s eccentric" },
+  { day: "D2", label: "Pull A", focus: "Back Width · Rear Delts · Curls", cue: "Full stretch · Dead stop" },
+  { day: "D3", label: "Legs A", focus: "Quads · Hamstrings · Calves", cue: "Deep knee flexion · Controlled" },
+  { day: "D4", label: "Push B", focus: "Incline · Side Delts · Lockout", cue: "Top-set + back-off" },
+  { day: "D5", label: "Pull B", focus: "Machine Row · Preacher · Abs", cue: "Lengthened partials on last set" },
+  { day: "D6", label: "Legs B", focus: "Pendulum Calf · Posterior · Core", cue: "Pause at bottom · Zero bounce" },
 ];
+
+const PREP_MODES: Record<
+  PrepMode,
+  { title: string; badge: string; note: string; hydration: string }
+> = {
+  prep: {
+    title: "WNBF Cut / Prep",
+    badge: "DEFICIT LOCKED",
+    note: "Preserve bar speed & protein floor; let waist trend down before cutting carbs further.",
+    hydration: "3.5–4.5L + ORS on heavy sweat days",
+  },
+  bulk: {
+    title: "Lean Hypertrophy",
+    badge: "SURPLUS FLOW",
+    note: "Earn +2.5–5% load jumps inside target RIR; keep navel waist growth tight.",
+    hydration: "4.0L+ · Pre/post-workout carb anchor",
+  },
+  peak: {
+    title: "Peak Week Protocol",
+    badge: "STAGE PRECISION",
+    note: "Zero novel foods, steady sodium/water rhythm, crisp training execution without fatigue.",
+    hydration: "Consistent electrolyte timing",
+  },
+};
 
 export default function AppHubPage() {
   const [dietProfile, setDietProfile] = useState<SavedDietProfile | null>(null);
   const [prevSlotCount, setPrevSlotCount] = useState<number>(0);
   const [checkIns, setCheckIns] = useState<CheckInEntry[]>([]);
+  const [lastProof, setLastProof] = useState<LastSessionProof | null>(null);
   const [activeDay, setActiveDay] = useState<number>(0);
+  const [prepMode, setPrepMode] = useState<PrepMode>("prep");
   const [checkInOpen, setCheckInOpen] = useState<boolean>(false);
   const [draftWeight, setDraftWeight] = useState<string>("85");
   const [draftWaist, setDraftWaist] = useState<string>("40.5");
@@ -75,6 +110,13 @@ export default function AppHubPage() {
           setDraftWeight(String(parsed[parsed.length - 1].weightKg));
           setDraftWaist(String(parsed[parsed.length - 1].waistIn));
         }
+      }
+    } catch {}
+
+    try {
+      const rawProof = localStorage.getItem(PROOF_KEY);
+      if (rawProof) {
+        setLastProof(JSON.parse(rawProof) as LastSessionProof);
       }
     } catch {}
   }, []);
@@ -157,10 +199,8 @@ export default function AppHubPage() {
 
   function handleSpotlightMove(e: MouseEvent<HTMLElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    e.currentTarget.style.setProperty("--mx", `${x}px`);
-    e.currentTarget.style.setProperty("--my", `${y}px`);
+    e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
   }
 
   function saveFastedCheckIn() {
@@ -188,45 +228,59 @@ export default function AppHubPage() {
   const radius = 22;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (computed.proteinPct / 100) * circumference;
+  const modeMeta = PREP_MODES[prepMode];
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#090b0e] text-[#F3F5F8] px-4 py-8 sm:px-8">
-      {/* Ambient obsidian-emerald spotlight */}
-      <div className="pointer-events-none absolute -top-44 left-1/2 h-[440px] w-[840px] -translate-x-1/2 rounded-full bg-emerald-500/14 blur-[135px]" />
+    <div className="relative min-h-screen overflow-hidden bg-[#090b0e] meso-grid-bg text-[#F3F5F8] px-4 py-8 sm:px-8">
+      <div className="pointer-events-none absolute -top-44 left-1/2 h-[460px] w-[880px] -translate-x-1/2 rounded-full bg-emerald-500/15 blur-[140px]" />
 
       <div className="relative mx-auto flex max-w-5xl flex-col gap-6">
         {/* Top Bar */}
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
           <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-widest text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/12 px-3 py-0.5 text-[11px] font-bold uppercase tracking-widest text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
                 WNBF Command Hub
               </span>
-              <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[11px] text-[#9AA4B2]">
-                Local Draft · Ready for Cloud Sync
+              <span className="rounded-full border border-emerald-500/25 bg-[#11151B] px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+                {modeMeta.badge}
               </span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+            <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
               MesoTrack Hub
             </h1>
             <p className="text-xs sm:text-sm text-[#9AA4B2] tabular-nums-ui">
-              riyan.bd@gmail.com · Natural hypertrophy cockpit, RIR overload &amp; BD fuel
+              riyan.bd@gmail.com · {modeMeta.hydration}
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {(["prep", "bulk", "peak"] as PrepMode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setPrepMode(m)}
+                className={`rounded-xl border px-3 py-2 text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                  prepMode === m
+                    ? "border-emerald-400/70 bg-emerald-500/20 text-emerald-200"
+                    : "border-white/10 bg-[#11151B] text-[#9AA4B2] hover:text-white"
+                }`}
+              >
+                {m}
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => setCheckInOpen(true)}
-              className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20 cursor-pointer"
+              className="rounded-xl border border-amber-400/35 bg-amber-500/12 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20 cursor-pointer"
             >
               + Fasted Check-In
             </button>
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-[#C6CED8] transition hover:border-white/30 hover:text-white cursor-pointer"
+                className="rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-[#C6CED8] transition hover:border-white/30 hover:text-white cursor-pointer"
               >
                 Sign Out
               </button>
@@ -247,23 +301,33 @@ export default function AppHubPage() {
           </div>
         )}
 
+        {lastProof && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-100 tabular-nums-ui">
+            <span>
+              🏆 Last Earned Proof: <strong className="text-emerald-300">{lastProof.dayLabel}</strong> ·{" "}
+              {lastProof.totalSets} sets · {lastProof.totalVolumeKg.toLocaleString()} kg volume
+            </span>
+            <span className="text-emerald-300/80">{lastProof.savedAt}</span>
+          </div>
+        )}
+
         {/* Hero Instrument Deck */}
         <section
           onMouseMove={handleSpotlightMove}
-          className="relative overflow-hidden rounded-3xl border border-emerald-400/25 bg-gradient-to-br from-[#121923] via-[#0d1218] to-[#090b0e] p-6 sm:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.7)]"
+          className="relative overflow-hidden rounded-3xl border border-emerald-400/30 bg-gradient-to-br from-[#131b26] via-[#0d1218] to-[#090b0e] p-6 sm:p-8 shadow-[0_28px_90px_rgba(0,0,0,0.75)]"
         >
           <div
-            className="pointer-events-none absolute inset-0 opacity-70 transition-opacity duration-300"
+            className="pointer-events-none absolute inset-0 opacity-80 transition-opacity duration-300"
             style={{
               background:
-                "radial-gradient(420px circle at var(--mx, 75%) var(--my, 20%), rgba(16,185,129,0.14), transparent 65%)",
+                "radial-gradient(460px circle at var(--mx, 75%) var(--my, 20%), rgba(16,185,129,0.18), transparent 65%)",
             }}
           />
 
           <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl space-y-3">
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-400">
-                Zero Guesswork. Compounding Proof.
+                {modeMeta.title} · Zero Guesswork
               </p>
               <h2 className="text-2xl sm:text-4xl font-black leading-[1.06] tracking-tight text-white">
                 Earn every gram of tissue.{" "}
@@ -272,10 +336,9 @@ export default function AppHubPage() {
                 </span>
               </h2>
               <p className="text-sm text-[#A7B1BE] leading-relaxed">
-                Jump straight into today&apos;s{" "}
-                <span className="text-white font-semibold">{SPLIT_DAYS[activeDay].label}</span>{" "}
-                block ({SPLIT_DAYS[activeDay].focus}), or calibrate macros with fasted morning tape
-                measurements.
+                {modeMeta.note} Active cue for{" "}
+                <span className="text-white font-semibold">{SPLIT_DAYS[activeDay].label}</span>:{" "}
+                <span className="text-emerald-300">{SPLIT_DAYS[activeDay].cue}</span>.
               </p>
 
               {/* 6-Day Split Quick Strip */}
@@ -287,8 +350,8 @@ export default function AppHubPage() {
                     onClick={() => setActiveDay(idx)}
                     className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                       activeDay === idx
-                        ? "border-emerald-400/70 bg-emerald-500/20 text-emerald-200"
-                        : "border-white/10 bg-[#090b0e]/70 text-[#9AA4B2] hover:border-white/25 hover:text-white"
+                        ? "border-emerald-400/75 bg-emerald-500/20 text-emerald-200 shadow-[0_0_16px_rgba(16,185,129,0.2)]"
+                        : "border-white/10 bg-[#090b0e]/75 text-[#9AA4B2] hover:border-white/25 hover:text-white"
                     }`}
                   >
                     {d.day} · {d.label}
@@ -300,14 +363,15 @@ export default function AppHubPage() {
             <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
               <Link
                 href={`/app/workout?day=${activeDay + 1}`}
-                className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl border border-emerald-300/45 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600 px-6 py-3.5 text-sm font-bold text-[#05110B] shadow-[0_0_30px_rgba(16,185,129,0.32)] transition hover:brightness-110 active:scale-[0.98]"
+                className="group meso-cta-glow relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl border border-emerald-300/50 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600 px-6 py-3.5 text-sm font-extrabold text-[#05110B] transition hover:brightness-110 active:scale-[0.97]"
               >
-                <span>Launch {SPLIT_DAYS[activeDay].label}</span>
-                <span className="transition-transform group-hover:translate-x-0.5">⚡</span>
+                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+                <span className="relative">Launch {SPLIT_DAYS[activeDay].label}</span>
+                <span className="relative transition-transform group-hover:translate-x-0.5">⚡</span>
               </Link>
               <Link
                 href="/app/diet"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-6 py-3 text-sm font-semibold text-white transition hover:border-emerald-400/50 hover:bg-emerald-500/10"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-6 py-3 text-sm font-semibold text-white transition hover:border-emerald-400/50 hover:bg-emerald-500/10 active:scale-[0.98]"
               >
                 <span>Diet &amp; Macro Wizard</span>
               </Link>
@@ -316,7 +380,6 @@ export default function AppHubPage() {
 
           {/* Telemetry Cluster */}
           <div className="relative mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {/* Macro Arc Card */}
             <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#090b0e]/85 p-4">
               <div>
                 <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">Daily Fuel</p>
@@ -328,14 +391,7 @@ export default function AppHubPage() {
                 </p>
               </div>
               <svg className="h-14 w-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
-                <circle
-                  cx="28"
-                  cy="28"
-                  r={radius}
-                  fill="none"
-                  stroke="rgba(255,255,255,0.1)"
-                  strokeWidth="4.5"
-                />
+                <circle cx="28" cy="28" r={radius} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="4.5" />
                 <circle
                   cx="28"
                   cy="28"
@@ -350,7 +406,6 @@ export default function AppHubPage() {
               </svg>
             </div>
 
-            {/* Waist Sparkline Card */}
             <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#090b0e]/85 p-4">
               <div>
                 <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">Navel Waist</p>
@@ -375,7 +430,6 @@ export default function AppHubPage() {
               </svg>
             </div>
 
-            {/* Overload Baseline */}
             <div className="rounded-2xl border border-white/10 bg-[#090b0e]/85 p-4">
               <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">Overload Slots</p>
               <p className="mt-1 text-2xl font-extrabold text-white tabular-nums-ui">
@@ -384,7 +438,6 @@ export default function AppHubPage() {
               <p className="mt-0.5 text-[11px] text-[#7D8794]">Tap-to-fill Next: targets</p>
             </div>
 
-            {/* Weight & Fasted Rule */}
             <div className="rounded-2xl border border-amber-400/25 bg-amber-500/[0.06] p-4">
               <p className="text-[11px] uppercase tracking-wider text-amber-300">Morning Scale</p>
               <p className="mt-1 text-2xl font-extrabold text-amber-200 tabular-nums-ui">
@@ -399,7 +452,7 @@ export default function AppHubPage() {
           </div>
         </section>
 
-        {/* Portal Launchers with Pointer Spotlight */}
+        {/* Portal Launchers */}
         <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Link
             href="/app/workout"
@@ -410,7 +463,7 @@ export default function AppHubPage() {
               className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
               style={{
                 background:
-                  "radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(16,185,129,0.14), transparent 70%)",
+                  "radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(16,185,129,0.16), transparent 70%)",
               }}
             />
             <div className="relative space-y-3">
@@ -443,7 +496,7 @@ export default function AppHubPage() {
               className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
               style={{
                 background:
-                  "radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(16,185,129,0.14), transparent 70%)",
+                  "radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(16,185,129,0.16), transparent 70%)",
               }}
             />
             <div className="relative space-y-3">
@@ -470,19 +523,19 @@ export default function AppHubPage() {
 
         {/* Bottom Standards Strip */}
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-white/10 bg-[#11151B]/75 p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#11151B]/80 p-4">
             <p className="text-xs font-bold text-white">Double Progression</p>
             <p className="mt-1 text-xs text-[#9AA4B2]">
               Earn weight jumps inside your RIR window instead of ego-lifting sloppy reps.
             </p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#11151B]/75 p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#11151B]/80 p-4">
             <p className="text-xs font-bold text-white">Local Staple Precision</p>
             <p className="mt-1 text-xs text-[#9AA4B2]">
               Chicken breast, cooked rice, dal, eggs, oats, and measured oil—zero guesswork.
             </p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#11151B]/75 p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#11151B]/80 p-4">
             <p className="text-xs font-bold text-white">Honest Check-Ins</p>
             <p className="mt-1 text-xs text-[#9AA4B2]">
               Fasted morning weight + relaxed navel waist trends beat daily scale panic.
