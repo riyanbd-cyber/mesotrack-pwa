@@ -351,6 +351,16 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     }
   }
 
+  async function updateSetType(setId: string, nextType: string) {
+    try {
+      await api({ action: "update_set", setId, patch: { set_type: nextType } });
+      setStatusMsg(`Set type updated to ${nextType}`);
+      await loadAll();
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to update set type");
+    }
+  }
+
   async function updatePrescribedSet(setId: string, patch: Partial<PrescribedSet>) {
     await api({ action: 'update_set', setId, patch });
     await loadAll();
@@ -560,9 +570,19 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             <td className="py-2">{ps.set_number}</td>
                             <td>
                               {editMode ? (
-                                <select value={ps.set_type} onChange={(e) => updatePrescribedSet(ps.id, { set_type: e.target.value as PrescribedSet['set_type'] })} className="bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-1.5 py-1">
-                                  <option value="N">N</option><option value="W">W</option><option value="D">D</option><option value="M">M</option>
-                                </select>
+                                <select
+  aria-label="Set type"
+  value={ps.set_type || "N"}
+  onChange={(e) => { void updateSetType(ps.id, e.target.value); }}
+  className="bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1 text-xs"
+>
+  <option value="N">Normal Set</option>
+  <option value="W">Warm-up Set</option>
+  <option value="WK">Working Set</option>
+  <option value="D">Drop Set</option>
+  <option value="M">Myo-rep Set</option>
+  <option value="P">Partial Set</option>
+</select>
                               ) : ps.set_type}
                             </td>
                             <td>
