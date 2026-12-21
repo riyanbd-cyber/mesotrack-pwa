@@ -48,6 +48,26 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     if (restSecondsLeft === null || restSecondsLeft <= 0) return;
     const t = setTimeout(() => setRestSecondsLeft((s) => (s ? s - 1 : 0)), 1000);
     return () => clearTimeout(t);
+    if (restSecondsLeft === 1) {
+      try {
+        if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 880;
+          gain.gain.value = 0.08;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.22);
+        }
+      } catch {}
+    }
   }, [restSecondsLeft]);
 
   async function api(payload: Record<string, unknown>) {
@@ -314,7 +334,11 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             <td><input type="number" inputMode="decimal" step="0.5" value={draft.load} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))} className="w-20 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
                             <td><input type="number" inputMode="numeric" value={draft.reps} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
                             <td><input type="number" inputMode="decimal" step="0.5" value={draft.rir} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))} className="w-16 bg-neutral-900 text-neutral-100 border border-neutral-700 rounded px-2 py-1" /></td>
-                            <td><input type="checkbox" checked={draft.done} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, done: e.target.checked } }))} /></td>
+                            <td><input type="checkbox" checked={draft.done} onChange={(e) => {
+                              const checked = e.target.checked;
+                              setLogs((p) => ({ ...p, [key]: { ...draft, done: checked } }));
+                              if (checked) setRestSecondsLeft(slot.rest_seconds || 150);
+                            }} /></td>
                           </tr>
                         );
                       })}
