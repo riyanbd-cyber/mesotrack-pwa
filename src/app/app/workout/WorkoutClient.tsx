@@ -361,6 +361,19 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     }
   }
 
+  async function updateSetTarget(
+    setId: string,
+    patch: { target_reps_min?: number; target_reps_max?: number; target_rir?: number }
+  ) {
+    try {
+      await api({ action: "update_set", setId, patch });
+      setStatusMsg("Target updated");
+      await loadAll();
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to update target");
+    }
+  }
+
   async function updatePrescribedSet(setId: string, patch: Partial<PrescribedSet>) {
     await api({ action: 'update_set', setId, patch });
     await loadAll();
