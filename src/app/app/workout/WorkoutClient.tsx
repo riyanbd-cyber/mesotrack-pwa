@@ -476,53 +476,12 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     ([k, v]) => k.startsWith(`${currentDay?.id ?? ""}:`) && v.soreness >= 3
   ).length;
 
-  const weeklyVolume = (() => {
-    const totals: Record<string, number> = {};
-    const activeSched = schedules.find((sc) => sc.id === activeScheduleId) ?? schedules[0];
-    if (!activeSched) return totals;
-
-    for (const day of activeSched.schedule_days) {
-      if (day.day_type !== "workout") continue;
-      for (const slot of day.routine_slots) {
-        const ex = exerciseById(slot.exercise_id);
-        const primary = ex?.muscle_group || "Other";
-        const doneCount = slot.prescribed_sets.filter((ps) => {
-          const draft = logs[`${slot.id}:${ps.set_number}`];
-          return Boolean(draft?.done);
-        }).length;
-
-        if (doneCount > 0) {
-          totals[primary] = (totals[primary] ?? 0) + doneCount;
-          const synList = SYNERGIST_CREDIT[primary] ?? [];
-          for (const [synMuscle, factor] of synList) {
-            totals[synMuscle] = (totals[synMuscle] ?? 0) + doneCount * factor;
-          }
-        }
-      }
-    }
-    return totals;
-  })();
 
   return (
     <div className="flex flex-col gap-6">
       <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3">
         
         <div className="flex flex-wrap gap-2">
-          {Object.entries(WEEKLY_VOLUME_TARGETS).map(([muscle, target]) => {
-            const val = Number((weeklyVolume[muscle] ?? 0).toFixed(1));
-            const pct = Math.min(100, Math.round((val / target) * 100));
-            return (
-              <div key={muscle} className="min-w-[120px] flex-1 rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1.5">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-neutral-200 font-medium">{muscle}</span>
-                  <span className="text-neutral-400">{val}/{target}</span>
-                </div>
-                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
-                  <div className="h-full bg-emerald-400" style={{ width: `${pct}%` }} />
-                </div>
-              </div>
-            );
-          })}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
