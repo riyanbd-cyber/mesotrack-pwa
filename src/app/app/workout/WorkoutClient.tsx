@@ -342,8 +342,13 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   }
 
   async function deleteSetFromSlot(slot: RoutineSlot, setNumber: number) {
-    await api({ action: "delete_set", slotId: slot.id, setNumber });
-    await loadAll();
+    try {
+      await api({ action: "delete_set", slotId: slot.id, setNumber });
+      setStatusMsg(`Deleted set ${setNumber}`);
+      await loadAll();
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to delete set");
+    }
   }
 
   async function updatePrescribedSet(setId: string, patch: Partial<PrescribedSet>) {

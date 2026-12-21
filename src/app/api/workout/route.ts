@@ -109,6 +109,60 @@ export async function POST(req: Request) {
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
+  if (body.action === 'delete_set') {
+
+    const { error: delErr } = await supabase
+
+      .from('prescribed_sets')
+
+      .delete()
+
+      .eq('routine_slot_id', body.slotId)
+
+      .eq('set_number', body.setNumber);
+
+    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 400 });
+
+
+    const { data: remaining, error: fetchErr } = await supabase
+
+      .from('prescribed_sets')
+
+      .select('id, set_number')
+
+      .eq('routine_slot_id', body.slotId)
+
+      .order('set_number', { ascending: true });
+
+    if (fetchErr) return NextResponse.json({ error: fetchErr.message }, { status: 400 });
+
+
+    for (let i = 0; i < (remaining ?? []).length; i++) {
+
+      const row = remaining![i];
+
+      const expected = i + 1;
+
+      if (row.set_number !== expected) {
+
+        const { error: reErr } = await supabase
+
+          .from('prescribed_sets')
+
+          .update({ set_number: expected })
+
+          .eq('id', row.id);
+
+        if (reErr) return NextResponse.json({ error: reErr.message }, { status: 400 });
+
+      }
+
+    }
+
+    return NextResponse.json({ ok: true });
+
+  }
+
   if (body.action === 'add_set') {
     const { error } = await supabase.from('prescribed_sets').insert({
       routine_slot_id: body.slotId, set_number: body.setNumber, set_type: 'N',
