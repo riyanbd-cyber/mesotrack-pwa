@@ -614,8 +614,18 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             const nextReps = bump ? ps.target_reps_min : prev.reps + 1;
                             return (
                               <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px]">
-                                <span className="text-neutral-400">Prev: {prev.load}{prev.unit}×{prev.reps}{prev.rir !== null ? ` @ ${prev.rir}` : ''}</span>
-                                <span className="text-emerald-400 font-medium">Next: {nextLoad}{unit}×{nextReps}</span>
+                                <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] tabular-nums-ui">Prev: {prev.load}{prev.unit}×{prev.reps}{prev.rir !== null ? ` @ ${prev.rir}` : ""}</span>
+                                <button
+                      type="button"
+                      title="Tap to fill target load & reps"
+                      onClick={() => setLogs((p) => ({
+                        ...p,
+                        [key]: { ...draft, load: String(nextLoad), reps: String(nextReps) },
+                      }))}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-500/20 active:scale-95 tabular-nums-ui cursor-pointer"
+                    >
+                      <span>↗ Next: {nextLoad}{unit}×{nextReps}</span>
+                    </button>
                               </div>
                             );
                           })()}
