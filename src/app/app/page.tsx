@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { syncCheckInToCloud } from "@/lib/mesotrackSync";
+import { MesocycleChapterTimeline, MuscleMapHeatOverlay, PlateBarLoaderVisualizer, RhythmAdaptationCard, SacredCalmBanner, useCalmMode } from "@/components/MesoCraftModules";
 
 type Goal = "cut" | "maintain" | "bulk";
 type PrepMode = "prep" | "bulk" | "peak";
@@ -82,6 +83,7 @@ export default function AppHubPage() {
   const [draftWeight, setDraftWeight] = useState<string>("85");
   const [draftWaist, setDraftWaist] = useState<string>("40.5");
   const [savedToast, setSavedToast] = useState<string>("");
+  const { calm, toggleCalm } = useCalmMode();
 
   useEffect(() => {
     try {
@@ -233,7 +235,7 @@ export default function AppHubPage() {
   const modeMeta = PREP_MODES[prepMode];
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#090b0e] meso-grid-bg text-[#F3F5F8] px-4 py-8 sm:px-8">
+    <div className={`relative min-h-screen overflow-hidden bg-[#090b0e] meso-grid-bg text-[#F3F5F8] px-4 py-8 sm:px-8 ${calm ? "brightness-90 contrast-95" : ""}`}>
       <div className="pointer-events-none absolute -top-44 left-1/2 h-[460px] w-[880px] -translate-x-1/2 rounded-full bg-emerald-500/15 blur-[140px]" />
 
       <div className="relative mx-auto flex max-w-5xl flex-col gap-6">
@@ -522,6 +524,14 @@ export default function AppHubPage() {
             </div>
           </Link>
         </section>
+
+        <SacredCalmBanner calm={calm} onToggle={toggleCalm} />
+        <RhythmAdaptationCard />
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <MuscleMapHeatOverlay />
+          <PlateBarLoaderVisualizer />
+        </div>
+        <MesocycleChapterTimeline />
 
         {/* Bottom Standards Strip */}
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">

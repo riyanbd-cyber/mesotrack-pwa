@@ -154,11 +154,13 @@ function ExerciseCombobox({
         </div>
       )}
 
+      <div className="mx-auto mt-6 grid max-w-5xl grid-cols-1 gap-5 lg:grid-cols-2 px-4"><PlateBarLoaderVisualizer /><MuscleMapHeatOverlay /></div>
     </div>
   );
 }
 
 import { syncSessionProofToCloud } from "@/lib/mesotrackSync";
+import { MuscleMapHeatOverlay, PlateBarLoaderVisualizer } from "@/components/MesoCraftModules";
 
 export default function WorkoutClient({ userId }: { userId: string }) {
   const [proofModal, setProofModal] = useState<{ dayLabel: string; totalSets: number; totalVolumeKg: number; savedAt: string } | null>(null);

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { RhythmAdaptationCard } from "@/components/MesoCraftModules";
 import { getAuthedUserId, pullDietProfileFromCloud, syncDietProfileToCloud } from "@/lib/mesotrackSync";
 
 type Sex = "male" | "female";
@@ -583,6 +584,7 @@ export default function DietClient() {
           </div>
         )}
 
+        <RhythmAdaptationCard />
         {/* BD Budget Protein & Oil-Trap Drawer */}
         <div className="rounded-2xl border border-white/10 bg-[#11151B] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
