@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 type Exercise = { id: string; name: string; muscle_group: string; equipment: string; default_cue: string };
 type PrescribedSet = {
-  id: string; routine_slot_id: string; set_number: number; set_type: 'W' | 'N' | 'D' | 'M';
+  id: string; routine_slot_id: string; set_number: number; set_type: 'W' | 'WK' | 'N' | 'D' | 'M';
   target_reps_min: number; target_reps_max: number; target_load: number | null; target_rir: number | null;
 };
 type RoutineSlot = {
