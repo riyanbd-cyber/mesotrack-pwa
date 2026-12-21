@@ -116,6 +116,36 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
+  if (body.action === 'update_exercise_name') {
+
+
+    const name = String(body.name ?? '').trim();
+
+
+    if (!name) return NextResponse.json({ error: 'Exercise name required' }, { status: 400 });
+
+
+    const { error } = await supabase
+
+
+      .from('exercises')
+
+
+      .update({ name })
+
+
+      .eq('id', body.exerciseId);
+
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+
+    return NextResponse.json({ ok: true });
+
+
+  }
+
+
   if (body.action === 'swap_exercise') {
     const { error } = await supabase.from('routine_slots').update({ exercise_id: body.exerciseId }).eq('id', body.slotId);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });

@@ -618,11 +618,24 @@ export default function WorkoutClient({ userId }: { userId: string }) {
               <div key={slot.id} className="p-5 rounded-xl border border-neutral-800 bg-neutral-950/60 text-neutral-200 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <ExerciseCombobox
-                      value={slot.exercise_id}
-                      options={exercises}
-                      onSelect={(exerciseId) => swapExercise(slot.id, exerciseId)}
-                    />
+                  <input
+                    type="text"
+                    aria-label="Exercise name"
+                    defaultValue={exercises.find((e) => e.id === slot.exercise_id)?.name ?? ""}
+                    key={`ex-free-${slot.id}-${slot.exercise_id}-${exercises.find((e) => e.id === slot.exercise_id)?.name ?? ""}`}
+                    placeholder="Type exercise name..."
+                    onBlur={(e) => {
+                      const val = e.target.value.trim();
+                      const cur = exercises.find((ex) => ex.id === slot.exercise_id)?.name ?? "";
+                      if (val && slot.exercise_id && val !== cur) {
+                        void updateExerciseName(slot.id, slot.exercise_id, val);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                    }}
+                    className="bg-neutral-900 text-neutral-100 border border-neutral-700 hover:border-neutral-500 focus:border-white rounded-lg px-3 py-1.5 text-sm font-semibold outline-none w-full max-w-xs"
+                  />
                     <button onClick={() => setRestSecondsLeft(slot.rest_seconds)} className="px-2.5 py-1 rounded border border-neutral-700 text-xs">
                       Timer {slot.rest_seconds}s
                     </button>
