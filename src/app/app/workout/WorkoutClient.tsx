@@ -364,6 +364,21 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     }
   }
 
+  async function updateExerciseName(slotId: string, exerciseId: string, nextName: string) {
+    const trimmed = nextName.trim();
+    if (!trimmed) return;
+    setExercises((prev) =>
+      prev.map((ex) => (ex.id === exerciseId ? { ...ex, name: trimmed } : ex))
+    );
+    try {
+      await api({ action: "update_exercise_name", exerciseId, name: trimmed });
+      setStatusMsg(`Renamed exercise to ${trimmed}`);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to rename exercise");
+      await loadAll();
+    }
+  }
+
   async function addSlot() {
     if (!currentDay || exercises.length === 0) return;
     await api({ action: 'add_slot', dayId: currentDay.id, exerciseId: exercises[0].id, sortOrder: currentDay.routine_slots.length });
