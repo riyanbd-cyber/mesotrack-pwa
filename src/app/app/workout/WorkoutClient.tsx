@@ -36,7 +36,7 @@ const SYNERGIST_CREDIT: Record<string, Array<[string, number]>> = {
   Shoulders: [["Triceps", 0.5], ["Side Delts", 0.5]],
 };
 
-const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 type ExerciseOption = { id: string; name: string; muscle_group: string };
 
