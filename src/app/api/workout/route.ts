@@ -104,6 +104,22 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ ok: true });
   }
+  if (body.action === 'update_day_label') {
+
+    const { error } = await supabase
+
+      .from('schedule_days')
+
+      .update({ label: body.label })
+
+      .eq('id', body.dayId);
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+    return NextResponse.json({ ok: true });
+
+  }
+
   if (body.action === 'swap_exercise') {
     const { error } = await supabase.from('routine_slots').update({ exercise_id: body.exerciseId }).eq('id', body.slotId);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });

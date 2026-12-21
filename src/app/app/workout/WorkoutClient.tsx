@@ -325,6 +325,40 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     await loadAll();
   }
 
+  const DAY_SPLIT_OPTIONS = [
+    "Push",
+    "Pull",
+    "Legs",
+    "Upper",
+    "Lower",
+    "Accessories",
+    "Full Body",
+    "Rest & Recovery",
+  ];
+
+  async function updateDayLabel(dayId: string, split: string) {
+    const day = activeSchedule?.schedule_days.find((d) => d.id === dayId);
+    const prefix = day ? `Day ${day.day_index + 1} — ` : "";
+    const nextLabel = split === "Rest & Recovery" ? split : `${prefix}${split}`;
+
+    setSchedules((prev) =>
+      prev.map((sch) => ({
+        ...sch,
+        schedule_days: sch.schedule_days.map((d) =>
+          d.id === dayId ? { ...d, label: nextLabel } : d
+        ),
+      }))
+    );
+
+    try {
+      await api({ action: "update_day_label", dayId, label: nextLabel });
+      setStatusMsg(`Updated day to ${nextLabel}`);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to update day");
+      await loadAll();
+    }
+  }
+
   async function addSlot() {
     if (!currentDay || exercises.length === 0) return;
     await api({ action: 'add_slot', dayId: currentDay.id, exerciseId: exercises[0].id, sortOrder: currentDay.routine_slots.length });
