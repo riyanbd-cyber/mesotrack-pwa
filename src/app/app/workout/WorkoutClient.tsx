@@ -338,13 +338,14 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     "Back & Bicep",
     "Arms & Shoulders",
     "Rest & Recovery",
+    "Deload",
   ];
 
   async function updateDayLabel(dayId: string, split: string) {
     const day = activeSchedule?.schedule_days.find((d) => d.id === dayId);
     const prefix = day ? `Day ${day.day_index + 1} — ` : "";
     const nextLabel = split === "Rest & Recovery" ? split : `${prefix}${split}`;
-    const nextType = split === "Rest & Recovery" ? "rest" : "workout";
+    const nextType = split === "Rest & Recovery" ? "rest" : split === "Deload" ? "deload" : "workout";
 
     setSchedules((prev) =>
       prev.map((sch) => ({
@@ -538,26 +539,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
       </div>
 
       {currentDay && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-neutral-400 mr-2">Day type:</span>
-          {(['workout', 'rest', 'deload'] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => updateDayType(t)}
-              className={`px-3 py-1.5 rounded text-xs uppercase border ${currentDay.day_type === t ? 'border-white bg-neutral-800' : 'border-neutral-800 bg-neutral-950/60 text-neutral-200'}`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      )}
 
-      {currentDay?.day_type === 'rest' ? (
-        <div className="p-8 rounded-xl border border-neutral-800 bg-neutral-950/60 text-neutral-200 text-center">
-          <h2 className="text-xl font-semibold">Scheduled Rest Day</h2>
-          <p className="text-sm text-neutral-400 mt-1">Switch to <strong>workout</strong> above anytime if you want to train today.</p>
-        </div>
-      ) : (
         <div className="flex flex-col gap-4">
           {currentDay?.routine_slots.map((slot) => {
             const ex = exerciseById(slot.exercise_id);
@@ -662,10 +644,10 @@ export default function WorkoutClient({ userId }: { userId: string }) {
           <button onClick={addSlot} className="p-4 rounded-xl border border-dashed border-neutral-700 text-sm text-neutral-300 hover:border-neutral-500">
             + Add Exercise Slot
           </button>
-        </div>
-      )}
 
       
     </div>
-  );
+    )}
+    </div>
+    );
 }
