@@ -260,24 +260,40 @@ export default function DietClient() {
                   className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
-                Height (ft)
-                <input
-                  type="number"
-                  value={profile.feet}
-                  onChange={(e) => setProfile({ ...profile, feet: Number(e.target.value) || 0 })}
-                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
-                Height (in)
-                <input
-                  type="number"
-                  value={profile.inches}
-                  onChange={(e) => setProfile({ ...profile, inches: Number(e.target.value) || 0 })}
-                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
-                />
-              </label>
+              <div className="col-span-2 flex flex-col gap-1 text-xs text-[#9AA4B2]">
+                <span>Height</span>
+                <div className="flex items-center rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 focus-within:border-emerald-400/70 transition">
+                  <div className="flex flex-1 items-center gap-2 pr-3">
+                    <input
+                      type="number"
+                      min={3}
+                      max={8}
+                      aria-label="Height feet"
+                      value={profile.feet}
+                      onChange={(e) => setProfile({ ...profile, feet: Number(e.target.value) || 0 })}
+                      className="w-full bg-transparent text-sm text-white outline-none tabular-nums-ui"
+                    />
+                    <span className="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                      ft
+                    </span>
+                  </div>
+                  <span className="h-5 w-px bg-white/15" />
+                  <div className="flex flex-1 items-center gap-2 pl-3">
+                    <input
+                      type="number"
+                      min={0}
+                      max={11}
+                      aria-label="Height inches"
+                      value={profile.inches}
+                      onChange={(e) => setProfile({ ...profile, inches: Number(e.target.value) || 0 })}
+                      className="w-full bg-transparent text-sm text-white outline-none tabular-nums-ui"
+                    />
+                    <span className="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                      in
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
