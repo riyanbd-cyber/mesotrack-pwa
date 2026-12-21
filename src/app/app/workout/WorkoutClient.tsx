@@ -52,6 +52,16 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   const [customExMuscle, setCustomExMuscle] = useState('Chest');
   const [restSecondsLeft, setRestSecondsLeft] = useState<number | null>(null);
   const [prevSets, setPrevSets] = useState<Record<string, PrevSet>>({});
+  const AUTOREG_KEY = "mesotrack_autoreg_v1";
+  type AutoRegEntry = { pump: number; soreness: number };
+  const [autoReg, setAutoReg] = useState<Record<string, AutoRegEntry>>({});
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(AUTOREG_KEY);
+      if (raw) setAutoReg(JSON.parse(raw));
+    } catch {}
+  }, []);
 
   useEffect(() => {
     try {
