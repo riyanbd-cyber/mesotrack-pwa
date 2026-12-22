@@ -182,7 +182,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   const [proofModal, setProofModal] = useState<{ dayLabel: string; totalSets: number; totalVolumeKg: number; savedAt: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState('');
-  const { weeks, activeWeek, setActiveWeek, addNextWeek } = useWeekState("mesotrack_workout");
+  const { weeks, activeWeek, setActiveWeek, addNextWeek, deleteWeek } = useWeekState("mesotrack_workout");
   const [unit, setUnit] = useState<'kg' | 'lb'>('kg');
   const [editMode, setEditMode] = useState(false);
   const [exercises, setExercises] = useState<Exercise[]>([]);
@@ -512,7 +512,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <WeekSelector weeks={weeks} activeWeek={activeWeek} onSelectWeek={setActiveWeek} onAddWeek={addNextWeek} label="Week" />
+      <WeekSelector weeks={weeks} activeWeek={activeWeek} onSelectWeek={setActiveWeek} onAddWeek={addNextWeek} label="Week" onDeleteWeek={deleteWeek} />
       <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3">
         
         <div className="flex flex-wrap gap-2">

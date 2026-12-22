@@ -45,7 +45,7 @@ const ACTIVITY_OPTIONS = [
 ];
 
 export default function DietClient() {
-  const { weeks: dietWeeks, activeWeek: dietWeek, setActiveWeek: setDietWeek, addNextWeek: addDietWeek } = useWeekState("mesotrack_diet");
+  const { weeks: dietWeeks, activeWeek: dietWeek, setActiveWeek: setDietWeek, addNextWeek: addDietWeek, deleteWeek: deleteDietWeek } = useWeekState("mesotrack_diet");
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
   const [savedMsg, setSavedMsg] = useState("");
@@ -202,7 +202,7 @@ export default function DietClient() {
 
   return (
     <div className="min-h-screen bg-[#090b0e] text-[#F3F5F8] px-4 py-8 sm:px-6">
-      <WeekSelector weeks={dietWeeks} activeWeek={dietWeek} onSelectWeek={setDietWeek} onAddWeek={addDietWeek} label="Macro Week" />
+      <WeekSelector weeks={dietWeeks} activeWeek={dietWeek} onSelectWeek={setDietWeek} onAddWeek={addDietWeek} label="Macro Week" onDeleteWeek={deleteDietWeek} />
       <div className="mx-auto max-w-3xl flex flex-col gap-6">
         <div className="flex items-center justify-between gap-4">
           <div>
