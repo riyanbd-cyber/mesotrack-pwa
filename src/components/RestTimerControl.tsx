@@ -305,37 +305,14 @@ export function RestTimerControl({
               placeholder="Sec"
               className="w-full rounded-lg border border-white/15 bg-[#080a0d] px-2 py-2 text-center text-xs font-bold text-white tabular-nums-ui"
             />
-            <button
+            <button onClick={() => { if (remaining !== null) { endTimeRef.current = null; setRemaining(null); if (repeatRef.current !== null) { window.clearInterval(repeatRef.current); repeatRef.current = null; } } else { startTimer(duration); } }}
               type="submit"
               className="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-extrabold text-[#05110B] cursor-pointer"
             >
-              Start
+              {remaining !== null ? "Stop" : "Start"}
             </button>
           </form>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void startTimer(Number(customSec) || duration);
-            }}
-            className="mt-2 flex gap-2"
-          >
-            <input
-              type="number"
-              min={5}
-              max={900}
-              value={customSec}
-              onChange={(e) => setCustomSec(e.target.value)}
-              placeholder="Total seconds"
-              className="w-full rounded-lg border border-white/15 bg-[#080a0d] px-3 py-1.5 text-xs font-bold text-white tabular-nums-ui"
-            />
-            <button
-              type="submit"
-              className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 cursor-pointer"
-            >
-              Set Sec
-            </button>
-          </form>
 
           <div className="mt-2.5 flex gap-2">
             {remaining !== null && (
