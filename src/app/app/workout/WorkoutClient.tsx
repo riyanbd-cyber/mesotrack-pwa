@@ -44,7 +44,7 @@ const SET_BADGE: Record<string, string> = {
   N: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300",
   WK: "border-emerald-500/35 bg-emerald-500/12 text-emerald-300",
   W: "border-amber-400/40 bg-amber-500/15 text-amber-300",
-  D: "border-amber-500/35 bg-amber-500/12 text-amber-300",
+  D: "border-rose-400/45 bg-rose-500/15 text-rose-300",
   M: "border-sky-400/35 bg-sky-400/12 text-sky-300",
   P: "border-rose-500/35 bg-rose-500/12 text-rose-300",
 };
