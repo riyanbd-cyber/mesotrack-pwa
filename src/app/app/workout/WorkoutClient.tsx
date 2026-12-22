@@ -587,7 +587,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                     }}
                     className="bg-neutral-900 text-neutral-100 border border-neutral-700 hover:border-neutral-500 focus:border-white rounded-lg px-3 py-1.5 text-sm font-semibold outline-none w-full max-w-xs"
                   />
-<RestTimerControl defaultSeconds={slot.rest_seconds || 150} slotLabel={(slot as { exercise_name?: string; name?: string }).exercise_name || (slot as { name?: string }).name || "Exercise"} />
+              <RestTimerControl defaultSeconds={slot.rest_seconds || 150} slotLabel={(slot as { exercise_name?: string; name?: string }).exercise_name || (slot as { name?: string }).name || "Exercise"} />
                   </div>
                   <button onClick={() => addSetToSlot(slot)} className="px-3 py-1 rounded border border-neutral-700 text-xs">+ Add Set</button>
                 </div>
