@@ -1,6 +1,7 @@
 'use client';
 
 import { DropSetSubRows } from "@/components/DropSetSubRows";
+import { MyoRepSubRows } from "@/components/MyoRepSubRows";
 import { TargetRangeControl } from "@/components/TargetRangeControl";
 import { RestTimerControl } from "@/components/RestTimerControl";
 import { useEffect, useState } from 'react';
@@ -670,6 +671,8 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                   const t = String((ps as { set_type?: string }).set_type || "").toUpperCase().replace(/\s+/g, "_");
                   return t === "D" || t === "DROP" || t === "DROP_SET" ? (
                     <DropSetSubRows setKey={String(ps.id ?? ps.set_number ?? "set")} parentLoad={String(draft.load ?? "")} unit={unit} colSpan={8} />
+                  ) : t === "M" ? (
+                    <MyoRepSubRows setKey={String(ps.id ?? ps.set_number ?? "set")} parentLoad={String(draft.load ?? "")} parentReps={String(draft.reps ?? "")} unit={unit} colSpan={8} />
                   ) : null;
                 })()}
               </>
