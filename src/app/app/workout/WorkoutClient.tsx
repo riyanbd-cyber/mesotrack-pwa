@@ -1,6 +1,7 @@
 'use client';
 
 import { DropSetSubRows } from "@/components/DropSetSubRows";
+import { WeekSelector, useWeekState } from "@/components/WeekSelector";
 import { MyoRepSubRows } from "@/components/MyoRepSubRows";
 import { TargetRangeControl } from "@/components/TargetRangeControl";
 import { RestTimerControl } from "@/components/RestTimerControl";
@@ -181,6 +182,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   const [proofModal, setProofModal] = useState<{ dayLabel: string; totalSets: number; totalVolumeKg: number; savedAt: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState('');
+  const { weeks, activeWeek, setActiveWeek, addNextWeek } = useWeekState("mesotrack_workout");
   const [unit, setUnit] = useState<'kg' | 'lb'>('kg');
   const [editMode, setEditMode] = useState(false);
   const [exercises, setExercises] = useState<Exercise[]>([]);
