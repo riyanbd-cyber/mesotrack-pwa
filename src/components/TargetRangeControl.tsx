@@ -27,11 +27,13 @@ export function TargetRangeControl({
   defaultMin = 8,
   defaultMax = 12,
   defaultRir = 1,
+  onSaveTarget,
 }: {
   targetKey: string;
   defaultMin?: number;
   defaultMax?: number;
   defaultRir?: number;
+  onSaveTarget?: (next: { minReps: number; maxReps: number; rir: number }) => void | Promise<void>;
 }) {
   const [pref, setPref] = useState<TargetPref>(() =>
     loadPrefs(targetKey, { minReps: defaultMin, maxReps: defaultMax, rir: defaultRir })
@@ -54,6 +56,7 @@ export function TargetRangeControl({
     const rir = Math.max(0, Math.min(10, Math.round(Number(rirDraft) ?? pref.rir)));
     const next = { minReps, maxReps, rir };
     setPref(next);
+    void onSaveTarget?.(next);
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
       raw[targetKey] = next;
