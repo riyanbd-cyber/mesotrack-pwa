@@ -512,6 +512,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
+      <WeekSelector weeks={weeks} activeWeek={activeWeek} onSelectWeek={setActiveWeek} onAddWeek={addNextWeek} label="Week" />
       <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3">
         
         <div className="flex flex-wrap gap-2">
