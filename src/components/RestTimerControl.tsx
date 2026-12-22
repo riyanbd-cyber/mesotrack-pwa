@@ -274,24 +274,6 @@ export function RestTimerControl({
             />
           </label>
 
-          <div className="mt-3 grid grid-cols-4 gap-1.5">
-            {PRESETS.map((sec) => (
-              <button
-                key={sec}
-                type="button"
-                onClick={() => void startTimer(sec)}
-                className={
-                  "rounded-lg border py-1.5 text-xs font-bold cursor-pointer tabular-nums-ui " +
-                  (duration === sec
-                    ? "border-emerald-300 bg-emerald-500/20 text-emerald-100"
-                    : "border-white/10 bg-[#141b22] text-white")
-                }
-              >
-                {sec}s
-              </button>
-            ))}
-          </div>
-
           <form
             onSubmit={(e) => {
               e.preventDefault();
