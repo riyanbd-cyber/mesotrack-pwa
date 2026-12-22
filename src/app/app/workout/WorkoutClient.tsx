@@ -521,9 +521,6 @@ export default function WorkoutClient({ userId }: { userId: string }) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          {restSecondsLeft !== null && restSecondsLeft > 0 && (
-            <span className="px-3 py-1.5 rounded bg-neutral-800 text-sm font-mono">Rest: {restSecondsLeft}s</span>
-          )}
           <button
   type="button"
   onClick={() => { void saveSession(); }}
