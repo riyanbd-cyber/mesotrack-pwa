@@ -627,7 +627,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   <option value="P">Partial Set</option>
 </select></td>
                             <td>
-                          <div>{ps.target_reps_min}–{ps.target_reps_max} @ {ps.target_rir ?? '-'} RIR</div>
+              <TargetRangeControl targetKey={`${(slot as { id?: string|number; slot_index?: number }).id??(slot as { id?: string|number; slot_index?: number }).slot_index??0}-${(ps as { id?: string|number; set_number?: number; rep_min?: number; rep_max?: number; rir_target?: number }).set_number??(ps as { id?: string|number; set_number?: number; rep_min?: number; rep_max?: number; rir_target?: number }).id??630}`} defaultMin={(ps as { id?: string|number; set_number?: number; rep_min?: number; rep_max?: number; rir_target?: number }).rep_min??8} defaultMax={(ps as { id?: string|number; set_number?: number; rep_min?: number; rep_max?: number; rir_target?: number }).rep_max??12} defaultRir={(ps as { id?: string|number; set_number?: number; rep_min?: number; rep_max?: number; rir_target?: number }).rir_target??1} />
                           {(() => {
                             const prev = prevSets[`${slot.exercise_id}:${ps.set_number}`];
                             if (!prev) return null;
