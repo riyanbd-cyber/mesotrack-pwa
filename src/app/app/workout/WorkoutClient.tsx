@@ -368,6 +368,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     "Chest & Back",
     "Chest & Tricep",
     "Back & Bicep",
+      "Back & Tricep",
     "Arms & Shoulders",
     "Rest & Recovery",
     "Deload",
