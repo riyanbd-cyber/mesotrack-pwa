@@ -1,5 +1,6 @@
 'use client';
 
+import { DropSetSubRows } from "@/components/DropSetSubRows";
 import { TargetRangeControl } from "@/components/TargetRangeControl";
 import { RestTimerControl } from "@/components/RestTimerControl";
 import { useEffect, useState } from 'react';
@@ -611,7 +612,8 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                           done: false,
                         };
                         return (
-                          <tr key={ps.id} className="border-b border-white/[0.06] transition-colors hover:bg-white/[0.02]">
+                          <>
+                <tr key={ps.id} className="border-b border-white/[0.06] transition-colors hover:bg-white/[0.02]">
                             <td className="py-2.5 pr-3 text-xs font-medium text-[#9AA4B2] tabular-nums-ui">{ps.set_number}</td>
                             <td className="py-2.5 pr-3"><select
   aria-label="Set type"
@@ -664,6 +666,13 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             }} /></td>
                           <td><button type="button" onClick={() => void deleteSetFromSlot(slot, ps.set_number)} title="Delete set" className="px-2 py-0.5 rounded border border-neutral-700 text-neutral-300 hover:border-red-500/70 hover:text-red-300 text-xs">×</button></td>
                           </tr>
+                {(() => {
+                  const t = String((ps as { set_type?: string }).set_type || "").toUpperCase().replace(/\s+/g, "_");
+                  return t === "D" || t === "DROP" || t === "DROP_SET" ? (
+                    <DropSetSubRows setKey={String(ps.id ?? ps.set_number ?? "set")} parentLoad={String(draft.load ?? "")} unit={unit} colSpan={8} />
+                  ) : null;
+                })()}
+              </>
                         );
                       })}
                     </tbody>
