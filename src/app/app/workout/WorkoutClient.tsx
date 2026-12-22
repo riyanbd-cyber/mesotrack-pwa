@@ -42,11 +42,11 @@ const SYNERGIST_CREDIT: Record<string, Array<[string, number]>> = {
 
 const SET_BADGE: Record<string, string> = {
   N: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300",
-  WK: "border-emerald-500/35 bg-emerald-500/12 text-emerald-300",
+  WK: "border-lime-400/45 bg-lime-500/15 text-lime-300",
   W: "border-amber-400/40 bg-amber-500/15 text-amber-300",
-  D: "border-rose-400/45 bg-rose-500/15 text-rose-300",
-  M: "border-sky-400/35 bg-sky-400/12 text-sky-300",
-  P: "border-rose-500/35 bg-rose-500/12 text-rose-300",
+  D: "border-orange-400/45 bg-orange-500/15 text-orange-300",
+  M: "border-cyan-400/45 bg-cyan-500/15 text-cyan-300",
+  P: "border-fuchsia-400/45 bg-fuchsia-500/15 text-fuchsia-300",
 };
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
