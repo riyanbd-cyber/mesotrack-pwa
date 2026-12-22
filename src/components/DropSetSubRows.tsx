@@ -61,14 +61,6 @@ export function DropSetSubRows({
     });
   }
 
-  function applyMinus20(idx: number) {
-    const prevAnchor =
-      idx === 0 ? Number(parentLoad) : Number(legs[idx - 1]?.load || parentLoad);
-    if (!prevAnchor || prevAnchor <= 0) return;
-    const dropped = String(Math.round((prevAnchor * 0.8) * 2) / 2);
-    updateLeg(idx, "load", dropped);
-  }
-
   function removeLeg(idx: number) {
     setLegs((prev) => (prev.length <= 1 ? [{ load: "", reps: "" }] : prev.filter((_, i) => i !== idx)));
   }
@@ -119,14 +111,6 @@ export function DropSetSubRows({
                 placeholder={"Load (" + unit + ")"}
                 className="w-24 rounded-md border border-white/15 bg-[#080a0d] px-2 py-1 text-white tabular-nums-ui"
               />
-              <button
-                type="button"
-                onClick={() => applyMinus20(idx)}
-                className="rounded-md border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-semibold text-[#C6CED8] hover:border-amber-300/60 cursor-pointer"
-                title="Drop weight by 20% from previous stage"
-              >
-                −20%
-              </button>
               <input
                 type="number"
                 inputMode="numeric"
