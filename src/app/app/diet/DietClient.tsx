@@ -213,12 +213,7 @@ export default function DietClient() {
               Your Nutrition Setup
             </h1>
           </div>
-          <Link
-            href="/app/workout"
-            className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs text-[#9AA4B2] hover:text-white transition"
-          >
-            ← Workout Portal
-          </Link>
+          <Link href={`/app/workout?week=${1}`} className="group flex items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-gradient-to-r from-[#0e241d] via-[#0b1a16] to-[#0c1520] px-4 py-2.5 shadow-[0_10px_28px_-12px_rgba(16,185,129,0.35)] transition-all duration-150 hover:border-emerald-300/60 hover:brightness-110 active:scale-[0.99]"><div className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-400/35 bg-emerald-500/15 text-emerald-300">🏋️</span><div className="leading-tight"><div className="text-sm font-semibold text-white">Workout Portal</div><div className="text-[11px] text-emerald-200/75">Week {1} · Push/Pull/Legs</div></div></div><span className="rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-emerald-200 transition-transform duration-150 group-hover:translate-x-0.5">Train →</span></Link>
         </div>
 
         {/* 4-Step Progress Strip */}
