@@ -1,5 +1,6 @@
 'use client';
 
+import { TargetRangeControl } from "@/components/TargetRangeControl";
 import { RestTimerControl } from "@/components/RestTimerControl";
 import { useEffect, useState } from 'react';
 
