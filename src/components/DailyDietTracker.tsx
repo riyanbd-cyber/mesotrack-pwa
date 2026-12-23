@@ -160,6 +160,99 @@ function computeSwappedGrams(
   return baseGrams;
 }
 
+// --- SWAP COMPENSATION & +100 KCAL LIMITER ---
+const DAILY_OIL_FLOOR_GRAMS = 8;
+const SWAP_CALORIE_LIMIT_OVER = 100;
+const EGG_BLEND_SWAP_ID = "egg-blend";
+
+type MacroTotals = { kcal: number; p: number; c: number; f: number };
+
+function applyDailyOilFloor(
+  meals: ReadonlyArray<{
+    readonly items?: ReadonlyArray<{
+      readonly id: string;
+      readonly foodId?: string;
+      readonly grams: number;
+      readonly macros?: Partial<MacroTotals>;
+    }>;
+  }>,
+  floorGrams: number = DAILY_OIL_FLOOR_GRAMS
+) {
+  const oilRows: Array<{ mealIdx: number; itemIdx: number; grams: number }> = [];
+  let totalOil = 0;
+
+  meals.forEach((meal, mealIdx) => {
+    (meal.items ?? []).forEach((item, itemIdx) => {
+      const isOil =
+        item.foodId === "cooking-oil" ||
+        item.foodId === "mustard-oil" ||
+        item.id.includes("oil");
+      if (isOil) {
+        oilRows.push({ mealIdx, itemIdx, grams: item.grams });
+        totalOil += item.grams;
+      }
+    });
+  });
+
+  if (totalOil <= floorGrams || oilRows.length === 0) {
+    return { meals, oilTrimmed: 0, totalOil };
+  }
+
+  const maxTrim = Math.min(2, totalOil - floorGrams);
+  let remainingTrim = maxTrim;
+
+  const nextMeals = meals.map((m) => ({ ...m, items: (m.items ?? []).map((it) => ({ ...it, macros: { kcal: Number(it.macros?.kcal ?? 0), p: Number(it.macros?.p ?? 0), c: Number(it.macros?.c ?? 0), f: Number(it.macros?.f ?? 0) } })) }));
+  for (let i = oilRows.length - 1; i >= 0 && remainingTrim > 0; i--) {
+    const ref = oilRows[i];
+    const targetItem = nextMeals[ref.mealIdx].items[ref.itemIdx];
+    const trimHere = Math.min(remainingTrim, targetItem.grams);
+    const nextGrams = Math.max(0, targetItem.grams - trimHere);
+    const ratio = targetItem.grams > 0 ? nextGrams / targetItem.grams : 1;
+    targetItem.grams = nextGrams;
+    targetItem.macros = {
+      kcal: Number(targetItem.macros?.kcal ?? 0) * ratio,
+      p: Number(targetItem.macros?.p ?? 0) * ratio,
+      c: Number(targetItem.macros?.c ?? 0) * ratio,
+      f: Number(targetItem.macros?.f ?? 0) * ratio,
+    };
+    remainingTrim -= trimHere;
+  }
+
+  return {
+    meals: nextMeals,
+    oilTrimmed: maxTrim - remainingTrim,
+    totalOil: totalOil - (maxTrim - remainingTrim),
+  };
+}
+
+function computeEggBlendForProtein(targetProtein: number) {
+  // 1 whole egg (~6.3g P, ~4.8g F, ~72 kcal) + egg whites (~11g P, ~0g F, ~52 kcal per 100g)
+  const wholeEggs = 1;
+  const wholeEggProtein = 6.3;
+  const remainingProtein = Math.max(0, targetProtein - wholeEggProtein);
+  const whiteGrams = Math.max(0, Math.round((remainingProtein / 11) * 100 / 5) * 5);
+  const wholeEggGrams = wholeEggs * 55;
+  const totalGrams = wholeEggGrams + whiteGrams;
+
+  return {
+    grams: totalGrams,
+    label: `Egg-white blend (${wholeEggs} whole egg + ${whiteGrams}g whites)`,
+    macros: {
+      kcal: wholeEggs * 72 + whiteGrams * 0.52,
+      p: wholeEggProtein + whiteGrams * 0.11,
+      c: 0.4 + whiteGrams * 0.007,
+      f: wholeEggs * 4.8,
+    },
+  };
+}
+
+if (typeof SWAP_GROUPS !== "undefined") {
+  for (const key of ["chicken-breast", "rui-fish", "whole-egg"]) {
+    if (SWAP_GROUPS[key] && !SWAP_GROUPS[key].includes(EGG_BLEND_SWAP_ID)) {
+      SWAP_GROUPS[key] = [...SWAP_GROUPS[key], EGG_BLEND_SWAP_ID];
+    }
+  }
+}
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 type WeekLog = Record<number, Record<string, boolean>>;
 type SwapMap = Record<string, string>;
@@ -433,6 +526,39 @@ export function DailyDietTracker({
 
   const activeCheckIn = checkIns[selectedDay] || {};
 
+  const plannedDayStats = useMemo(() => {
+    const baseList = Array.isArray(resolvedMeals) ? resolvedMeals : [];
+    const totals = baseList.reduce(
+      (acc: { kcal: number; p: number; c: number; f: number }, meal: any) => {
+        const items = Array.isArray(meal?.items) ? meal.items : [];
+        for (const it of items) {
+          const m = it?.macros ?? {};
+          acc.kcal += Number(m.kcal ?? 0);
+          acc.p += Number(m.p ?? 0);
+          acc.c += Number(m.c ?? 0);
+          acc.f += Number(m.f ?? 0);
+        }
+        return acc;
+      },
+      { kcal: 0, p: 0, c: 0, f: 0 }
+    );
+    const oilRes = applyDailyOilFloor(baseList, DAILY_OIL_FLOOR_GRAMS);
+    const targetKcal = 2167;
+    const deltaKcal = Math.round(totals.kcal - targetKcal);
+    const exceedsLimiter = deltaKcal > SWAP_CALORIE_LIMIT_OVER;
+    const hasAnySwap =
+      typeof swaps !== "undefined" && swaps !== null && Object.keys(swaps).length > 0;
+    return {
+      ...totals,
+      oilTrimmed: oilRes.oilTrimmed,
+      totalOil: oilRes.totalOil,
+      targetKcal,
+      deltaKcal,
+      exceedsLimiter,
+      hasAnySwap,
+    };
+  }, [resolvedMeals, 2167, typeof swaps === "undefined" ? null : swaps]);
+
   return (
     <div className="space-y-5">
       {/* HERO ACCOUNTABILITY */}
@@ -618,7 +744,37 @@ export function DailyDietTracker({
 
       {/* MEAL CHECKLIST WITH FAST SWAPS */}
       <div className="space-y-3.5">
-        {resolvedMeals.map((meal) => {
+        {/* SWAP_100_KCAL_LIMITER_BANNER */}
+      <div className="mb-3 rounded-xl border border-zinc-800 bg-zinc-900/80 px-3.5 py-2.5 text-xs text-zinc-200">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            Planned total after swaps: 
+            <strong className="tabular-nums text-white">
+              {Math.round(plannedDayStats.kcal).toLocaleString()} kcal
+            </strong> 
+            <span className="tabular-nums text-zinc-400">
+              ({plannedDayStats.deltaKcal >= 0 ? "+" : ""}{plannedDayStats.deltaKcal} vs {plannedDayStats.targetKcal.toLocaleString()} target)
+            </span>
+          </span>
+          {plannedDayStats.hasAnySwap && (
+            <button
+              type="button"
+              onClick={() => setSwaps({})}
+              className="rounded-md border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
+            >
+              Revert swaps
+            </button>
+          )}
+        </div>
+        {plannedDayStats.exceedsLimiter && (
+          <div className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-200">
+            <strong>Over +100 kcal limiter:</strong> Your swaps put today at 
+            <span className="tabular-nums">{Math.round(plannedDayStats.kcal).toLocaleString()} kcal</span> 
+            (+{plannedDayStats.deltaKcal} kcal over target). Consider reverting a swap or choosing an egg-white blend to stay on track.
+          </div>
+        )}
+      </div>
+      {resolvedMeals.map((meal) => {
           const dayMap = weekLog[selectedDay] || {};
           const doneCount = meal.resolved.filter((it) => dayMap[it.id]).length;
           return (
