@@ -99,6 +99,10 @@ export function DailyDietTracker({
     } catch {}
   }, [weekLog, storageKey, hydrated]);
 
+const activeBasis: WeightBasis = plan?.basis ?? "raw";
+  const activeMeals = plan?.meals ?? STARTER_MEALS;
+  const activeGoal: MacroTargets = plan?.targets ?? targetMacros ?? sumMeals(activeMeals as unknown as Parameters<typeof sumMeals>[0]);
+
   const resolvedMeals = useMemo(
     () =>
       activeMeals.map((meal) => ({
@@ -143,9 +147,6 @@ export function DailyDietTracker({
     const adherencePct = allItems.length ? Math.round((checkedCount / allItems.length) * 100) : 0;
     return { consumed, adherencePct };
   }
-const activeBasis: WeightBasis = plan?.basis ?? "raw";
-  const activeMeals = plan?.meals ?? STARTER_MEALS;
-  const activeGoal: MacroTargets = plan?.targets ?? targetMacros ?? sumMeals(activeMeals as unknown as Parameters<typeof sumMeals>[0]);
 
   const goal = activeGoal;
   const mealsSum = targets;
