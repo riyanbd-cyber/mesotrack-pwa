@@ -184,6 +184,19 @@ function MacroBar({
   );
 }
 
+function formatFoodAmount(foodId: string, displayName: string, grams: number): string {
+  const lower = displayName.toLowerCase();
+  if (foodId === "whole-egg" || (lower.includes("egg") && !lower.includes("white"))) {
+    const count = Math.max(1, Math.round(grams / 50));
+    return `${count} ${count === 1 ? "whole egg" : "whole eggs"} (${grams}g)`;
+  }
+  if (foodId === "egg-white" || lower.includes("egg white")) {
+    const count = Math.max(1, Math.round(grams / 33));
+    return `${count} ${count === 1 ? "egg white" : "egg whites"} (${grams}g)`;
+  }
+  return `${grams}g ${displayName}`;
+}
+
 export function DailyDietTracker({
   week = 1,
   targetMacros,
@@ -623,7 +636,7 @@ export function DailyDietTracker({
                               : "text-zinc-100"
                           }`}
                         >
-                          {it.grams}g {it.displayName}
+                          {formatFoodAmount(it.foodId, it.displayName, it.grams)}
                         </span>
                       </button>
 
