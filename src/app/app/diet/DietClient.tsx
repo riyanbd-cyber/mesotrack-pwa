@@ -1,5 +1,7 @@
+
 "use client";
 
+import { DailyDietTracker } from "@/components/DailyDietTracker";
 import { WeekSelector, useWeekState } from "@/components/WeekSelector";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -632,6 +634,7 @@ export default function DietClient() {
           )}
         </div>
       </div>
-    </div>
-  );
+          <DailyDietTracker week={dietWeek} />
+      </div>
+);
 }
