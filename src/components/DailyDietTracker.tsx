@@ -530,32 +530,44 @@ export function DailyDietTracker({
     const baseList = Array.isArray(resolvedMeals) ? resolvedMeals : [];
     const totals = baseList.reduce(
       (acc: { kcal: number; p: number; c: number; f: number }, meal: any) => {
-        const items = Array.isArray(meal?.items) ? meal.items : [];
+        const items = Array.isArray(meal?.resolved)
+          ? meal.resolved
+          : Array.isArray(meal?.items)
+          ? meal.items
+          : [];
         for (const it of items) {
-          const m = it?.macros ?? {};
-          acc.kcal += Number(m.kcal ?? 0);
-          acc.p += Number(m.p ?? 0);
-          acc.c += Number(m.c ?? 0);
-          acc.f += Number(m.f ?? 0);
+          const m = it?.macros ?? it ?? {};
+          const pVal = Number(m.p ?? m.protein ?? it?.p ?? 0);
+          const cVal = Number(m.c ?? m.carbs ?? it?.c ?? 0);
+          const fVal = Number(m.f ?? m.fat ?? it?.f ?? 0);
+          const kVal = Number(m.kcal ?? it?.kcal ?? pVal * 4 + cVal * 4 + fVal * 9);
+          acc.kcal += kVal;
+          acc.p += pVal;
+          acc.c += cVal;
+          acc.f += fVal;
         }
         return acc;
       },
       { kcal: 0, p: 0, c: 0, f: 0 }
     );
     const oilRes = applyDailyOilFloor(baseList, DAILY_OIL_FLOOR_GRAMS);
-    const targetKcal = 2167;
+    const targetKcal = Math.round(goal?.kcal ?? 2167);
     const deltaKcal = Math.round(totals.kcal - targetKcal);
+    const swapKeys =
+      typeof swaps !== "undefined" && swaps !== null ? Object.keys(swaps) : [];
+    const hasAnySwap = swapKeys.length > 0;
     const exceedsLimiter = deltaKcal > SWAP_CALORIE_LIMIT_OVER;
-    const hasAnySwap =
-      typeof swaps !== "undefined" && swaps !== null && Object.keys(swaps).length > 0;
     return {
-      ...totals,
-      oilTrimmed: oilRes.oilTrimmed,
-      totalOil: oilRes.totalOil,
+      oilTrimmed: oilRes?.oilTrimmed ?? 0,
+      totalOil: oilRes?.totalOil ?? 0,
       targetKcal,
       deltaKcal,
       exceedsLimiter,
       hasAnySwap,
+      kcal: totals.kcal,
+      p: totals.p,
+      c: totals.c,
+      f: totals.f,
     };
   }, [resolvedMeals, 2167, typeof swaps === "undefined" ? null : swaps]);
 
