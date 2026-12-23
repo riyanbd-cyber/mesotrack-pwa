@@ -566,7 +566,7 @@ export default function DietClient() {
               ))}
             </div>
 
-                  <DailyDietTracker week={dietWeek} />
+                  <DailyDietTracker week={dietWeek} targetMacros={{ kcal: 2167, p: 150, c: 268, f: 55 }} plan={buildDietPlanSnapshot(dietWeek, "raw", { kcal: 2167, p: 150, c: 268, f: 55 })} />
 <div className="flex gap-3">
               <button
                 type="button"

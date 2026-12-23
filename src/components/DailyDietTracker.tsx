@@ -101,7 +101,7 @@ export function DailyDietTracker({
 
   const resolvedMeals = useMemo(
     () =>
-      STARTER_MEALS.map((meal) => ({
+      activeMeals.map((meal) => ({
         ...meal,
         resolved: meal.items.map((it) => {
           const food = FOOD_MAP.get(it.foodId) ?? BD_FOOD_DB[0];
