@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { BD_FOOD_DB, calcMacros, type BdFoodItem } from "@/data/bdFoods";
+import { buildDietPlanSnapshot, sumMeals, type DietPlanSnapshot, type MacroTargets, type WeightBasis } from "@/lib/dietPlanEngine";
 
 type TrackerItem = {
   id: string;
@@ -67,7 +68,15 @@ type WeekLog = Record<number, Record<string, boolean>>;
 
 const FOOD_MAP = new Map<string, BdFoodItem>(BD_FOOD_DB.map((f) => [f.id, f]));
 
-export function DailyDietTracker({ week = 1, targetMacros }: { week?: number; targetMacros?: { kcal: number; p: number; c: number; f: number } }) {
+export function DailyDietTracker({
+  week = 1,
+  targetMacros,
+  plan,
+}: {
+  week?: number;
+  targetMacros?: MacroTargets;
+  plan?: DietPlanSnapshot;
+}) {
   const storageKey = `mesotrack_diet_log_week_${week}`;
   const [selectedDay, setSelectedDay] = useState<number>(1);
   const [weekLog, setWeekLog] = useState<WeekLog>({});
@@ -134,7 +143,11 @@ export function DailyDietTracker({ week = 1, targetMacros }: { week?: number; ta
     const adherencePct = allItems.length ? Math.round((checkedCount / allItems.length) * 100) : 0;
     return { consumed, adherencePct };
   }
-const goal = targetMacros ?? targets;
+const activeBasis: WeightBasis = plan?.basis ?? "raw";
+  const activeMeals = plan?.meals ?? STARTER_MEALS;
+  const activeGoal: MacroTargets = plan?.targets ?? targetMacros ?? sumMeals(activeMeals);
+  const storageKey = `${storageKey}`;
+  const goal = activeGoal;
   const mealsSum = targets;
 
   const currentStats = getDayStats(selectedDay);

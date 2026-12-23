@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { RhythmAdaptationCard } from "@/components/MesoCraftModules";
 import { getAuthedUserId, pullDietProfileFromCloud, syncDietProfileToCloud } from "@/lib/mesotrackSync";
+import { buildDietPlanSnapshot } from "@/lib/dietPlanEngine";
 
 type Sex = "male" | "female";
 type Goal = "cut" | "maintain" | "bulk";
