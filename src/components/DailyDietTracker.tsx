@@ -618,7 +618,7 @@ export function DailyDietTracker({
               <h2 className="text-2xl font-bold tracking-tight text-white">
                 {Math.round(current.consumed.kcal)}{" "}
                 <span className="text-sm font-normal text-zinc-400">
-                  / {Math.round(goal.kcal)} kcal (±5% zone)
+                  / {Math.round(goal.kcal)} kcal (±5% zone) · Swapped plan: {Math.round(plannedDayStats.kcal).toLocaleString()} kcal ({plannedDayStats.deltaKcal >= 0 ? "+" : ""}{plannedDayStats.deltaKcal} kcal)
                 </span>
               </h2>
               <p className="max-w-xl text-xs text-emerald-200/85">
