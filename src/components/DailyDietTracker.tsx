@@ -145,8 +145,8 @@ export function DailyDietTracker({
   }
 const activeBasis: WeightBasis = plan?.basis ?? "raw";
   const activeMeals = plan?.meals ?? STARTER_MEALS;
-  const activeGoal: MacroTargets = plan?.targets ?? targetMacros ?? sumMeals(activeMeals);
-  const storageKey = `${storageKey}`;
+  const activeGoal: MacroTargets = plan?.targets ?? targetMacros ?? sumMeals(activeMeals as unknown as Parameters<typeof sumMeals>[0]);
+
   const goal = activeGoal;
   const mealsSum = targets;
 
