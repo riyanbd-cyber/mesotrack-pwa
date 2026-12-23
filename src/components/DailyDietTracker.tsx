@@ -136,7 +136,18 @@ export function DailyDietTracker({ week = 1, targetMacros }: { week?: number; ta
   }
 
   
-  const goal = targetMacros ?? targets;
+  
+  const [step4Goal, setStep4Goal] = useState<{ kcal: number; p: number; c: number; f: number } | null>(null);
+  useEffect(() => {
+    if (targetMacros) return;
+    const text = document.body?.innerText || "";
+    const m = text.match(/Target:\s*(\d+)\s*kcal\s*·\s*(\d+)g\s*P\s*·\s*(\d+)g\s*C\s*·\s*(\d+)g\s*F/i);
+    if (m) {
+      setStep4Goal({ kcal: +m[1], p: +m[2], c: +m[3], f: +m[4] });
+    }
+  }, [targetMacros, week]);
+
+  const goal = targetMacros ?? step4Goal ?? targets;
   const mealsSum = targets;
 
   const currentStats = getDayStats(selectedDay);
