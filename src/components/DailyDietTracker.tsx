@@ -135,9 +135,13 @@ export function DailyDietTracker({ week = 1, targetMacros }: { week?: number; ta
     return { consumed, adherencePct };
   }
 
+  
+  const goal = targetMacros ?? targets;
+  const mealsSum = targets;
+
   const currentStats = getDayStats(selectedDay);
-  const proteinGap = Math.max(0, targets.p - currentStats.consumed.p);
-  const kcalGap = Math.max(0, targets.kcal - currentStats.consumed.kcal);
+  const proteinGap = Math.max(0, goal.p - currentStats.consumed.p);
+  const kcalGap = Math.max(0, goal.kcal - currentStats.consumed.kcal);
   const weeklyAdherencePct = Math.round(
     DAYS.reduce((sum, d) => sum + getDayStats(d).adherencePct, 0) / DAYS.length
   );
@@ -185,10 +189,10 @@ export function DailyDietTracker({ week = 1, targetMacros }: { week?: number; ta
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/10 px-3.5 py-2 text-right">
             <div className="text-[10px] uppercase tracking-wider text-cyan-200/80">
-              {targetMacros ? "Target Macros" : "Plan Totals"}
+              "Goal Macros"
             </div>
             <div className="text-sm font-bold text-cyan-200">
-              {(targetMacros ?? targets).p}P · {(targetMacros ?? targets).c}C · {(targetMacros ?? targets).f}F
+              {goal.p}P · {goal.c}C · {goal.f}F
             </div>
           </div>
           <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-2 text-right">
@@ -243,9 +247,9 @@ export function DailyDietTracker({ week = 1, targetMacros }: { week?: number; ta
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="text-slate-300">
           Day {selectedDay}: <strong className="text-emerald-300">{currentStats.consumed.kcal}</strong> /{" "}
-          {(targetMacros ?? targets).kcal} kcal ·{" "}
+          {goal.kcal} kcal ·{" "}
           <span className="text-cyan-200/90">
-            {currentStats.consumed.p}/{(targetMacros ?? targets).p}g P · {currentStats.consumed.c}/{(targetMacros ?? targets).c}g C · {currentStats.consumed.f}/{(targetMacros ?? targets).f}g F
+            {currentStats.consumed.p}/{goal.p}g P · {currentStats.consumed.c}/{goal.c}g C · {currentStats.consumed.f}/{goal.f}g F
           </span>
           {kcalGap > 0 && <span className="ml-2 text-amber-300/90">({kcalGap} kcal remaining)</span>}
         </div>
