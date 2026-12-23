@@ -486,12 +486,6 @@ export function DailyDietTracker({
 
   const proteinGap = Math.max(0, Math.round(goal.p - current.consumed.p));
   const kcalGap = Math.max(0, Math.round(goal.kcal - current.consumed.kcal));
-  const nextMealFix =
-    proteinGap > 0
-      ? `Next-meal fix: add ~${Math.max(3, Math.ceil(proteinGap / 6))} egg whites or ${Math.round(proteinGap / 0.23)}g chicken breast to close protein.`
-      : kcalGap > 120
-      ? `Next-meal fix: add ~${Math.round(kcalGap / 1.3)}g cooked white rice to stay in your calorie zone.`
-      : "On target — hold this rhythm through your next check-in.";
 
   const radius = 46;
   const circumference = 2 * Math.PI * radius;
@@ -633,9 +627,6 @@ export function DailyDietTracker({
                   / {Math.round(goal.kcal)} kcal (±5% zone) · Swapped plan: {Math.round(plannedDayStats.kcal).toLocaleString()} kcal ({plannedDayStats.deltaKcal >= 0 ? "+" : ""}{plannedDayStats.deltaKcal} kcal)
                 </span>
               </h2>
-              <p className="max-w-xl text-xs text-emerald-200/85">
-                {nextMealFix}
-              </p>
             </div>
           </div>
 
