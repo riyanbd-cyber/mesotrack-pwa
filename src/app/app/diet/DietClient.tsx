@@ -565,7 +565,8 @@ export default function DietClient() {
               ))}
             </div>
 
-            <div className="flex gap-3">
+                  <DailyDietTracker week={dietWeek} />
+<div className="flex gap-3">
               <button
                 type="button"
                 onClick={() => setStep(3)}
@@ -634,7 +635,6 @@ export default function DietClient() {
           )}
         </div>
       </div>
-          <DailyDietTracker week={dietWeek} />
       </div>
 );
 }
