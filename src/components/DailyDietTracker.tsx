@@ -135,6 +135,31 @@ const SWAP_GROUPS: Record<string, string[]> = {
   oats: ["oats", "brown-bread", "white-rice"],
 };
 
+const CARB_SWAP_IDS = new Set(["white-rice", "oats", "brown-bread"]);
+const PROTEIN_SWAP_IDS = new Set(["chicken-breast", "rui-fish", "whole-egg", "egg-white"]);
+
+function computeSwappedGrams(
+  baseFoodId: string,
+  targetFoodId: string,
+  baseGrams: number,
+  baseMacros: { p: number; c: number; f: number }
+): number {
+  const targetFood = FOOD_MAP.get(targetFoodId);
+  if (!targetFood) return baseGrams;
+
+  if (CARB_SWAP_IDS.has(baseFoodId) && CARB_SWAP_IDS.has(targetFoodId) && targetFood.c > 0) {
+    const raw = (baseMacros.c / targetFood.c) * 100;
+    return Math.max(15, Math.round(raw / 5) * 5);
+  }
+
+  if (PROTEIN_SWAP_IDS.has(baseFoodId) && PROTEIN_SWAP_IDS.has(targetFoodId) && targetFood.p > 0) {
+    const raw = (baseMacros.p / targetFood.p) * 100;
+    return Math.max(15, Math.round(raw / 5) * 5);
+  }
+
+  return baseGrams;
+}
+
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 type WeekLog = Record<number, Record<string, boolean>>;
 type SwapMap = Record<string, string>;
@@ -276,15 +301,19 @@ export function DailyDietTracker({
           const swappedFood = swappedId ? FOOD_MAP.get(swappedId) ?? null : null;
 
           const baseGrams = rec.grams ?? 100;
-          const grams = Math.round(baseGrams * basisFactor);
-          const scale = baseGrams > 0 ? grams / baseGrams : 1;
-
           const baseMacros = {
             kcal: rec.kcal ?? rec.macros?.kcal ?? 0,
             p: rec.p ?? rec.macros?.p ?? 0,
             c: rec.c ?? rec.macros?.c ?? 0,
             f: rec.f ?? rec.macros?.f ?? 0,
           };
+
+          const effectiveBaseGrams = swappedFood
+            ? computeSwappedGrams(baseFoodId, swappedId!, baseGrams, baseMacros)
+            : baseGrams;
+
+          const grams = Math.round(effectiveBaseGrams * basisFactor);
+          const scale = baseGrams > 0 ? (baseGrams * basisFactor) / baseGrams : 1;
 
           const macros = swappedFood
             ? {
@@ -302,6 +331,13 @@ export function DailyDietTracker({
 
           const displayName = swappedFood ? swappedFood.name : rawLabel;
           const canSwap = Boolean(baseFoodId && SWAP_GROUPS[baseFoodId]);
+          const swapNote = swappedFood
+            ? CARB_SWAP_IDS.has(baseFoodId) && CARB_SWAP_IDS.has(swappedId!)
+              ? `Matched ~${Math.round(baseMacros.c)}C`
+              : PROTEIN_SWAP_IDS.has(baseFoodId) && PROTEIN_SWAP_IDS.has(swappedId!)
+              ? `Matched ~${Math.round(baseMacros.p)}P`
+              : null
+            : null;
 
           return {
             id: itemId,
@@ -311,6 +347,7 @@ export function DailyDietTracker({
             grams,
             displayName,
             macros,
+            swapNote,
           };
         }),
       })),
