@@ -88,6 +88,44 @@ const STARTER_MEALS = [
   },
 ];
 
+const ALIASES: Record<string, string> = {
+  egg: "whole-egg",
+  eggs: "whole-egg",
+  "whole-eggs": "whole-egg",
+  "egg-whites": "egg-white",
+  rice: "white-rice",
+  "cooked-white-rice": "white-rice",
+  fish: "rui-fish",
+  lentils: "dal",
+  oil: "mustard-oil",
+  bread: "brown-bread",
+};
+
+function resolveFood(rawId: string | undefined, rawLabel: string | undefined) {
+  const normId = (rawId ?? "").toLowerCase().trim().replaceAll("_", "-");
+  if (FOOD_MAP.has(normId)) return FOOD_MAP.get(normId) ?? null;
+  if (ALIASES[normId] && FOOD_MAP.has(ALIASES[normId])) {
+    return FOOD_MAP.get(ALIASES[normId]) ?? null;
+  }
+  const text = (rawLabel ?? "").toLowerCase();
+  if (text.includes("chicken")) return FOOD_MAP.get("chicken-breast") ?? null;
+  if (text.includes("fish") || text.includes("rui")) return FOOD_MAP.get("rui-fish") ?? null;
+  if (text.includes("egg white")) return FOOD_MAP.get("egg-white") ?? null;
+  if (text.includes("egg")) return FOOD_MAP.get("whole-egg") ?? null;
+  if (text.includes("rice")) return FOOD_MAP.get("white-rice") ?? null;
+  if (text.includes("oat")) return FOOD_MAP.get("oats") ?? null;
+  if (text.includes("bread")) return FOOD_MAP.get("brown-bread") ?? null;
+  if (text.includes("banana") || text.includes("kola")) return FOOD_MAP.get("banana") ?? null;
+  if (text.includes("almond")) return FOOD_MAP.get("almonds") ?? null;
+  if (text.includes("peanut")) return FOOD_MAP.get("peanut-butter") ?? null;
+  if (text.includes("dal") || text.includes("lentil")) return FOOD_MAP.get("dal") ?? null;
+  if (text.includes("cucumber") || text.includes("salad") || text.includes("gourd")) {
+    return FOOD_MAP.get("cucumber") ?? null;
+  }
+  if (text.includes("oil")) return FOOD_MAP.get("mustard-oil") ?? null;
+  return null;
+}
+
 const SWAP_GROUPS: Record<string, string[]> = {
   "chicken-breast": ["chicken-breast", "rui-fish", "whole-egg"],
   "rui-fish": ["rui-fish", "chicken-breast", "whole-egg"],
@@ -204,20 +242,62 @@ export function DailyDietTracker({
     () =>
       activeMeals.map((meal) => ({
         ...meal,
-        resolved: meal.items.map((it) => {
-          const baseFoodId = (it as { foodId?: string }).foodId ?? "";
-          const foodId = swaps[it.id] ?? baseFoodId;
-          const food = FOOD_MAP.get(foodId) ?? BD_FOOD_DB[0];
-          const grams = Math.round(it.grams * basisFactor);
-          const canSwap = Boolean(SWAP_GROUPS[baseFoodId]);
+        resolved: meal.items.map((it, idx) => {
+          const rec = it as unknown as {
+            id?: string;
+            foodId?: string;
+            name?: string;
+            label?: string;
+            grams?: number;
+            p?: number;
+            c?: number;
+            f?: number;
+            kcal?: number;
+            macros?: { kcal?: number; p?: number; c?: number; f?: number };
+          };
+          const itemId = rec.id ?? `${meal.id}-${idx}`;
+          const rawLabel = rec.label ?? rec.name ?? rec.foodId ?? "Meal item";
+          const detectedFood = resolveFood(rec.foodId, rawLabel);
+          const baseFoodId = detectedFood?.id ?? rec.foodId ?? "";
+          const swappedId = swaps[itemId];
+          const swappedFood = swappedId ? FOOD_MAP.get(swappedId) ?? null : null;
+
+          const baseGrams = rec.grams ?? 100;
+          const grams = Math.round(baseGrams * basisFactor);
+          const scale = baseGrams > 0 ? grams / baseGrams : 1;
+
+          const baseMacros = {
+            kcal: rec.kcal ?? rec.macros?.kcal ?? 0,
+            p: rec.p ?? rec.macros?.p ?? 0,
+            c: rec.c ?? rec.macros?.c ?? 0,
+            f: rec.f ?? rec.macros?.f ?? 0,
+          };
+
+          const macros = swappedFood
+            ? {
+                kcal: swappedFood.kcal * (grams / 100),
+                p: swappedFood.p * (grams / 100),
+                c: swappedFood.c * (grams / 100),
+                f: swappedFood.f * (grams / 100),
+              }
+            : {
+                kcal: baseMacros.kcal * scale,
+                p: baseMacros.p * scale,
+                c: baseMacros.c * scale,
+                f: baseMacros.f * scale,
+              };
+
+          const displayName = swappedFood ? swappedFood.name : rawLabel;
+          const canSwap = Boolean(baseFoodId && SWAP_GROUPS[baseFoodId]);
+
           return {
-            ...it,
-            foodId,
+            id: itemId,
+            foodId: swappedId ?? baseFoodId,
             baseFoodId,
             canSwap,
             grams,
-            food,
-            macros: calcMacros(food, grams),
+            displayName,
+            macros,
           };
         }),
       })),
@@ -543,7 +623,7 @@ export function DailyDietTracker({
                               : "text-zinc-100"
                           }`}
                         >
-                          {it.grams}g {it.food.name}
+                          {it.grams}g {it.displayName}
                         </span>
                       </button>
 
