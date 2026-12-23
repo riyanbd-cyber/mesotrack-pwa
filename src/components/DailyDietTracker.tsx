@@ -253,18 +253,6 @@ if (typeof SWAP_GROUPS !== "undefined") {
     }
   }
 }
-// --- REALISTIC_NEXT_MEAL_FIX_HELPER ---
-function formatRealisticNextMealFix(remainingProteinGrams: number, remainingMealsCount: number = 3): string {
-  const remP = Math.max(0, Math.round(remainingProteinGrams));
-  if (remP <= 5) return "Protein target is basically locked for the day.";
-  const mealsLeft = Math.max(1, remainingMealsCount);
-  const perMeal = Math.round(remP / mealsLeft);
-  if (perMeal <= 25) {
-    return `Next-meal fix: ~${perMeal}g protein (e.g., 1 whole egg + ~100g egg whites or ~110g chicken breast).`;
-  }
-  return `Next-meal fix: ~${remP}g left across ${mealsLeft} meals (~${perMeal}g/meal via chicken breast, fish, or lentils).`;
-}
-
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 type WeekLog = Record<number, Record<string, boolean>>;
 type SwapMap = Record<string, string>;
@@ -500,9 +488,9 @@ export function DailyDietTracker({
   const kcalGap = Math.max(0, Math.round(goal.kcal - current.consumed.kcal));
   const nextMealFix =
     proteinGap > 0
-      ? `Next-meal fix: spread remaining protein across your next meals (e.g., ~35–45g/meal via chicken breast, fish, or lentils).`
+      ? `Next-meal fix: add ~${Math.max(3, Math.ceil(proteinGap / 6))} egg whites or ${Math.round(proteinGap / 0.23)}g chicken breast to close protein.`
       : kcalGap > 120
-      ? `Next-meal fix: spread remaining protein across your next meals (e.g., ~35–45g/meal via chicken breast, fish, or lentils).`
+      ? `Next-meal fix: add ~${Math.round(kcalGap / 1.3)}g cooked white rice to stay in your calorie zone.`
       : "On target — hold this rhythm through your next check-in.";
 
   const radius = 46;
@@ -557,21 +545,19 @@ export function DailyDietTracker({
     const oilRes = applyDailyOilFloor(baseList, DAILY_OIL_FLOOR_GRAMS);
     const targetKcal = 2167;
     const deltaKcal = Math.round(totals.kcal - targetKcal);
-    const swapKeys =
-      typeof swaps !== "undefined" && swaps !== null ? Object.keys(swaps) : [];
-    const hasAnySwap = swapKeys.length > 0;
     const exceedsLimiter = deltaKcal > SWAP_CALORIE_LIMIT_OVER;
+    const hasAnySwap =
+      typeof swaps !== "undefined" && swaps !== null && Object.keys(swaps).length > 0;
     return {
       ...totals,
       oilTrimmed: oilRes.oilTrimmed,
       totalOil: oilRes.totalOil,
       targetKcal,
       deltaKcal,
-      swapDeltaKcal: deltaKcal,
       exceedsLimiter,
       hasAnySwap,
     };
-  }, [resolvedMeals, swaps]);
+  }, [resolvedMeals, 2167, typeof swaps === "undefined" ? null : swaps]);
 
   return (
     <div className="space-y-5">
@@ -755,7 +741,11 @@ export function DailyDietTracker({
           </label>
         </div>
       )}
-      <div className="mb-3 rounded-xl border border-zinc-800 bg-zinc-950/90 px-3.5 py-2.5 text-xs text-zinc-200">
+
+      {/* MEAL CHECKLIST WITH FAST SWAPS */}
+      <div className="space-y-3.5">
+        {/* SWAP_100_KCAL_LIMITER_BANNER */}
+      <div className="mb-3 rounded-xl border border-zinc-800 bg-zinc-900/80 px-3.5 py-2.5 text-xs text-zinc-200">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>
             Planned total after swaps: 
@@ -764,12 +754,7 @@ export function DailyDietTracker({
             </strong> 
             <span className="tabular-nums text-zinc-400">
               ({plannedDayStats.deltaKcal >= 0 ? "+" : ""}{plannedDayStats.deltaKcal} vs {plannedDayStats.targetKcal.toLocaleString()} target)
-          </span>
-            {typeof plannedDayStats.swapDeltaKcal === "number" && plannedDayStats.hasAnySwap && (
-              <span className="ml-1.5 rounded bg-zinc-800 px-1.5 py-0.5 text-[11px] tabular-nums text-zinc-300">
-                Swap delta: {plannedDayStats.swapDeltaKcal >= 0 ? "+" : ""}{plannedDayStats.swapDeltaKcal} kcal
-              </span>
-            )}
+            </span>
           </span>
           {plannedDayStats.hasAnySwap && (
             <button
@@ -788,6 +773,90 @@ export function DailyDietTracker({
             (+{plannedDayStats.deltaKcal} kcal over target). Consider reverting a swap or choosing an egg-white blend to stay on track.
           </div>
         )}
+      </div>
+      {resolvedMeals.map((meal) => {
+          const dayMap = weekLog[selectedDay] || {};
+          const doneCount = meal.resolved.filter((it) => dayMap[it.id]).length;
+          return (
+            <div
+              key={meal.id}
+              className="rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5"
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-white sm:text-base">
+                    {meal.title}
+                  </h3>
+                  {"subtitle" in meal && meal.subtitle && (
+                    <p className="text-xs text-zinc-400">{meal.subtitle}</p>
+                  )}
+                </div>
+                <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-emerald-300">
+                  {doneCount}/{meal.resolved.length} ticked
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {meal.resolved.map((it) => {
+                  const checked = !!dayMap[it.id];
+                  return (
+                    <div
+                      key={it.id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
+                        checked
+                          ? "border-emerald-400/35 bg-emerald-500/10"
+                          : "border-white/[0.06] bg-black/25 hover:border-white/20"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleItem(it.id)}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
+                      >
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs font-bold ${
+                            checked
+                              ? "border-emerald-400 bg-emerald-400 text-black"
+                              : "border-zinc-600 text-transparent"
+                          }`}
+                        >
+                          ✓
+                        </span>
+                        <span
+                          className={`truncate text-sm ${
+                            checked
+                              ? "text-emerald-200/80 line-through"
+                              : "text-zinc-100"
+                          }`}
+                        >
+                          {formatFoodAmount(it.foodId, it.displayName, it.grams)}
+                        </span>
+                      </button>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="hidden text-[11px] tabular-nums text-zinc-400 sm:inline">
+                          {Math.round(it.macros.p)}P · {Math.round(it.macros.c)}C ·{" "}
+                          {Math.round(it.macros.f)}F
+                        </span>
+                        {it.canSwap && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              cycleSwap(it.id, it.baseFoodId, it.foodId)
+                            }
+                            className="rounded-lg border border-white/10 bg-white/[0.05] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 transition hover:border-emerald-400/50 cursor-pointer"
+                          >
+                            Swap
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
