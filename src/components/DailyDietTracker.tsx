@@ -104,7 +104,7 @@ export function DailyDietTracker({
       activeMeals.map((meal) => ({
         ...meal,
         resolved: meal.items.map((it) => {
-          const food = FOOD_MAP.get(it.foodId) ?? BD_FOOD_DB[0];
+          const food = FOOD_MAP.get((it as { foodId?: string }).foodId ?? "") ?? BD_FOOD_DB[0];
           return { ...it, food, macros: calcMacros(food, it.grams) };
         }),
       })),
