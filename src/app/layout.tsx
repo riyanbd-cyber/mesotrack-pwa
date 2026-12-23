@@ -23,7 +23,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">{children}
+        <footer className="py-6 text-center text-xs text-zinc-500">
+          Built by <span className="font-medium text-zinc-400">Ryan Haque</span>
+        </footer>
+      </body>
     </html>
   );
 }

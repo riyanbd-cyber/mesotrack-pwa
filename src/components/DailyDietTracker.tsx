@@ -861,9 +861,6 @@ export function DailyDietTracker({
           );
         })}
       </div>
-      <footer className="pt-4 pb-2 text-center text-xs text-zinc-400">
-        Built by Ryan Haque
-      </footer>
     </div>
   );
 }
