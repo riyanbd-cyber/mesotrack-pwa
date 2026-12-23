@@ -67,7 +67,7 @@ type WeekLog = Record<number, Record<string, boolean>>;
 
 const FOOD_MAP = new Map<string, BdFoodItem>(BD_FOOD_DB.map((f) => [f.id, f]));
 
-export function DailyDietTracker({ week = 1 }: { week?: number }) {
+export function DailyDietTracker({ week = 1, targetMacros }: { week?: number; targetMacros?: { kcal: number; p: number; c: number; f: number } }) {
   const storageKey = `mesotrack_diet_log_week_${week}`;
   const [selectedDay, setSelectedDay] = useState<number>(1);
   const [weekLog, setWeekLog] = useState<WeekLog>({});
@@ -183,6 +183,14 @@ export function DailyDietTracker({ week = 1 }: { week?: number }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/10 px-3.5 py-2 text-right">
+            <div className="text-[10px] uppercase tracking-wider text-cyan-200/80">
+              {targetMacros ? "Target Macros" : "Plan Totals"}
+            </div>
+            <div className="text-sm font-bold text-cyan-200">
+              {(targetMacros ?? targets).p}P · {(targetMacros ?? targets).c}C · {(targetMacros ?? targets).f}F
+            </div>
+          </div>
           <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-2 text-right">
             <div className="text-[10px] uppercase tracking-wider text-emerald-200/75">Adherence %</div>
             <div className="text-lg font-bold text-emerald-300">{currentStats.adherencePct}%</div>
@@ -235,7 +243,10 @@ export function DailyDietTracker({ week = 1 }: { week?: number }) {
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="text-slate-300">
           Day {selectedDay}: <strong className="text-emerald-300">{currentStats.consumed.kcal}</strong> /{" "}
-          {targets.kcal} kcal
+          {(targetMacros ?? targets).kcal} kcal ·{" "}
+          <span className="text-cyan-200/90">
+            {currentStats.consumed.p}/{(targetMacros ?? targets).p}g P · {currentStats.consumed.c}/{(targetMacros ?? targets).c}g C · {currentStats.consumed.f}/{(targetMacros ?? targets).f}g F
+          </span>
           {kcalGap > 0 && <span className="ml-2 text-amber-300/90">({kcalGap} kcal remaining)</span>}
         </div>
         <div className="flex flex-wrap gap-2">
