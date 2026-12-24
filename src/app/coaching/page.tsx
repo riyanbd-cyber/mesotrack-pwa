@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { saveCoachRequest } from '@/lib/coaching';
 
 type Coach = {
   id: string;
@@ -108,7 +109,7 @@ export default function CoachingPage() {
                 <p className="text-sm text-zinc-400">Once confirmed, your side-by-side Coach Plan & Muscle-Map Compliance Tracker will unlock under <strong>My Coach</strong>.</p>
               </div>
             ) : (
-              <form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }} className="space-y-4">
+              <form onSubmit={(e) => { e.preventDefault(); saveCoachRequest({ coachId: selected.id, coachName: selected.name, clientName: clientName.trim(), contact: contact.trim(), goal, daysPerWeek: days, status: 'active', createdAt: new Date().toISOString() }); setSubmitted(true); }} className="space-y-4">
                 <h3 className="font-semibold text-base">Hire {selected.name}</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
