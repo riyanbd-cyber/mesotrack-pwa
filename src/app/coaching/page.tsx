@@ -22,7 +22,7 @@ const COACHES: Coach[] = [
 ];
 
 export default function CoachingPage() {
-  const [selected, setSelected] = useState<Coach | null>(null);
+  const [selected, setSelected] = useState<Coach | null>(COACHES[0]);
   const [goal, setGoal] = useState('Hypertrophy & Lean Bulk');
   const [days, setDays] = useState(5);
   const [submitted, setSubmitted] = useState(false);
@@ -39,6 +39,24 @@ export default function CoachingPage() {
           Coach / My Plan →
         </Link>
       </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+        <div className="rounded-xl border border-zinc-800 bg-[#111618] p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">01 · Zero Guesswork</p>
+          <p className="text-sm font-medium text-white mt-1">Custom Split, Reps & RIR</p>
+          <p className="text-xs text-zinc-400 mt-1">Weekly load targets adjusted to break plateaus without junk volume.</p>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-[#111618] p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">02 · Live Sync</p>
+          <p className="text-sm font-medium text-white mt-1">Macro & Refeed Adjustments</p>
+          <p className="text-xs text-zinc-400 mt-1">Protein, carb, and waist-trend adjustments synced directly to your tracker.</p>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-[#111618] p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">03 · Accountability</p>
+          <p className="text-sm font-medium text-white mt-1">Weekly Muscle-Map Audit</p>
+          <p className="text-xs text-zinc-400 mt-1">Color-coded compliance review so lagging groups never get skipped.</p>
+        </div>
+      </div>
+
       <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-900">
         <img src="/images/coaches-trio.jpg" alt="Three coaches standing together" className="w-full h-full object-cover" />
         <div className="absolute inset-0 grid grid-cols-3">
@@ -65,7 +83,7 @@ export default function CoachingPage() {
             </div>
             <div className="mt-6 pt-4 border-t border-zinc-800 flex items-baseline gap-3">
               <span className="text-3xl font-bold text-white">৳{selected.monthlyFeeBdt.toLocaleString()}</span>
-              <span className="text-sm text-zinc-400">/ month (≈ $${selected.monthlyFeeUsd} USD)</span>
+              <span className="text-sm text-zinc-400">/ month (≈ ${selected.monthlyFeeUsd} USD)</span>
               <span className="ml-auto text-xs text-emerald-400">{selected.spotsAvailable} spots left</span>
             </div>
           </div>
