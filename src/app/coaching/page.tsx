@@ -1,0 +1,113 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+
+type Coach = {
+  id: string;
+  name: string;
+  title: string;
+  specialty: string;
+  bio: string;
+  credentials: string[];
+  monthlyFeeBdt: number;
+  monthlyFeeUsd: number;
+  spotsAvailable: number;
+};
+
+const COACHES: Coach[] = [
+  { id: 'coach-1', name: 'Coach One', title: 'Hypertrophy & Contest Prep', specialty: 'WNBF / Classic Physique Prep', bio: 'High-precision weekly volume, RIR targeting, and peaking protocols for natural athletes.', credentials: ['Natural Bodybuilding Prep', 'Biomechanics Specialist'], monthlyFeeBdt: 8000, monthlyFeeUsd: 65, spotsAvailable: 4 },
+  { id: 'coach-2', name: 'Coach Two', title: 'Head Coach · Recomposition', specialty: 'Fat Loss & Strength Retention', bio: 'Structured progressive overload paired with simple, macro-tracked meal plans tailored to your routine.', credentials: ['Macro & Nutrition Strategist', 'Recomp Specialist'], monthlyFeeBdt: 10000, monthlyFeeUsd: 85, spotsAvailable: 3 },
+  { id: 'coach-3', name: 'Coach Three', title: 'Strength & Hypertrophy', specialty: 'Upper/Lower & PPL Splits', bio: 'Joint-friendly programming focused on bringing up lagging muscle groups without junk volume.', credentials: ['Strength & Conditioning', 'Lagging-Part Focus'], monthlyFeeBdt: 7500, monthlyFeeUsd: 60, spotsAvailable: 5 },
+];
+
+export default function CoachingPage() {
+  const [selected, setSelected] = useState<Coach | null>(null);
+  const [goal, setGoal] = useState('Hypertrophy & Lean Bulk');
+  const [days, setDays] = useState(5);
+  const [submitted, setSubmitted] = useState(false);
+
+  return (
+    <main className="min-h-screen bg-[#0a0d0e] text-zinc-100 px-4 py-10 max-w-5xl mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">Meso & Diet Coaching</p>
+          <h1 className="text-3xl font-bold tracking-tight mt-1">Choose Your Coach</h1>
+          <p className="text-sm text-zinc-400 mt-1">Tap any coach in the frame below to view their bio, specialty, and monthly fee.</p>
+        </div>
+        <Link href="/coach/workspace" className="text-xs px-3 py-2 rounded-lg border border-zinc-800 text-zinc-300 hover:border-emerald-500/60">
+          Coach / My Plan →
+        </Link>
+      </div>
+      <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-900">
+        <img src="/images/coaches-trio.jpg" alt="Three coaches standing together" className="w-full h-full object-cover" />
+        <div className="absolute inset-0 grid grid-cols-3">
+          {COACHES.map((coach) => {
+            const isActive = selected?.id === coach.id;
+            return (
+              <button key={coach.id} type="button" onClick={() => { setSelected(coach); setSubmitted(false); }} className={`group relative flex flex-col justify-end p-4 text-left transition-all border-r last:border-r-0 border-zinc-800/40 ${isActive ? 'bg-emerald-500/15 ring-2 ring-inset ring-emerald-400' : 'bg-gradient-to-t from-black/80 via-black/10 to-transparent hover:bg-emerald-500/10'}`}>
+                <span className="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">{coach.specialty}</span>
+                <span className="text-lg font-bold text-white leading-tight">{coach.name}</span>
+                <span className="text-xs text-zinc-300 mt-0.5">৳{coach.monthlyFeeBdt.toLocaleString()}/mo · Tap for details</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {selected ? (
+        <section className="mt-6 rounded-2xl border border-zinc-800 bg-[#111618] p-6 grid md:grid-cols-2 gap-6">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">{selected.title}</p>
+            <h2 className="text-2xl font-bold mt-1">{selected.name}</h2>
+            <p className="text-sm text-zinc-300 mt-3 leading-relaxed">{selected.bio}</p>
+            <div className="flex flex-wrap gap-2 mt-4">
+              {selected.credentials.map((c) => (<span key={c} className="text-xs px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300">{c}</span>))}
+            </div>
+            <div className="mt-6 pt-4 border-t border-zinc-800 flex items-baseline gap-3">
+              <span className="text-3xl font-bold text-white">৳{selected.monthlyFeeBdt.toLocaleString()}</span>
+              <span className="text-sm text-zinc-400">/ month (≈ $${selected.monthlyFeeUsd} USD)</span>
+              <span className="ml-auto text-xs text-emerald-400">{selected.spotsAvailable} spots left</span>
+            </div>
+          </div>
+          <div className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-5">
+            {submitted ? (
+              <div className="h-full flex flex-col justify-center items-start gap-2">
+                <p className="text-emerald-400 font-semibold">Request Sent to {selected.name}</p>
+                <p className="text-sm text-zinc-400">Once confirmed, your side-by-side Coach Plan & Muscle-Map Compliance Tracker will unlock under <strong>My Coach</strong>.</p>
+              </div>
+            ) : (
+              <form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }} className="space-y-4">
+                <h3 className="font-semibold text-base">Hire {selected.name}</h3>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Primary Goal</label>
+                  <select value={goal} onChange={(e) => setGoal(e.target.value)} className="w-full rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-sm">
+                    <option>Hypertrophy & Lean Bulk</option>
+                    <option>Fat Loss / Cutting</option>
+                    <option>WNBF / Contest Prep</option>
+                    <option>Body Recomposition</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Days per week</label>
+                  <input type="number" min={3} max={6} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-sm" />
+                </div>
+                <ul className="text-xs text-zinc-400 space-y-1">
+                  <li>• Custom weekly split, target sets, reps & RIR</li>
+                  <li>• Macro-tracked meal plan synced with Diet Tracker</li>
+                  <li>• Weekly Muscle-Map compliance audit (faded / green / red)</li>
+                </ul>
+                <button type="submit" className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-sm transition">
+                  Confirm & Hire {selected.name}
+                </button>
+              </form>
+            )}
+          </div>
+        </section>
+      ) : (
+        <div className="mt-6 rounded-xl border border-dashed border-zinc-800 p-6 text-center text-sm text-zinc-500">
+          Select one of the three coaches above to see their bio, credentials, and fees.
+        </div>
+      )}
+    </main>
+  );
+}
