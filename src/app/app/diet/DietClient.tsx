@@ -547,7 +547,7 @@ export default function DietClient() {
             {savedMsg && <p className="text-xs text-emerald-400">{savedMsg}</p>}
 
 
-                  <DailyDietTracker week={dietWeek} targetMacros={{ kcal: 2167, p: 150, c: 268, f: 55 }} plan={buildDietPlanSnapshot(dietWeek, "raw", { kcal: 2167, p: 150, c: 268, f: 55 })} />
+                  <DailyDietTracker key={`${dietWeek}-${metrics.targetCalories}-${metrics.proteinG}-${metrics.carbsG}-${metrics.fatG}`} week={dietWeek} targetMacros={{ kcal: Math.round(metrics.targetCalories), p: Math.round(metrics.proteinG), c: Math.round(metrics.carbsG), f: Math.round(metrics.fatG) }} plan={buildDietPlanSnapshot(dietWeek, "raw", { kcal: Math.round(metrics.targetCalories), p: Math.round(metrics.proteinG), c: Math.round(metrics.carbsG), f: Math.round(metrics.fatG) })} />
 <div className="flex gap-3">
               <button
                 type="button"
