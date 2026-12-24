@@ -380,6 +380,16 @@ export default function AppHubPage() {
               >
                 <span>Diet &amp; Macro Wizard</span>
               </Link>
+              <Link
+                href="/coaching"
+                className="group flex items-center justify-between rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-left transition hover:border-amber-300/70 hover:bg-amber-500/15"
+              >
+                <div>
+                  <span className="block text-sm font-bold text-amber-200">Hire a Coach</span>
+                  <span className="block text-[11px] text-amber-100/75">1-on-1 Prep · 3 Spots Left</span>
+                </div>
+                <span className="text-sm font-semibold text-amber-300 transition group-hover:translate-x-0.5">→</span>
+              </Link>
             </div>
           </div>
 
@@ -524,10 +534,6 @@ export default function AppHubPage() {
               <span className="tabular-nums-ui text-[#9AA4B2]">LBM · BF% · Staples</span>
             </div>
           </Link>
-        </section>
-
-        <section className="mt-5">
-          <HireCoachCard hasCoach={false} />
         </section>
 
         <SacredCalmBanner calm={calm} onToggle={toggleCalm} />
