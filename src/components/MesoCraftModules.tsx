@@ -32,7 +32,7 @@ const RHYTHM_META: Record<
   eid: {
     label: "Eid",
     window: "Controlled feast → Protein floor → Evening reset",
-    carbNote: "Cap hidden ghee/oil portions; keep protein target locked before sweets.",
+    carbNote: "Measure your portions on rich dishes; keep protein target locked before sweets.",
     hydrationNote: "Pair salty/rich meals with extra potassium & water.",
   },
   travel: {
