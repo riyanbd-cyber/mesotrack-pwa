@@ -13,18 +13,22 @@ type Coach = {
   monthlyFeeBdt: number;
   monthlyFeeUsd: number;
   spotsAvailable: number;
+  checkInCadence: string;
+  bestFor: string;
 };
 
 const COACHES: Coach[] = [
-  { id: 'coach-1', name: 'Coach One', title: 'Hypertrophy & Contest Prep', specialty: 'WNBF / Classic Physique Prep', bio: 'High-precision weekly volume, RIR targeting, and peaking protocols for natural athletes.', credentials: ['Natural Bodybuilding Prep', 'Biomechanics Specialist'], monthlyFeeBdt: 8000, monthlyFeeUsd: 65, spotsAvailable: 4 },
-  { id: 'coach-2', name: 'Coach Two', title: 'Head Coach · Recomposition', specialty: 'Fat Loss & Strength Retention', bio: 'Structured progressive overload paired with simple, macro-tracked meal plans tailored to your routine.', credentials: ['Macro & Nutrition Strategist', 'Recomp Specialist'], monthlyFeeBdt: 10000, monthlyFeeUsd: 85, spotsAvailable: 3 },
-  { id: 'coach-3', name: 'Coach Three', title: 'Strength & Hypertrophy', specialty: 'Upper/Lower & PPL Splits', bio: 'Joint-friendly programming focused on bringing up lagging muscle groups without junk volume.', credentials: ['Strength & Conditioning', 'Lagging-Part Focus'], monthlyFeeBdt: 7500, monthlyFeeUsd: 60, spotsAvailable: 5 },
+  { id: 'coach-1', name: 'Coach One', title: 'Hypertrophy & Contest Prep', specialty: 'WNBF / Classic Physique Prep', bio: 'High-precision weekly volume, RIR targeting, and peaking protocols for natural athletes.', credentials: ['Natural Bodybuilding Prep', 'Biomechanics Specialist'], monthlyFeeBdt: 8000, monthlyFeeUsd: 65, spotsAvailable: 4, checkInCadence: 'Weekly audit · <24h reply', bestFor: 'Natural prep & stage peaking' },
+  { id: 'coach-2', name: 'Coach Two', title: 'Head Coach · Recomposition', specialty: 'Fat Loss & Strength Retention', bio: 'Structured progressive overload paired with simple, macro-tracked meal plans tailored to your routine.', credentials: ['Macro & Nutrition Strategist', 'Recomp Specialist'], monthlyFeeBdt: 10000, monthlyFeeUsd: 85, spotsAvailable: 3, checkInCadence: 'Bi-weekly calls · Daily chat', bestFor: 'Fat loss while keeping strength' },
+  { id: 'coach-3', name: 'Coach Three', title: 'Strength & Hypertrophy', specialty: 'Upper/Lower & PPL Splits', bio: 'Joint-friendly programming focused on bringing up lagging muscle groups without junk volume.', credentials: ['Strength & Conditioning', 'Lagging-Part Focus'], monthlyFeeBdt: 7500, monthlyFeeUsd: 60, spotsAvailable: 5, checkInCadence: 'Weekly video form review', bestFor: 'Lagging parts & joint health' },
 ];
 
 export default function CoachingPage() {
   const [selected, setSelected] = useState<Coach | null>(COACHES[0]);
   const [goal, setGoal] = useState('Hypertrophy & Lean Bulk');
   const [days, setDays] = useState(5);
+  const [clientName, setClientName] = useState('');
+  const [contact, setContact] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
   return (
@@ -78,6 +82,16 @@ export default function CoachingPage() {
             <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">{selected.title}</p>
             <h2 className="text-2xl font-bold mt-1">{selected.name}</h2>
             <p className="text-sm text-zinc-300 mt-3 leading-relaxed">{selected.bio}</p>
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-3 py-2">
+                <span className="block text-zinc-500">Best for</span>
+                <span className="font-medium text-zinc-200">{selected.bestFor}</span>
+              </div>
+              <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-3 py-2">
+                <span className="block text-zinc-500">Check-in cadence</span>
+                <span className="font-medium text-zinc-200">{selected.checkInCadence}</span>
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2 mt-4">
               {selected.credentials.map((c) => (<span key={c} className="text-xs px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300">{c}</span>))}
             </div>
@@ -96,6 +110,30 @@ export default function CoachingPage() {
             ) : (
               <form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }} className="space-y-4">
                 <h3 className="font-semibold text-base">Hire {selected.name}</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-1">Your Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      placeholder="Your name"
+                      className="w-full rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-1">WhatsApp / Email</label>
+                    <input
+                      type="text"
+                      required
+                      value={contact}
+                      onChange={(e) => setContact(e.target.value)}
+                      placeholder="+880... or email"
+                      className="w-full rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
                 <div>
                   <label className="block text-xs text-zinc-400 mb-1">Primary Goal</label>
                   <select value={goal} onChange={(e) => setGoal(e.target.value)} className="w-full rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-sm">
@@ -117,6 +155,7 @@ export default function CoachingPage() {
                 <button type="submit" className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-sm transition">
                   Confirm & Hire {selected.name}
                 </button>
+                <p className="text-[11px] text-center text-zinc-500">No lock-in contract · Cancel or switch coaches anytime.</p>
               </form>
             )}
           </div>
