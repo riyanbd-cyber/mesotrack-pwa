@@ -210,7 +210,7 @@ export default function DietClient() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
-              MesoTrek Hub · Diet &amp; Macros · {cloudSynced ? "Cloud Synced" : "Local Draft"}
+              MesoTrack · Precision Nutrition
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">
               Your Nutrition Setup
