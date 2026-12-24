@@ -610,7 +610,7 @@ export default function DietClient() {
                   className="w-full accent-emerald-400"
                 />
                 <p className="text-[#C6CED8] tabular-nums-ui">
-                  {oilTbsp} tbsp oil ≈ {oilTbsp * 120} kcal. Measure oil before bhuna/tarka so cuts stay honest.
+                  {oilTbsp} tbsp oil (~{Number((oilTbsp * 13.5).toFixed(1))}–{Number((oilTbsp * 14).toFixed(1))}g) ≈ {oilTbsp * 120} kcal. Measure oil before bhuna/tarka so cuts stay honest.
                 </p>
               </div>
             </div>
