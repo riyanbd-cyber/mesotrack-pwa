@@ -25,7 +25,7 @@ const RHYTHM_META: Record<
   },
   ramadan: {
     label: "Ramadan",
-    window: "Suhoor anchor → Iftar split → Post-Taraweeh fuel",
+    window: "Suhoor anchor → Iftar split + lift → Post-Taraweeh refuel",
     carbNote: "Front-load slow carbs & protein at Suhoor; split post-Iftar carbs around lifting.",
     hydrationNote: "Electrolytes + steady water between Iftar and Suhoor.",
   },
