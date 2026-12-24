@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { syncCheckInToCloud } from "@/lib/mesotrackSync";
+import { HireCoachCard } from "@/components/HireCoachCard";
 import { MesocycleChapterTimeline, MuscleMapHeatOverlay, PlateBarLoaderVisualizer, RhythmAdaptationCard, SacredCalmBanner, useCalmMode } from "@/components/MesoCraftModules";
 
 type Goal = "cut" | "maintain" | "bulk";
@@ -523,6 +524,10 @@ export default function AppHubPage() {
               <span className="tabular-nums-ui text-[#9AA4B2]">LBM · BF% · Staples</span>
             </div>
           </Link>
+        </section>
+
+        <section className="mt-5">
+          <HireCoachCard hasCoach={false} />
         </section>
 
         <SacredCalmBanner calm={calm} onToggle={toggleCalm} />
