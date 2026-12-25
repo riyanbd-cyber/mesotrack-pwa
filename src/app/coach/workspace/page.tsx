@@ -938,8 +938,17 @@ export default function CoachWorkspacePage() {
             )}
           </div>
 
-      <div className="mt-4">
+      <div className="mt-4 flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3">
+        <div className="text-xs text-zinc-400">
+          {activeDay === checkInDay ? (
+            <span className="font-semibold text-emerald-400">Day {activeDay} is Check-In Day</span>
+          ) : (
+            <span>Fasted Check-In (Scheduled: Day {checkInDay})</span>
+          )}
+        </div>
         <FastedCheckIn
+          compactButton
+          buttonLabel={activeDay === checkInDay ? `Day ${activeDay} Check-In` : 'Open Check-In'}
           clientId={activeClient.id}
           clientName={activeClient.name}
           isCoach={isCoach}
