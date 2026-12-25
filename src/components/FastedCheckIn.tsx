@@ -82,7 +82,7 @@ export default function FastedCheckIn({
 }: Props) {
   const [weeks, setWeeks] = useState<CheckInWeek[]>(makeDefaultWeeks);
   const [cameraTarget, setCameraTarget] = useState<{ weekNumber: number; angle: CheckInAngle } | null>(null);
-  const [timerSec, setTimerSec] = useState<0 | 3 | 5>(3);
+  const [timerSec, setTimerSec] = useState<0 | 5 | 10>(5);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [camError, setCamError] = useState('');
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
@@ -441,7 +441,7 @@ export default function FastedCheckIn({
 
           <div className="w-full max-w-md flex items-center justify-between gap-3">
             <div className="flex gap-1 bg-zinc-900 border border-zinc-800 rounded-xl p-1 text-xs">
-              {([0, 3, 5] as const).map((s) => (
+              {([0, 5, 10] as const).map((s) => (
                 <button
                   key={s}
                   type="button"
