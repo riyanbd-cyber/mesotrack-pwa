@@ -1,0 +1,472 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+
+export type CheckInAngle = 'front' | 'right' | 'back' | 'left';
+type DayNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+const ANGLES: { key: CheckInAngle; label: string; tip: string }[] = [
+  { key: 'front', label: 'Front', tip: 'Face the camera. Feet shoulder-width, arms slightly out.' },
+  { key: 'right', label: 'Right Side', tip: 'Turn right side to camera. Keep head level, stand tall.' },
+  { key: 'back', label: 'Back', tip: 'Face away from camera. Relax shoulders level.' },
+  { key: 'left', label: 'Left Side', tip: 'Turn left side to camera. Match right-side distance.' },
+];
+
+export type CheckInWeek = {
+  weekNumber: number;
+  date: string;
+  weight: string;
+  photos: Partial<Record<CheckInAngle, string>>;
+};
+
+type Props = {
+  clientId: string;
+  clientName: string;
+  isCoach: boolean;
+  activeDay: DayNumber;
+  checkInDay: DayNumber;
+  onCheckInDayChange: (day: DayNumber) => void;
+};
+
+const storageKey = (clientId: string) => `mesotrack_fasted_checkins_${clientId}`;
+
+const makeDefaultWeeks = (): CheckInWeek[] => [
+  { weekNumber: 1, date: '2026-12-05', weight: '86.2', photos: {} },
+  { weekNumber: 2, date: '2026-12-12', weight: '85.4', photos: {} },
+  { weekNumber: 3, date: '2026-12-19', weight: '84.6', photos: {} },
+];
+
+function PoseSilhouette({ angle }: { angle: CheckInAngle }) {
+  const isSide = angle === 'left' || angle === 'right';
+  const flip = angle === 'left' ? 'scale(-1, 1)' : undefined;
+
+  return (
+    <svg
+      viewBox="0 0 200 420"
+      className="h-[82%] w-auto max-w-[75%] pointer-events-none select-none opacity-80"
+      fill="none"
+    >
+      <line x1="12" y1="34" x2="188" y2="34" stroke="#34d399" strokeWidth="1.5" strokeDasharray="5 5" />
+      <line x1="12" y1="392" x2="188" y2="392" stroke="#34d399" strokeWidth="1.5" strokeDasharray="5 5" />
+      <line x1="100" y1="16" x2="100" y2="404" stroke="#38bdf8" strokeWidth="1.2" strokeDasharray="4 6" />
+      <g transform={flip ? `translate(200,0) ${flip}` : undefined} stroke="#e4e4e7" strokeWidth="2.4">
+        <ellipse cx="100" cy="60" rx={isSide ? 18 : 20} ry="24" />
+        {isSide ? (
+          <>
+            <path d="M92 84 L92 100 C80 112 78 145 86 182 C92 206 88 232 90 250 L96 388" strokeLinecap="round" />
+            <path d="M108 84 L108 100 C122 115 124 148 116 178 C110 198 116 218 112 248 L108 388" strokeLinecap="round" />
+            <path d="M100 112 C104 150 104 190 102 222" strokeLinecap="round" strokeDasharray="3 3" />
+          </>
+        ) : (
+          <>
+            <path d="M90 84 L62 104 C54 114 52 135 56 168 L62 218" strokeLinecap="round" />
+            <path d="M110 84 L138 104 C146 114 148 135 144 168 L138 218" strokeLinecap="round" />
+            <path d="M72 128 C72 162 78 188 74 222 L78 386" strokeLinecap="round" />
+            <path d="M128 128 C128 162 122 188 126 222 L122 386" strokeLinecap="round" />
+            <path d="M100 236 L94 386" strokeLinecap="round" />
+            <path d="M100 236 L106 386" strokeLinecap="round" />
+          </>
+        )}
+      </g>
+    </svg>
+  );
+}
+
+export default function FastedCheckIn({
+  clientId,
+  clientName,
+  isCoach,
+  activeDay,
+  checkInDay,
+  onCheckInDayChange,
+}: Props) {
+  const [weeks, setWeeks] = useState<CheckInWeek[]>(makeDefaultWeeks);
+  const [cameraTarget, setCameraTarget] = useState<{ weekNumber: number; angle: CheckInAngle } | null>(null);
+  const [timerSec, setTimerSec] = useState<0 | 3 | 5>(3);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [camError, setCamError] = useState('');
+  const [previewImg, setPreviewImg] = useState<{ url: string; title: string } | null>(null);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingUploadRef = useRef<{ weekNumber: number; angle: CheckInAngle } | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey(clientId));
+      setWeeks(raw ? JSON.parse(raw) : makeDefaultWeeks());
+    } catch {
+      setWeeks(makeDefaultWeeks());
+    }
+  }, [clientId]);
+
+  const persistWeeks = (next: CheckInWeek[]) => {
+    setWeeks(next);
+    try {
+      localStorage.setItem(storageKey(clientId), JSON.stringify(next));
+    } catch {}
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCountdown(null);
+    setCamError('');
+  };
+
+  useEffect(() => {
+    if (!cameraTarget) {
+      stopCamera();
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      } catch {
+        setCamError('Camera permission denied or unavailable. Use "Upload from Gallery" instead.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+      stopCamera();
+    };
+  }, [cameraTarget]);
+
+  const savePhoto = (weekNumber: number, angle: CheckInAngle, dataUrl: string) => {
+    persistWeeks(
+      weeks.map((w) =>
+        w.weekNumber === weekNumber ? { ...w, photos: { ...w.photos, [angle]: dataUrl } } : w
+      )
+    );
+  };
+
+  const captureFrame = () => {
+    if (!cameraTarget || !videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement('canvas');
+    const maxW = 540;
+    const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
+    canvas.width = Math.round((video.videoWidth || 480) * scale);
+    canvas.height = Math.round((video.videoHeight || 640) * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    savePhoto(cameraTarget.weekNumber, cameraTarget.angle, canvas.toDataURL('image/jpeg', 0.72));
+    setCameraTarget(null);
+  };
+
+  const handleShutter = () => {
+    if (timerSec === 0) return captureFrame();
+    setCountdown(timerSec);
+    let left = timerSec;
+    const id = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(id);
+        setCountdown(null);
+        captureFrame();
+      } else {
+        setCountdown(left);
+      }
+    }, 1000);
+  };
+
+  const triggerGalleryUpload = (weekNumber: number, angle: CheckInAngle) => {
+    pendingUploadRef.current = { weekNumber, angle };
+    fileInputRef.current?.click();
+  };
+
+  const onFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const target = pendingUploadRef.current;
+    e.target.value = '';
+    if (!file || !target) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxW = 540;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        savePhoto(target.weekNumber, target.angle, canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const addWeek = () => {
+    const nextNum = (weeks[weeks.length - 1]?.weekNumber ?? 0) + 1;
+    const today = new Date().toISOString().slice(0, 10);
+    persistWeeks([...weeks, { weekNumber: nextNum, date: today, weight: '', photos: {} }]);
+  };
+
+  const currentWeek = weeks[weeks.length - 1];
+  const isCheckInDay = activeDay === checkInDay;
+  const activeAngleMeta = ANGLES.find((a) => a.key === cameraTarget?.angle);
+
+  return (
+    <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-5 space-y-4">
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={onFileSelected} />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 pb-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-bold text-white">Fasted Physique Check-Ins · {clientName}</h2>
+            {isCheckInDay && (
+              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                Today is Check-In Day
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-zinc-400 mt-0.5">
+            {isCoach
+              ? 'Scroll sideways to compare Front, Right, Back & Left from Week 1 to Week 20+.'
+              : 'Upload your 4 fasted morning photos using the camera framing guide.'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {isCoach && (
+            <label className="flex items-center gap-2 text-xs text-zinc-400">
+              <span>Check-In Day:</span>
+              <select
+                value={checkInDay}
+                onChange={(e) => onCheckInDayChange(Number(e.target.value) as DayNumber)}
+                className="rounded-lg bg-zinc-950 border border-amber-500/40 px-2.5 py-1.5 text-xs font-semibold text-white"
+              >
+                {([1, 2, 3, 4, 5, 6, 7] as DayNumber[]).map((d) => (
+                  <option key={d} value={d}>Day {d}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button
+            type="button"
+            onClick={addWeek}
+            className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-black hover:bg-amber-300"
+          >
+            + Add Week
+          </button>
+        </div>
+      </div>
+
+      {!isCoach && currentWeek && (
+        <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                Week {currentWeek.weekNumber} Fasted Upload · Day {checkInDay}
+              </p>
+              <p className="text-[11px] text-zinc-400">
+                Take photos fasted in consistent lighting with the framing silhouette.
+              </p>
+            </div>
+            <input
+              value={currentWeek.weight}
+              onChange={(e) =>
+                persistWeeks(
+                  weeks.map((w) =>
+                    w.weekNumber === currentWeek.weekNumber ? { ...w, weight: e.target.value } : w
+                  )
+                )
+              }
+              placeholder="Fasted kg"
+              className="w-28 rounded-lg bg-zinc-950 border border-zinc-700 px-2.5 py-1.5 text-xs text-white"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {ANGLES.map((angle) => {
+              const photo = currentWeek.photos[angle.key];
+              return (
+                <div key={angle.key} className="rounded-xl border border-zinc-800 bg-zinc-950 p-2 flex flex-col gap-2">
+                  <p className="text-[11px] font-semibold text-zinc-200 text-center">{angle.label}</p>
+                  <div className="aspect-[3/4] w-full rounded-lg bg-zinc-900 overflow-hidden flex items-center justify-center">
+                    {photo ? (
+                      <img
+                        src={photo}
+                        alt={angle.label}
+                        onClick={() => setPreviewImg({ url: photo, title: `Week ${currentWeek.weekNumber} · ${angle.label}` })}
+                        className="h-full w-full object-cover cursor-pointer"
+                      />
+                    ) : (
+                      <span className="text-[10px] text-zinc-500">No photo</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCameraTarget({ weekNumber: currentWeek.weekNumber, angle: angle.key })}
+                    className="rounded-lg bg-emerald-500 py-1.5 text-[11px] font-semibold text-black hover:bg-emerald-400"
+                  >
+                    {photo ? 'Retake w/ Guide' : 'Camera w/ Guide'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => triggerGalleryUpload(currentWeek.weekNumber, angle.key)}
+                    className="rounded-lg border border-zinc-700 py-1 text-[10px] text-zinc-300 hover:border-zinc-500"
+                  >
+                    Upload Gallery
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="overflow-x-auto pb-2">
+        <div className="min-w-max border border-zinc-800 rounded-xl overflow-hidden">
+          <div className="flex border-b border-zinc-800 bg-zinc-950">
+            <div className="sticky left-0 z-10 w-24 shrink-0 border-r border-zinc-800 bg-zinc-950 p-3 flex items-center">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Angle</span>
+            </div>
+            {weeks.map((week) => (
+              <div key={week.weekNumber} className="w-36 shrink-0 border-r border-zinc-800/80 p-2.5 space-y-1 last:border-r-0">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white">Week {week.weekNumber}</span>
+                  <span className="text-[10px] text-emerald-400 font-semibold">{week.weight ? `${week.weight} kg` : '—'}</span>
+                </div>
+                <p className="text-[10px] text-zinc-500">{week.date}</p>
+              </div>
+            ))}
+          </div>
+
+          {ANGLES.map((angle) => (
+            <div key={angle.key} className="flex border-b border-zinc-800/70 last:border-b-0 bg-[#0d1113]">
+              <div className="sticky left-0 z-10 w-24 shrink-0 border-r border-zinc-800 bg-[#111618] p-3 flex items-center">
+                <span className="text-xs font-semibold text-zinc-200">{angle.label}</span>
+              </div>
+              {weeks.map((week) => {
+                const photo = week.photos[angle.key];
+                return (
+                  <div key={`${week.weekNumber}-${angle.key}`} className="w-36 shrink-0 border-r border-zinc-800/60 p-2 last:border-r-0 flex flex-col gap-1.5">
+                    <div className="aspect-[3/4] w-full rounded-lg bg-zinc-950 border border-zinc-800/80 overflow-hidden flex items-center justify-center">
+                      {photo ? (
+                        <img
+                          src={photo}
+                          alt={`Week ${week.weekNumber} ${angle.label}`}
+                          onClick={() => setPreviewImg({ url: photo, title: `Week ${week.weekNumber} · ${angle.label} (${week.weight || '—'} kg)` })}
+                          className="h-full w-full object-cover cursor-pointer"
+                        />
+                      ) : (
+                        <span className="text-[10px] text-zinc-600">Empty</span>
+                      )}
+                    </div>
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setCameraTarget({ weekNumber: week.weekNumber, angle: angle.key })}
+                        className="flex-1 rounded bg-zinc-900 border border-zinc-800 py-1 text-[10px] text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-300"
+                      >
+                        Cam
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => triggerGalleryUpload(week.weekNumber, angle.key)}
+                        className="flex-1 rounded bg-zinc-900 border border-zinc-800 py-1 text-[10px] text-zinc-300 hover:border-amber-500/50 hover:text-amber-300"
+                      >
+                        Upload
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {cameraTarget && (
+        <div className="fixed inset-0 z-50 bg-black flex flex-col items-center justify-between p-4">
+          <div className="w-full max-w-md flex items-center justify-between text-xs">
+            <div>
+              <p className="font-bold text-white">Week {cameraTarget.weekNumber} · {activeAngleMeta?.label} Shot</p>
+              <p className="text-[11px] text-zinc-300">{activeAngleMeta?.tip}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCameraTarget(null)}
+              className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-zinc-200"
+            >
+              Close
+            </button>
+          </div>
+
+          <div className="relative flex-1 w-full max-w-md my-3 rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800 flex items-center justify-center">
+            {camError ? (
+              <p className="text-xs text-amber-300 text-center px-6">{camError}</p>
+            ) : (
+              <>
+                <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <PoseSilhouette angle={cameraTarget.angle} />
+                </div>
+                {countdown !== null && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                    <span className="text-7xl font-bold text-emerald-400">{countdown}</span>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="w-full max-w-md flex items-center justify-between gap-3">
+            <div className="flex gap-1 bg-zinc-900 border border-zinc-800 rounded-xl p-1 text-xs">
+              {([0, 3, 5] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setTimerSec(s)}
+                  className={`px-2.5 py-1 rounded-lg font-semibold ${timerSec === s ? 'bg-amber-400 text-black' : 'text-zinc-400'}`}
+                >
+                  {s === 0 ? 'Now' : `${s}s`}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={handleShutter}
+              disabled={Boolean(camError) || countdown !== null}
+              className="flex-1 rounded-xl bg-emerald-500 py-3 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-40"
+            >
+              {countdown !== null ? `Capturing in ${countdown}...` : 'Capture Photo'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {previewImg && (
+        <div
+          onClick={() => setPreviewImg(null)}
+          className="fixed inset-0 z-50 bg-black/85 flex flex-col items-center justify-center p-4"
+        >
+          <p className="text-xs font-semibold text-zinc-200 mb-3">{previewImg.title}</p>
+          <img
+            src={previewImg.url}
+            alt={previewImg.title}
+            className="max-h-[80vh] max-w-full rounded-xl border border-zinc-700 object-contain"
+          />
+        </div>
+      )}
+    </div>
+  );
+}

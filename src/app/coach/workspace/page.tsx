@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { clearCoachRequest, getSavedCoachRequest, type CoachRequest } from '@/lib/coaching';
+import FastedCheckIn from '@/components/FastedCheckIn';
 
 type Role = 'client' | 'coach';
 type DayNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -241,6 +242,8 @@ export default function CoachWorkspacePage() {
   };
 
   const activeClient = clients.find((c) => c.id === selectedClientId) ?? clients[0];
+  const [checkInDayByClient, setCheckInDayByClient] = useState<Record<string, DayNumber>>({});
+  const checkInDay: DayNumber = checkInDayByClient[activeClient.id] ?? 1;
   const currentDayPlan: DayPlan =
     plansByClient[activeClient.id]?.[activeDay] ?? makeSeedDayPlan(activeDay);
   const currentDayRows = currentDayPlan.rows;
@@ -934,6 +937,19 @@ export default function CoachWorkspacePage() {
               </p>
             )}
           </div>
+
+      <div className="mt-4">
+        <FastedCheckIn
+          clientId={activeClient.id}
+          clientName={activeClient.name}
+          isCoach={isCoach}
+          activeDay={activeDay}
+          checkInDay={checkInDay}
+          onCheckInDayChange={(day) =>
+            setCheckInDayByClient((prev) => ({ ...prev, [activeClient.id]: day }))
+          }
+        />
+      </div>
         </section>
       </div>
     </main>
