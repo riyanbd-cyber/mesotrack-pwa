@@ -457,7 +457,7 @@ export default function FastedCheckIn({
                 onClick={() => setFacingMode((m) => (m === 'environment' ? 'user' : 'environment'))}
                 className="rounded-lg border border-sky-500/40 bg-zinc-900 px-3 py-1.5 text-sky-300 font-semibold"
               >
-                {facingMode === 'user' ? 'Front Cam' : 'Back Cam'}
+                {facingMode === 'user' ? 'Back Cam' : 'Front Cam'}
               </button>
               <button
                 type="button"
