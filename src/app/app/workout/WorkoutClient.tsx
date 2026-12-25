@@ -538,23 +538,45 @@ export default function WorkoutClient({ userId }: { userId: string }) {
 
       {statusMsg && <p className="text-sm text-emerald-400">{statusMsg}</p>}
 
-      {/* Mobile-first day selector (< 640px): avoids 7-column overlap */}
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-950/80 p-2.5 sm:hidden">
-        <label htmlFor="mobile-day-select" className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 shrink-0">
-          Day
-        </label>
-        <select
-          id="mobile-day-select"
-          value={selectedDayIndex}
-          onChange={(e) => setSelectedDayIndex(Number(e.target.value))}
-          className="min-w-0 flex-1 rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-neutral-100 outline-none focus:border-emerald-400"
-        >
-          {activeSchedule?.schedule_days.map((day) => (
-            <option key={day.id} value={day.day_index}>
-              {DAY_LABELS[day.day_index]} — {DAY_SPLIT_OPTIONS.find((opt) => (day.title ?? "").includes(opt)) ?? "Push"} ({String(day.day_type ?? "").toUpperCase()})
-            </option>
-          ))}
-        </select>
+      {/* Mobile-first day selector + editable split (< 640px) */}
+      <div className="flex flex-col gap-2 rounded-xl border border-neutral-800 bg-neutral-950/80 p-2.5 sm:hidden">
+        <div className="flex items-center gap-2">
+          <label htmlFor="mobile-day-select" className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 shrink-0">
+            Day
+          </label>
+          <select
+            id="mobile-day-select"
+            value={selectedDayIndex}
+            onChange={(e) => setSelectedDayIndex(Number(e.target.value))}
+            className="min-w-0 flex-1 rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-neutral-100 outline-none focus:border-emerald-400"
+          >
+            {activeSchedule?.schedule_days.map((day) => (
+              <option key={day.id} value={day.day_index}>
+                {DAY_LABELS[day.day_index]} — {DAY_SPLIT_OPTIONS.find((opt) => (day.title ?? "").includes(opt)) ?? "Push"} ({String(day.day_type ?? "").toUpperCase()})
+              </option>
+            ))}
+          </select>
+        </div>
+        {currentDay && (
+          <div className="flex items-center gap-2">
+            <label htmlFor="mobile-split-select" className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 shrink-0">
+              Split
+            </label>
+            <select
+              id="mobile-split-select"
+              aria-label="Change workout split for selected day"
+              value={DAY_SPLIT_OPTIONS.find((opt) => (currentDay.title ?? "").includes(opt)) ?? "Push"}
+              onChange={(e) => { void updateDayLabel(currentDay.id, e.target.value); }}
+              className="min-w-0 flex-1 rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 outline-none focus:border-emerald-400"
+            >
+              {DAY_SPLIT_OPTIONS.map((opt) => (
+                <option key={opt} value={opt} className="bg-neutral-900 text-neutral-100">
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       <div className="hidden sm:grid sm:grid-cols-7 gap-1 sm:gap-2">
