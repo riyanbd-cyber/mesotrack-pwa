@@ -6,9 +6,10 @@ import { clearCoachRequest, getSavedCoachRequest, type CoachRequest } from '@/li
 
 type Role = 'client' | 'coach';
 
-type Row = {
+type PlanRow = {
   id: string;
   exercise: string;
+  muscle: string;
   targetSets: number;
   targetReps: string;
   targetRir: string;
@@ -17,101 +18,264 @@ type Row = {
   done: boolean;
 };
 
-const SEED: Row[] = [
-  { id: '1', exercise: 'Incline Dumbbell Bench Press', targetSets: 3, targetReps: '8-10', targetRir: '1-2', actualWeight: '', actualReps: '', done: false },
-  { id: '2', exercise: 'Chest-Supported T-Bar Row', targetSets: 3, targetReps: '8-12', targetRir: '1-2', actualWeight: '', actualReps: '', done: false },
-  { id: '3', exercise: 'Pendulum Calf Raise (Lengthened Partials)', targetSets: 4, targetReps: '10-15', targetRir: '0-1', actualWeight: '', actualReps: '', done: false },
+type ClientSummary = {
+  id: string;
+  name: string;
+  goal: string;
+  daysPerWeek: number;
+  compliance: number;
+  status: 'active' | 'pending';
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  lastCheckIn: string;
+  coachNote: string;
+};
+
+const SEED_CLIENTS: ClientSummary[] = [
+  {
+    id: 'c1',
+    name: 'Tariq Rahman',
+    goal: 'WNBF Classic Physique Prep',
+    daysPerWeek: 6,
+    compliance: 94,
+    status: 'active',
+    kcal: 2080,
+    protein: 175,
+    carbs: 245,
+    fat: 45,
+    lastCheckIn: 'Today · 84.6 kg',
+    coachNote: 'Hold pendulum calf raises for a full 2s stretch at the bottom. Great adherence this week.',
+  },
+  {
+    id: 'c2',
+    name: 'Nabil Hasan',
+    goal: 'Lean Bulk · Hypertrophy',
+    daysPerWeek: 5,
+    compliance: 88,
+    status: 'active',
+    kcal: 2850,
+    protein: 170,
+    carbs: 390,
+    fat: 65,
+    lastCheckIn: 'Yesterday · 72.1 kg',
+    coachNote: 'Add +2.5 kg to your top set on incline DB press if you hit 10 clean reps.',
+  },
+  {
+    id: 'c3',
+    name: 'Farhan Ahmed',
+    goal: 'Fat Loss & Strength Retention',
+    daysPerWeek: 4,
+    compliance: 0,
+    status: 'pending',
+    kcal: 2150,
+    protein: 165,
+    carbs: 240,
+    fat: 55,
+    lastCheckIn: 'New Request · Dhaka',
+    coachNote: 'Waiting for coach acceptance to unlock weekly plan.',
+  },
 ];
 
-const KEY = 'mesotrack_coach_plan_v2';
+const SEED_PLAN: PlanRow[] = [
+  {
+    id: '1',
+    exercise: 'Incline Dumbbell Bench Press',
+    muscle: 'Upper Chest',
+    targetSets: 3,
+    targetReps: '8-10',
+    targetRir: '1-2',
+    actualWeight: '',
+    actualReps: '',
+    done: false,
+  },
+  {
+    id: '2',
+    exercise: 'Chest-Supported T-Bar Row',
+    muscle: 'Upper Back',
+    targetSets: 3,
+    targetReps: '8-12',
+    targetRir: '1-2',
+    actualWeight: '',
+    actualReps: '',
+    done: false,
+  },
+  {
+    id: '3',
+    exercise: 'Wide-Grip Cable Pulldown',
+    muscle: 'Lats',
+    targetSets: 3,
+    targetReps: '10-12',
+    targetRir: '1',
+    actualWeight: '',
+    actualReps: '',
+    done: false,
+  },
+  {
+    id: '4',
+    exercise: 'Pendulum Calf Raise (Lengthened Partials)',
+    muscle: 'Calves',
+    targetSets: 4,
+    targetReps: '10-15',
+    targetRir: '0-1',
+    actualWeight: '',
+    actualReps: '',
+    done: false,
+  },
+];
+
+const PLAN_KEY = 'mesotrack_coach_plan_v3';
+const CLIENTS_KEY = 'mesotrack_coach_clients_v1';
 
 export default function CoachWorkspacePage() {
   const [req, setReq] = useState<CoachRequest | null>(null);
-  const [role, setRole] = useState<Role>('client');
-  const [rows, setRows] = useState<Row[]>(SEED);
+  const [role, setRole] = useState<Role>('coach');
+  const [clients, setClients] = useState<ClientSummary[]>(SEED_CLIENTS);
+  const [selectedClientId, setSelectedClientId] = useState<string>('c1');
+  const [rows, setRows] = useState<PlanRow[]>(SEED_PLAN);
   const [newExercise, setNewExercise] = useState('');
-  const [saved, setSaved] = useState(false);
+  const [newMuscle, setNewMuscle] = useState('Delts');
+  const [savedMsg, setSavedMsg] = useState('');
 
   useEffect(() => {
-    setReq(getSavedCoachRequest());
+    const savedReq = getSavedCoachRequest();
+    setReq(savedReq);
     try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) setRows(JSON.parse(raw));
+      const rawPlan = localStorage.getItem(PLAN_KEY);
+      if (rawPlan) setRows(JSON.parse(rawPlan));
+      const rawClients = localStorage.getItem(CLIENTS_KEY);
+      if (rawClients) setClients(JSON.parse(rawClients));
     } catch {}
   }, []);
 
-  const persist = (next: Row[]) => {
+  const flash = (msg: string) => {
+    setSavedMsg(msg);
+    setTimeout(() => setSavedMsg(''), 2500);
+  };
+
+  const persistPlan = (next: PlanRow[], msg = 'Plan saved') => {
     setRows(next);
-    setSaved(true);
+    flash(msg);
     try {
-      localStorage.setItem(KEY, JSON.stringify(next));
+      localStorage.setItem(PLAN_KEY, JSON.stringify(next));
     } catch {}
   };
 
-  const addRow = () => {
+  const persistClients = (next: ClientSummary[], msg = 'Client updated') => {
+    setClients(next);
+    flash(msg);
+    try {
+      localStorage.setItem(CLIENTS_KEY, JSON.stringify(next));
+    } catch {}
+  };
+
+  const activeClient = clients.find((c) => c.id === selectedClientId) ?? clients[0];
+  const isCoach = role === 'coach';
+
+  const activeCount = clients.filter((c) => c.status === 'active').length;
+  const pendingCount = clients.filter((c) => c.status === 'pending').length;
+  const avgCompliance =
+    activeCount > 0
+      ? Math.round(
+          clients
+            .filter((c) => c.status === 'active')
+            .reduce((sum, c) => sum + c.compliance, 0) / activeCount
+        )
+      : 0;
+
+  const addExercise = () => {
     const trimmed = newExercise.trim();
     if (!trimmed) return;
-    persist([
-      ...rows,
-      {
-        id: String(Date.now()),
-        exercise: trimmed,
-        targetSets: 3,
-        targetReps: '8-12',
-        targetRir: '1-2',
-        actualWeight: '',
-        actualReps: '',
-        done: false,
-      },
-    ]);
+    persistPlan(
+      [
+        ...rows,
+        {
+          id: String(Date.now()),
+          exercise: trimmed,
+          muscle: newMuscle,
+          targetSets: 3,
+          targetReps: '8-12',
+          targetRir: '1-2',
+          actualWeight: '',
+          actualReps: '',
+          done: false,
+        },
+      ],
+      'Exercise added'
+    );
     setNewExercise('');
   };
 
-  const isCoach = role === 'coach';
+  const acceptClient = (id: string) => {
+    persistClients(
+      clients.map((c) => (c.id === id ? { ...c, status: 'active', compliance: 100, lastCheckIn: 'Accepted just now' } : c)),
+      'Client accepted into roster'
+    );
+    setSelectedClientId(id);
+  };
+
+  const updateClientNote = (note: string) => {
+    persistClients(
+      clients.map((c) => (c.id === activeClient.id ? { ...c, coachNote: note } : c)),
+      'Coach note saved'
+    );
+  };
+
+  const updateMacro = (field: 'kcal' | 'protein' | 'carbs' | 'fat', value: number) => {
+    persistClients(
+      clients.map((c) => (c.id === activeClient.id ? { ...c, [field]: value } : c)),
+      'Macros updated'
+    );
+  };
 
   return (
-    <main className="min-h-screen bg-[#0a0d0e] text-zinc-100 px-4 py-8 max-w-5xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <main className="min-h-screen bg-[#0a0d0e] text-zinc-100 px-4 py-8 max-w-6xl mx-auto space-y-6">
+      {/* Top Bar */}
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
         <div>
-          <p className="text-xs uppercase tracking-widest text-emerald-400 font-semibold">
-            {isCoach ? 'Coach Edit Mode · Architect' : 'Client Log Mode · Executor'}
-          </p>
-          <h1 className="text-2xl font-bold mt-1">
-            {req ? `${req.coachName} · ${req.goal}` : 'Active Plan Workspace'}
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+              {isCoach ? 'Coach Portal · Architect' : 'Client View · Executor'}
+            </span>
+            {savedMsg && <span className="text-xs text-emerald-400">✓ {savedMsg}</span>}
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold mt-2 tracking-tight">
+            {isCoach ? 'MesoTrack Coach Command Center' : `${activeClient.name} — Active Plan`}
           </h1>
           <p className="text-xs text-zinc-400 mt-1">
             {req
-              ? `${req.clientName} · ${req.daysPerWeek}d/wk · ${req.contact}`
-              : 'Previewing RBAC workspace — switch role on the right to test permissions'}
+              ? `Assigned Coach: ${req.coachName} · ${req.clientName} (${req.daysPerWeek}d/wk)`
+              : 'Previewing live RBAC portal — toggle role on the right to see both experiences'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setRole('client')}
-              className={`px-3 py-1.5 rounded-md font-medium transition ${
-                !isCoach ? 'bg-emerald-500 text-black' : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              Client View
-            </button>
+          <div className="inline-flex rounded-xl border border-zinc-800 bg-zinc-950 p-1 text-xs">
             <button
               type="button"
               onClick={() => setRole('coach')}
-              className={`px-3 py-1.5 rounded-md font-medium transition ${
+              className={`px-3.5 py-1.5 rounded-lg font-semibold transition ${
                 isCoach ? 'bg-amber-400 text-black' : 'text-zinc-400 hover:text-white'
               }`}
             >
               Coach View
             </button>
+            <button
+              type="button"
+              onClick={() => setRole('client')}
+              className={`px-3.5 py-1.5 rounded-lg font-semibold transition ${
+                !isCoach ? 'bg-emerald-500 text-black' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Client View
+            </button>
           </div>
           <Link href="/app" className="text-xs px-3 py-2 rounded-lg border border-zinc-800 hover:border-zinc-600">
-            ← Dashboard
+            ← App
           </Link>
-          <Link href="/coaching" className="text-xs px-3 py-2 rounded-lg border border-emerald-500/50 text-emerald-300">
-            Switch Coach
+          <Link href="/coaching" className="text-xs px-3 py-2 rounded-lg border border-emerald-500/40 text-emerald-300">
+            Marketplace
           </Link>
           {req && (
             <button
@@ -122,138 +286,300 @@ export default function CoachWorkspacePage() {
               }}
               className="text-xs px-3 py-2 rounded-lg border border-rose-500/40 text-rose-300"
             >
-              Clear Coach
+              Clear
             </button>
           )}
         </div>
-      </div>
+      </header>
 
-      <section className="rounded-2xl border border-zinc-800 bg-[#111618] p-5 space-y-4">
-        {isCoach && (
-          <div className="flex flex-wrap gap-2 pb-2 border-b border-zinc-800">
-            <input
-              value={newExercise}
-              onChange={(e) => setNewExercise(e.target.value)}
-              placeholder="Add prescribed exercise (e.g. Cable Lateral Raise)"
-              className="flex-1 min-w-[220px] rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-sm"
-            />
-            <button
-              type="button"
-              onClick={addRow}
-              className="px-4 py-2 rounded-lg bg-amber-400 text-black font-semibold text-sm"
-            >
-              + Add Exercise
-            </button>
-            <button
-              type="button"
-              onClick={() => persist(SEED)}
-              className="px-3 py-2 rounded-lg border border-zinc-700 text-xs text-zinc-300"
-            >
-              Reset Plan
-            </button>
+      {/* Coach KPI Strip */}
+      {isCoach && (
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-4">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Active Clients</p>
+            <p className="text-2xl font-bold text-white mt-1">{activeCount}</p>
+            <p className="text-[11px] text-emerald-400 mt-1">All synced to workspace</p>
           </div>
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-4">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Pending Requests</p>
+            <p className="text-2xl font-bold text-amber-300 mt-1">{pendingCount}</p>
+            <p className="text-[11px] text-zinc-400 mt-1">From /coaching leads</p>
+          </div>
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-4">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Avg. Compliance</p>
+            <p className="text-2xl font-bold text-emerald-300 mt-1">{avgCompliance}%</p>
+            <p className="text-[11px] text-zinc-400 mt-1">Last 7 days</p>
+          </div>
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-4">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Est. Monthly Revenue</p>
+            <p className="text-2xl font-bold text-white mt-1">${activeCount * 120}</p>
+            <p className="text-[11px] text-zinc-400 mt-1">At $120 / athlete</p>
+          </div>
+        </section>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Sidebar: Client Roster (Coach only) */}
+        {isCoach && (
+          <aside className="lg:col-span-4 space-y-3">
+            <h2 className="text-xs uppercase tracking-widest text-zinc-400 font-semibold px-1">
+              Client Roster ({clients.length})
+            </h2>
+            {clients.map((c) => {
+              const selected = c.id === activeClient.id;
+              return (
+                <div
+                  key={c.id}
+                  onClick={() => setSelectedClientId(c.id)}
+                  className={`cursor-pointer rounded-2xl border p-4 transition ${
+                    selected
+                      ? 'border-amber-400/60 bg-amber-500/10'
+                      : 'border-zinc-800 bg-[#111618] hover:border-zinc-700'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-sm text-white">{c.name}</p>
+                      <p className="text-xs text-zinc-400 mt-0.5">{c.goal}</p>
+                    </div>
+                    <span
+                      className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${
+                        c.status === 'active'
+                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                          : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                      }`}
+                    >
+                      {c.status}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between text-[11px] text-zinc-400">
+                    <span>{c.daysPerWeek} days/wk</span>
+                    <span>{c.lastCheckIn}</span>
+                  </div>
+
+                  {c.status === 'pending' && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        acceptClient(c.id);
+                      }}
+                      className="mt-3 w-full rounded-lg bg-emerald-500 py-1.5 text-xs font-semibold text-black hover:bg-emerald-400"
+                    >
+                      Accept Request
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </aside>
         )}
 
-        <div className="grid grid-cols-12 gap-2 px-3 text-[11px] uppercase tracking-wider text-zinc-500">
-          <span className="col-span-1">Done</span>
-          <span className="col-span-4">Exercise</span>
-          <span className="col-span-3">Prescribed (Coach)</span>
-          <span className="col-span-4">{isCoach ? 'Actions' : 'Your Log (Weight / Reps)'}</span>
-        </div>
+        {/* Right Main Panel: Macros + Plan Editor / Logger */}
+        <section className={`${isCoach ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-5`}>
+          {/* Macro Targets */}
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-white">Daily Nutrition Targets · {activeClient.name}</h2>
+                <p className="text-xs text-zinc-400">
+                  {isCoach ? 'Edit prescribed targets — client sees them locked' : 'Prescribed by your coach'}
+                </p>
+              </div>
+              <span className="text-xs text-emerald-400 font-semibold">{activeClient.daysPerWeek}-day split</span>
+            </div>
 
-        <div className="space-y-2">
-          {rows.map((r, i) => (
-            <div
-              key={r.id}
-              className="grid grid-cols-12 gap-2 items-center rounded-xl border border-zinc-800 bg-zinc-950/70 p-3 text-sm"
-            >
-              <input
-                type="checkbox"
-                checked={r.done}
-                disabled={isCoach}
-                onChange={() => persist(rows.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))}
-                className="col-span-1 accent-emerald-400 disabled:opacity-40"
-              />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {(
+                [
+                  ['kcal', 'Calories', 'kcal'],
+                  ['protein', 'Protein', 'g'],
+                  ['carbs', 'Carbs', 'g'],
+                  ['fat', 'Fat', 'g'],
+                ] as const
+              ).map(([field, label, unit]) => (
+                <div key={field} className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+                  <p className="text-[11px] uppercase tracking-wider text-zinc-500">{label}</p>
+                  {isCoach ? (
+                    <input
+                      type="number"
+                      value={activeClient[field]}
+                      onChange={(e) => updateMacro(field, Number(e.target.value) || 0)}
+                      className="mt-1 w-full rounded bg-zinc-900 border border-amber-500/40 px-2 py-1 text-sm font-bold text-white"
+                    />
+                  ) : (
+                    <p className="mt-1 text-lg font-bold text-white">
+                      {activeClient[field]} <span className="text-xs font-normal text-zinc-400">{unit}</span>
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
 
-              <span className={`col-span-4 font-medium ${r.done && !isCoach ? 'line-through text-zinc-500' : 'text-white'}`}>
-                {r.exercise}
-              </span>
-
+            <div>
+              <label className="text-[11px] uppercase tracking-wider text-zinc-500">Coach Feedback Note</label>
               {isCoach ? (
-                <div className="col-span-3 flex gap-1.5">
-                  <input
-                    type="number"
-                    min={1}
-                    max={10}
-                    value={r.targetSets}
-                    onChange={(e) =>
-                      persist(rows.map((x, j) => (j === i ? { ...x, targetSets: Number(e.target.value) || 1 } : x)))
-                    }
-                    className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
-                  />
-                  <input
-                    value={r.targetReps}
-                    onChange={(e) =>
-                      persist(rows.map((x, j) => (j === i ? { ...x, targetReps: e.target.value } : x)))
-                    }
-                    className="w-16 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
-                  />
-                  <input
-                    value={r.targetRir}
-                    onChange={(e) =>
-                      persist(rows.map((x, j) => (j === i ? { ...x, targetRir: e.target.value } : x)))
-                    }
-                    className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
-                  />
-                </div>
+                <textarea
+                  rows={2}
+                  value={activeClient.coachNote}
+                  onChange={(e) => updateClientNote(e.target.value)}
+                  className="mt-1 w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-xs text-zinc-200 focus:border-amber-400/60 focus:outline-none"
+                />
               ) : (
-                <div className="col-span-3 text-xs text-zinc-300">
-                  {r.targetSets} × {r.targetReps} <span className="text-zinc-500">· RIR {r.targetRir}</span>
-                </div>
-              )}
-
-              {isCoach ? (
-                <div className="col-span-4 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => persist(rows.filter((_, j) => j !== i))}
-                    className="text-xs text-rose-400 hover:underline"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ) : (
-                <div className="col-span-4 flex gap-2">
-                  <input
-                    value={r.actualWeight}
-                    placeholder="kg"
-                    onChange={(e) =>
-                      persist(rows.map((x, j) => (j === i ? { ...x, actualWeight: e.target.value } : x)))
-                    }
-                    className="w-1/2 rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs"
-                  />
-                  <input
-                    value={r.actualReps}
-                    placeholder="reps"
-                    onChange={(e) =>
-                      persist(rows.map((x, j) => (j === i ? { ...x, actualReps: e.target.value } : x)))
-                    }
-                    className="w-1/2 rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs"
-                  />
-                </div>
+                <p className="mt-1 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-100">
+                  {activeClient.coachNote}
+                </p>
               )}
             </div>
-          ))}
-        </div>
+          </div>
 
-        <p className="text-xs text-emerald-400">
-          {saved
-            ? 'Saved to local workspace'
-            : isCoach
-            ? 'Coach Edit Mode: modify prescribed targets or add/remove exercises.'
-            : 'Client Log Mode: targets are locked read-only. Log your weight, reps, and checkmarks.'}
-        </p>
-      </section>
+          {/* Training Plan Table */}
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-5 space-y-4">
+            {isCoach && (
+              <div className="flex flex-wrap gap-2 pb-3 border-b border-zinc-800">
+                <input
+                  value={newExercise}
+                  onChange={(e) => setNewExercise(e.target.value)}
+                  placeholder="Add exercise (e.g. Cable Lateral Raise)"
+                  className="flex-1 min-w-[200px] rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-sm"
+                />
+                <select
+                  value={newMuscle}
+                  onChange={(e) => setNewMuscle(e.target.value)}
+                  className="rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs text-zinc-200"
+                >
+                  <option value="Chest">Chest</option>
+                  <option value="Back">Back</option>
+                  <option value="Delts">Delts</option>
+                  <option value="Arms">Arms</option>
+                  <option value="Legs">Legs</option>
+                  <option value="Calves">Calves</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={addExercise}
+                  className="px-4 py-2 rounded-lg bg-amber-400 text-black font-semibold text-sm hover:bg-amber-300"
+                >
+                  + Add
+                </button>
+                <button
+                  type="button"
+                  onClick={() => persistPlan(SEED_PLAN, 'Plan reset')}
+                  className="px-3 py-2 rounded-lg border border-zinc-700 text-xs text-zinc-300"
+                >
+                  Reset
+                </button>
+              </div>
+            )}
+
+            <div className="hidden sm:grid grid-cols-12 gap-2 px-3 text-[11px] uppercase tracking-wider text-zinc-500">
+              <span className="col-span-1">Done</span>
+              <span className="col-span-4">Exercise</span>
+              <span className="col-span-3">Prescribed (Coach)</span>
+              <span className="col-span-4">{isCoach ? 'Manage' : 'Log Actual (kg / reps)'}</span>
+            </div>
+
+            <div className="space-y-2">
+              {rows.map((r, i) => (
+                <div
+                  key={r.id}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border border-zinc-800 bg-zinc-950/70 p-3 text-sm"
+                >
+                  <div className="sm:col-span-1 flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={r.done}
+                      disabled={isCoach}
+                      onChange={() =>
+                        persistPlan(
+                          rows.map((x, j) => (j === i ? { ...x, done: !x.done } : x)),
+                          'Checkmark saved'
+                        )
+                      }
+                      className="accent-emerald-400 disabled:opacity-40"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-4">
+                    <p className={`font-medium ${r.done && !isCoach ? 'line-through text-zinc-500' : 'text-white'}`}>
+                      {r.exercise}
+                    </p>
+                    <p className="text-[11px] text-zinc-500">{r.muscle}</p>
+                  </div>
+
+                  {isCoach ? (
+                    <div className="sm:col-span-3 flex gap-1.5">
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        value={r.targetSets}
+                        onChange={(e) =>
+                          persistPlan(
+                            rows.map((x, j) => (j === i ? { ...x, targetSets: Number(e.target.value) || 1 } : x))
+                          )
+                        }
+                        className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
+                      />
+                      <input
+                        value={r.targetReps}
+                        onChange={(e) =>
+                          persistPlan(rows.map((x, j) => (j === i ? { ...x, targetReps: e.target.value } : x)))
+                        }
+                        className="w-16 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
+                      />
+                      <input
+                        value={r.targetRir}
+                        onChange={(e) =>
+                          persistPlan(rows.map((x, j) => (j === i ? { ...x, targetRir: e.target.value } : x)))
+                        }
+                        className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
+                      />
+                    </div>
+                  ) : (
+                    <div className="sm:col-span-3 text-xs text-zinc-300">
+                      {r.targetSets} × {r.targetReps}{' '}
+                      <span className="text-zinc-500">· RIR {r.targetRir}</span>
+                    </div>
+                  )}
+
+                  {isCoach ? (
+                    <div className="sm:col-span-4 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => persistPlan(rows.filter((_, j) => j !== i), 'Exercise removed')}
+                        className="text-xs text-rose-400 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="sm:col-span-4 flex gap-2">
+                      <input
+                        value={r.actualWeight}
+                        placeholder="kg"
+                        onChange={(e) =>
+                          persistPlan(rows.map((x, j) => (j === i ? { ...x, actualWeight: e.target.value } : x)))
+                        }
+                        className="w-1/2 rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs"
+                      />
+                      <input
+                        value={r.actualReps}
+                        placeholder="reps"
+                        onChange={(e) =>
+                          persistPlan(rows.map((x, j) => (j === i ? { ...x, actualReps: e.target.value } : x)))
+                        }
+                        className="w-1/2 rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
