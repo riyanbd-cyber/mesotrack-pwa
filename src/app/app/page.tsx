@@ -74,6 +74,8 @@ const PREP_MODES: Record<
 };
 
 export default function AppHubPage() {
+  const [spot, setSpot] = useState({ x: -500, y: -500 });
+
   const [dietProfile, setDietProfile] = useState<SavedDietProfile | null>(null);
   const [prevSlotCount, setPrevSlotCount] = useState<number>(0);
   const [checkIns, setCheckIns] = useState<CheckInEntry[]>([]);
@@ -236,7 +238,8 @@ export default function AppHubPage() {
   const modeMeta = PREP_MODES[prepMode];
 
   return (
-    <div className={`relative min-h-screen overflow-hidden bg-[#090b0e] meso-grid-bg text-[#F3F5F8] px-4 py-8 sm:px-8 ${calm ? "brightness-90 contrast-95" : ""}`}>
+    <div className={`relative min-h-screen overflow-hidden bg-[#090b0e] meso-grid-bg text-[#F3F5F8] px-4 py-8 sm:px-8 ${calm ? "brightness-90 contrast-95" : ""}`} onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSpot({ x: e.clientX - r.left, y: e.clientY - r.top }); }} onMouseLeave={() => setSpot({ x: -500, y: -500 })}>
+      <div id="cursor-emerald-spotlight" className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-300" style={{ background: `radial-gradient(420px circle at ${spot.x}px ${spot.y}px, rgba(16,185,129,0.10), transparent 70%)` }} />
       <div className="pointer-events-none absolute -top-44 left-1/2 h-[460px] w-[880px] -translate-x-1/2 rounded-full bg-emerald-500/15 blur-[140px]" />
 
       <div className="relative mx-auto flex max-w-5xl flex-col gap-6">
@@ -256,7 +259,7 @@ export default function AppHubPage() {
               MesoTrack Hub
             </h1>
             <p className="text-xs sm:text-sm text-[#9AA4B2] tabular-nums-ui">
-              riyan.bd@gmail.com · {modeMeta.hydration}
+              {modeMeta.hydration}
             </p>
           </div>
 
