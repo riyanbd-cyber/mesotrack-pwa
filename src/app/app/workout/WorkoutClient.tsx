@@ -481,7 +481,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
       return {
         exercise_id: slot?.exercise_id ?? exercises[0]?.id,
         set_number: Number(setNumStr),
-        set_type: slot?.prescribed_sets.find((x) => x.set_number === Number(setNumStr))?.set_type || 'N',
+        set_type: slot?.prescribed_sets.find((x) => x.set_number === Number(setNumStr))?.set_type === 'N' ? 'WK' : (slot?.prescribed_sets.find((x) => x.set_number === Number(setNumStr))?.set_type || 'WK'),
         reps: Number(draft.reps || 0),
         load: Number(draft.load || 0),
         unit,
@@ -659,12 +659,11 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             <span className="text-xs font-semibold text-neutral-400 tabular-nums-ui shrink-0">#{ps.set_number}</span>
                             <select
                               aria-label="Set type"
-                              value={ps.set_type || "N"}
+                              value={ps.set_type === "N" ? "WK" : (ps.set_type || "WK")}
                               onChange={(e) => { void updateSetType(ps.id, e.target.value); }}
-                              className={`rounded-md border px-2 py-1 text-xs font-medium outline-none ${SET_BADGE[ps.set_type || "N"] ?? SET_BADGE.N}`}
+                              className={`rounded-md border px-2 py-1 text-xs font-medium outline-none ${SET_BADGE[ps.set_type === "N" ? "WK" : (ps.set_type || "WK")] ?? SET_BADGE.WK}`}
                             >
-                              <option value="N">Normal Set</option>
-                              <option value="WK">Working Set</option>
+                                                          <option value="WK">Working Set</option>
                               <option value="W">Warm-up Set</option>
                               <option value="D">Drop Set</option>
                               <option value="M">Myo-rep Set</option>
@@ -781,11 +780,10 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             <td className="py-2.5 pr-3 text-xs font-medium text-[#9AA4B2] tabular-nums-ui">{ps.set_number}</td>
                             <td className="py-2.5 pr-3"><select
   aria-label="Set type"
-  value={ps.set_type || "N"}
+  value={ps.set_type === "N" ? "WK" : (ps.set_type || "WK")}
   onChange={(e) => { void updateSetType(ps.id, e.target.value); }}
-  className={`rounded-md border px-2 py-1.5 text-xs font-medium outline-none transition ${SET_BADGE[ps.set_type || "N"] ?? SET_BADGE.N}`}
+  className={`rounded-md border px-2 py-1.5 text-xs font-medium outline-none transition ${SET_BADGE[ps.set_type === "N" ? "WK" : (ps.set_type || "WK")] ?? SET_BADGE.WK}`}
 >
-  <option value="N">Normal Set</option>
   <option value="WK">Working Set</option>
   <option value="W">Warm-up Set</option>
   <option value="D">Drop Set</option>

@@ -59,9 +59,9 @@ export async function GET() {
           .single();
         if (slot) {
           await supabase.from('prescribed_sets').insert([
-            { routine_slot_id: slot.id, set_number: 1, set_type: 'N', target_reps_min: 8, target_reps_max: 12, target_rir: 2 },
-            { routine_slot_id: slot.id, set_number: 2, set_type: 'N', target_reps_min: 8, target_reps_max: 12, target_rir: 1 },
-            { routine_slot_id: slot.id, set_number: 3, set_type: 'N', target_reps_min: 8, target_reps_max: 12, target_rir: 1 },
+            { routine_slot_id: slot.id, set_number: 1, set_type: 'WK', target_reps_min: 8, target_reps_max: 12, target_rir: 2 },
+            { routine_slot_id: slot.id, set_number: 2, set_type: 'WK', target_reps_min: 8, target_reps_max: 12, target_rir: 1 },
+            { routine_slot_id: slot.id, set_number: 3, set_type: 'WK', target_reps_min: 8, target_reps_max: 12, target_rir: 1 },
           ]);
         }
       }
@@ -98,8 +98,8 @@ export async function POST(req: Request) {
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     if (slot) {
       await supabase.from('prescribed_sets').insert([
-        { routine_slot_id: slot.id, set_number: 1, set_type: 'N', target_reps_min: 8, target_reps_max: 12, target_rir: 2 },
-        { routine_slot_id: slot.id, set_number: 2, set_type: 'N', target_reps_min: 8, target_reps_max: 12, target_rir: 1 },
+        { routine_slot_id: slot.id, set_number: 1, set_type: 'WK', target_reps_min: 8, target_reps_max: 12, target_rir: 2 },
+        { routine_slot_id: slot.id, set_number: 2, set_type: 'WK', target_reps_min: 8, target_reps_max: 12, target_rir: 1 },
       ]);
     }
     return NextResponse.json({ ok: true });
@@ -207,7 +207,7 @@ export async function POST(req: Request) {
 
   if (body.action === 'add_set') {
     const { error } = await supabase.from('prescribed_sets').insert({
-      routine_slot_id: body.slotId, set_number: body.setNumber, set_type: 'N',
+      routine_slot_id: body.slotId, set_number: body.setNumber, set_type: 'WK',
       target_reps_min: 8, target_reps_max: 12, target_rir: 1,
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
