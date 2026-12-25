@@ -74,11 +74,11 @@ function AuthForm() {
           background: `radial-gradient(460px circle at ${spot.x}px ${spot.y}px, rgba(16,185,129,0.11), transparent 70%)`,
         }}
       />
-      <div className="relative z-10 mx-auto grid min-h-screen max-w-6xl grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-2 lg:gap-16 lg:px-10">
-        <section className="flex flex-col justify-center">
+      <div className="relative z-10 mx-auto grid min-h-screen max-w-6xl grid-cols-1 items-center gap-7 px-4 py-6 sm:gap-10 sm:px-6 sm:py-10 lg:grid-cols-2 lg:gap-16 lg:px-10">
+        <section className="order-2 flex flex-col justify-center lg:order-1">
           <Link
             href="/"
-            className="mb-8 inline-flex w-fit items-center gap-2.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-300 backdrop-blur-sm transition hover:border-emerald-400/40"
+            className="mb-4 inline-flex w-fit items-center gap-2.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-300 backdrop-blur-sm transition hover:border-emerald-400/40 lg:mb-8"
           >
             <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
             Meso &amp; Diet
@@ -92,7 +92,7 @@ function AuthForm() {
           <p className="mt-5 max-w-md text-sm leading-relaxed text-zinc-400 sm:text-base">
             Mesocycle programming, anatomical fasted check-ins, and precision macro tracking—built for serious lifters and coaches.
           </p>
-          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:max-w-lg">
+          <div className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-3 lg:mt-8 lg:max-w-lg">
             <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-3.5 backdrop-blur-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Mesocycle</p>
               <p className="mt-1 text-xs text-zinc-300">RIR 1–2 Overload</p>
@@ -107,8 +107,9 @@ function AuthForm() {
             </div>
           </div>
         </section>
-        <section className="flex w-full justify-center lg:justify-end">
-          <div className="w-full max-w-md rounded-2xl border border-zinc-800/90 bg-zinc-950/75 p-7 shadow-[0_24px_80px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-8">
+        <section className="relative order-1 flex w-full justify-center lg:order-2 lg:justify-end">
+          <div className="pointer-events-none absolute -inset-2 rounded-3xl bg-emerald-500/15 blur-2xl lg:hidden" />
+          <div className="relative w-full max-w-md rounded-2xl border border-zinc-800/90 bg-zinc-950/80 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-8">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-semibold tracking-tight text-white">
