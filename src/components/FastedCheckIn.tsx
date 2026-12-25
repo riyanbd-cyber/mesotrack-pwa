@@ -154,6 +154,17 @@ export default function FastedCheckIn({
     );
   };
 
+  const removePhoto = (weekNumber: number, angle: CheckInAngle) => {
+    persistWeeks(
+      weeks.map((w) => {
+        if (w.weekNumber !== weekNumber) return w;
+        const nextPhotos = { ...w.photos };
+        delete nextPhotos[angle];
+        return { ...w, photos: nextPhotos };
+      })
+    );
+  };
+
   const captureFrame = () => {
     if (!cameraTarget || !videoRef.current) return;
     const video = videoRef.current;
@@ -327,6 +338,15 @@ export default function FastedCheckIn({
                   >
                     Upload Gallery
                   </button>
+                  {photo && (
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(currentWeek.weekNumber, angle.key)}
+                      className="rounded-lg border border-red-500/40 py-1 text-[10px] text-red-400 hover:bg-red-500/10"
+                    >
+                      Remove Photo
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -388,6 +408,15 @@ export default function FastedCheckIn({
                         Upload
                       </button>
                     </div>
+                    {photo && (
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(week.weekNumber, angle.key)}
+                        className="w-full rounded bg-zinc-950 border border-red-500/35 py-1 text-[10px] text-red-400 hover:bg-red-500/10"
+                      >
+                        Remove
+                      </button>
+                    )}
                   </div>
                 );
               })}
