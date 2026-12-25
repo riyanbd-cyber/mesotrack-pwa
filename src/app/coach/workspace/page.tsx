@@ -510,32 +510,41 @@ export default function CoachWorkspacePage() {
 
                   {isCoach ? (
                     <div className="sm:col-span-3 flex gap-1.5">
-                      <input
-                        type="number"
-                        min={1}
-                        max={10}
-                        value={r.targetSets}
-                        onChange={(e) =>
-                          persistPlan(
-                            rows.map((x, j) => (j === i ? { ...x, targetSets: Number(e.target.value) || 1 } : x))
-                          )
-                        }
-                        className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
-                      />
-                      <input
-                        value={r.targetReps}
-                        onChange={(e) =>
-                          persistPlan(rows.map((x, j) => (j === i ? { ...x, targetReps: e.target.value } : x)))
-                        }
-                        className="w-16 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
-                      />
-                      <input
-                        value={r.targetRir}
-                        onChange={(e) =>
-                          persistPlan(rows.map((x, j) => (j === i ? { ...x, targetRir: e.target.value } : x)))
-                        }
-                        className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
-                      />
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[10px] uppercase tracking-wider text-zinc-500">Sets</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={10}
+                          value={r.targetSets}
+                          onChange={(e) =>
+                            persistPlan(
+                              rows.map((x, j) => (j === i ? { ...x, targetSets: Number(e.target.value) || 1 } : x))
+                            )
+                          }
+                          className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[10px] uppercase tracking-wider text-zinc-500">Rep Range</span>
+                        <input
+                          value={r.targetReps}
+                          onChange={(e) =>
+                            persistPlan(rows.map((x, j) => (j === i ? { ...x, targetReps: e.target.value } : x)))
+                          }
+                          className="w-16 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[10px] uppercase tracking-wider text-zinc-500">RIR</span>
+                        <input
+                          value={r.targetRir}
+                          onChange={(e) =>
+                            persistPlan(rows.map((x, j) => (j === i ? { ...x, targetRir: e.target.value } : x)))
+                          }
+                          className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
+                        />
+                      </div>
                     </div>
                   ) : (
                     <div className="sm:col-span-3 text-xs text-zinc-300">
