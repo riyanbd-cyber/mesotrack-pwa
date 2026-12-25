@@ -38,33 +38,33 @@ const makeDefaultWeeks = (): CheckInWeek[] => [
 
 function PoseSilhouette({ angle }: { angle: CheckInAngle }) {
   const isSide = angle === 'left' || angle === 'right';
-  const flip = angle === 'left' ? 'scale(-1, 1)' : undefined;
+  const flip = angle === 'left' ? 'translate(200,0) scale(-1, 1)' : undefined;
 
   return (
     <svg
       viewBox="0 0 200 420"
-      className="h-[82%] w-auto max-w-[75%] pointer-events-none select-none opacity-80"
+      className="h-[86%] w-auto max-w-[78%] pointer-events-none select-none opacity-85"
       fill="none"
     >
-      <line x1="12" y1="34" x2="188" y2="34" stroke="#34d399" strokeWidth="1.5" strokeDasharray="5 5" />
-      <line x1="12" y1="392" x2="188" y2="392" stroke="#34d399" strokeWidth="1.5" strokeDasharray="5 5" />
-      <line x1="100" y1="16" x2="100" y2="404" stroke="#38bdf8" strokeWidth="1.2" strokeDasharray="4 6" />
-      <g transform={flip ? `translate(200,0) ${flip}` : undefined} stroke="#e4e4e7" strokeWidth="2.4">
-        <ellipse cx="100" cy="60" rx={isSide ? 18 : 20} ry="24" />
+      <line x1="12" y1="30" x2="188" y2="30" stroke="#34d399" strokeWidth="1.4" strokeDasharray="5 5" />
+      <text x="16" y="24" fill="#34d399" fontSize="9" fontWeight="700" letterSpacing="0.08em">HEAD</text>
+
+      <line x1="12" y1="394" x2="188" y2="394" stroke="#34d399" strokeWidth="1.4" strokeDasharray="5 5" />
+      <text x="16" y="408" fill="#34d399" fontSize="9" fontWeight="700" letterSpacing="0.08em">FEET</text>
+
+      <line x1="100" y1="14" x2="100" y2="408" stroke="#38bdf8" strokeWidth="1.1" strokeDasharray="4 6" />
+      <text x="104" y="24" fill="#38bdf8" fontSize="8" fontWeight="700" letterSpacing="0.08em">CENTER</text>
+
+      <g transform={flip} fill="rgba(255,255,255,0.06)" stroke="#e4e4e7" strokeWidth="1.8" strokeLinejoin="round">
         {isSide ? (
           <>
-            <path d="M92 84 L92 100 C80 112 78 145 86 182 C92 206 88 232 90 250 L96 388" strokeLinecap="round" />
-            <path d="M108 84 L108 100 C122 115 124 148 116 178 C110 198 116 218 112 248 L108 388" strokeLinecap="round" />
-            <path d="M100 112 C104 150 104 190 102 222" strokeLinecap="round" strokeDasharray="3 3" />
+            <ellipse cx="102" cy="56" rx="16" ry="22" />
+            <path d="M94 78 L108 78 C116 90 120 112 118 138 C116 156 122 176 118 196 C115 210 120 226 117 244 L112 316 C114 342 110 368 112 384 L122 390 L122 394 L90 394 L90 384 C94 366 90 338 92 312 L86 244 C82 222 86 202 84 184 C80 162 82 136 86 112 C88 98 90 88 94 78 Z" />
           </>
         ) : (
           <>
-            <path d="M90 84 L62 104 C54 114 52 135 56 168 L62 218" strokeLinecap="round" />
-            <path d="M110 84 L138 104 C146 114 148 135 144 168 L138 218" strokeLinecap="round" />
-            <path d="M72 128 C72 162 78 188 74 222 L78 386" strokeLinecap="round" />
-            <path d="M128 128 C128 162 122 188 126 222 L122 386" strokeLinecap="round" />
-            <path d="M100 236 L94 386" strokeLinecap="round" />
-            <path d="M100 236 L106 386" strokeLinecap="round" />
+            <ellipse cx="100" cy="56" rx="17" ry="22" />
+            <path d="M91 77 L109 77 C113 88 128 96 144 106 C152 112 156 124 156 144 L158 188 C158 198 156 212 152 222 L144 220 C145 206 144 190 142 176 L138 140 C136 130 132 128 130 142 C128 164 124 182 122 198 C126 216 132 238 130 264 L124 320 C126 346 124 368 122 384 L134 390 L134 394 L106 394 L106 382 L104 320 L102 260 L100 242 L98 260 L96 320 L94 382 L94 394 L66 394 L66 390 L78 384 C76 368 74 346 76 320 L70 264 C68 238 74 216 78 198 C76 182 72 164 70 142 C68 128 64 130 62 140 L58 176 C56 190 55 206 56 220 L48 222 C44 212 42 198 42 188 L44 144 C44 124 48 112 56 106 C72 96 87 88 91 77 Z" />
           </>
         )}
       </g>
@@ -86,6 +86,7 @@ export default function FastedCheckIn({
   const [countdown, setCountdown] = useState<number | null>(null);
   const [camError, setCamError] = useState('');
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [showGhost, setShowGhost] = useState(true);
   const [previewImg, setPreviewImg] = useState<{ url: string; title: string } | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -234,6 +235,11 @@ export default function FastedCheckIn({
   const currentWeek = weeks[weeks.length - 1];
   const isCheckInDay = activeDay === checkInDay;
   const activeAngleMeta = ANGLES.find((a) => a.key === cameraTarget?.angle);
+  const prevWeekPhoto = cameraTarget
+    ? [...weeks]
+        .filter((w) => w.weekNumber < cameraTarget.weekNumber && w.photos[cameraTarget.angle])
+        .sort((a, b) => b.weekNumber - a.weekNumber)[0]?.photos[cameraTarget.angle]
+    : undefined;
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-5 space-y-4">
@@ -433,6 +439,19 @@ export default function FastedCheckIn({
               <p className="text-[11px] text-zinc-300">{activeAngleMeta?.tip}</p>
             </div>
             <div className="flex items-center gap-2">
+              {prevWeekPhoto && (
+                <button
+                  type="button"
+                  onClick={() => setShowGhost((g) => !g)}
+                  className={`rounded-lg border px-2.5 py-1.5 font-semibold ${
+                    showGhost
+                      ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
+                      : 'border-zinc-700 bg-zinc-900 text-zinc-400'
+                  }`}
+                >
+                  Ghost: {showGhost ? 'ON' : 'OFF'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setFacingMode((m) => (m === 'environment' ? 'user' : 'environment'))}
@@ -456,6 +475,13 @@ export default function FastedCheckIn({
             ) : (
               <>
                 <video ref={videoRef} autoPlay playsInline muted className={`h-full w-full object-cover ${facingMode === 'user' ? 'scale-x-[-1]' : ''}`} />
+                {showGhost && prevWeekPhoto && (
+                  <img
+                    src={prevWeekPhoto}
+                    alt="Previous week ghost"
+                    className={`absolute inset-0 h-full w-full object-cover opacity-25 pointer-events-none ${facingMode === 'user' ? 'scale-x-[-1]' : ''}`}
+                  />
+                )}
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <PoseSilhouette angle={cameraTarget.angle} />
                 </div>
