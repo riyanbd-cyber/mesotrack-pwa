@@ -85,6 +85,7 @@ export default function FastedCheckIn({
   const [timerSec, setTimerSec] = useState<0 | 3 | 5>(3);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [camError, setCamError] = useState('');
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [previewImg, setPreviewImg] = useState<{ url: string; title: string } | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -126,7 +127,7 @@ export default function FastedCheckIn({
     (async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' },
+          video: { facingMode },
           audio: false,
         });
         if (cancelled) {
@@ -143,7 +144,7 @@ export default function FastedCheckIn({
       cancelled = true;
       stopCamera();
     };
-  }, [cameraTarget]);
+  }, [cameraTarget, facingMode]);
 
   const savePhoto = (weekNumber: number, angle: CheckInAngle, dataUrl: string) => {
     persistWeeks(
@@ -402,13 +403,22 @@ export default function FastedCheckIn({
               <p className="font-bold text-white">Week {cameraTarget.weekNumber} · {activeAngleMeta?.label} Shot</p>
               <p className="text-[11px] text-zinc-300">{activeAngleMeta?.tip}</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setCameraTarget(null)}
-              className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-zinc-200"
-            >
-              Close
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setFacingMode((m) => (m === 'environment' ? 'user' : 'environment'))}
+                className="rounded-lg border border-sky-500/40 bg-zinc-900 px-3 py-1.5 text-sky-300 font-semibold"
+              >
+                {facingMode === 'user' ? 'Front Cam' : 'Back Cam'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCameraTarget(null)}
+                className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-zinc-200"
+              >
+                Close
+              </button>
+            </div>
           </div>
 
           <div className="relative flex-1 w-full max-w-md my-3 rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800 flex items-center justify-center">
@@ -416,7 +426,7 @@ export default function FastedCheckIn({
               <p className="text-xs text-amber-300 text-center px-6">{camError}</p>
             ) : (
               <>
-                <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
+                <video ref={videoRef} autoPlay playsInline muted className={`h-full w-full object-cover ${facingMode === 'user' ? 'scale-x-[-1]' : ''}`} />
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <PoseSilhouette angle={cameraTarget.angle} />
                 </div>
