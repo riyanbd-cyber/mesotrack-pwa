@@ -92,7 +92,7 @@ export function RestTimerControl({
 }) {
   const [duration, setDuration] = useState<number>(() => {
     const p = loadPrefs();
-    return typeof p.duration === "number" && p.duration >= 5 ? p.duration : defaultSeconds;
+    return typeof p.duration === "number" && p.duration >= 1 ? p.duration : defaultSeconds;
   });
   const [alarmStyle, setAlarmStyle] = useState<AlarmStyle>(() => {
     const p = loadPrefs();
@@ -173,7 +173,7 @@ export function RestTimerControl({
 
   async function startTimer(seconds: number) {
     silenceAlert();
-    const safe = Math.max(5, Math.min(900, Math.round(seconds)));
+    const safe = Math.max(1, Math.min(3599, Math.round(seconds)));
     if (typeof Notification !== "undefined" && Notification.permission === "default") {
       try {
         await Notification.requestPermission();
@@ -277,6 +277,10 @@ export function RestTimerControl({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (remaining !== null) {
+                stopTimer();
+                return;
+              }
               const mins = Math.max(0, Number(customMinInput) || 0);
               const secs = Math.max(0, Number(customSecPart) || 0);
               const total = mins * 60 + secs;
@@ -287,7 +291,7 @@ export function RestTimerControl({
             <input
               type="number"
               min={0}
-              max={15}
+              max={59}
               value={customMinInput}
               onChange={(e) => setCustomMinInput(e.target.value)}
               aria-label="Minutes"
@@ -305,7 +309,7 @@ export function RestTimerControl({
               placeholder="Sec"
               className="w-full rounded-lg border border-white/15 bg-[#080a0d] px-2 py-2 text-center text-xs font-bold text-white tabular-nums-ui"
             />
-            <button onClick={() => { if (remaining !== null) { endTimeRef.current = null; setRemaining(null); if (repeatRef.current !== null) { window.clearInterval(repeatRef.current); repeatRef.current = null; } } else { startTimer(duration); } }}
+            <button
               type="submit"
               className="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-extrabold text-[#05110B] cursor-pointer"
             >
