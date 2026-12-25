@@ -5,6 +5,28 @@ import Link from 'next/link';
 import { clearCoachRequest, getSavedCoachRequest, type CoachRequest } from '@/lib/coaching';
 
 type Role = 'client' | 'coach';
+type DayNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+const DAYS: DayNumber[] = [1, 2, 3, 4, 5, 6, 7];
+
+const CARDIO_MACHINES = [
+  'Walking (Outdoor)',
+  'Treadmill',
+  'Stair Climber / StairMaster',
+  'Elliptical (Cross Trainer)',
+  'Spinning Bike',
+  'Upright / Recumbent Bike',
+  'Air Bike',
+  'Rowing Machine',
+] as const;
+
+const CARDIO_PACES = [
+  'Easy Walk',
+  'Brisk Walk',
+  'Incline Walk',
+  'Light Jog',
+  'Hard Intervals',
+] as const;
 
 type PlanRow = {
   id: string;
@@ -17,6 +39,25 @@ type PlanRow = {
   actualReps: string;
   done: boolean;
 };
+
+type ActiveRestConfig = {
+  enabled: boolean;
+  machine: string;
+  pace: string;
+  duration: string;
+  stepGoal: string;
+  focusNote: string;
+  completed: boolean;
+  actualLog: string;
+};
+
+type DayPlan = {
+  rows: PlanRow[];
+  activeRest: ActiveRestConfig;
+};
+
+type DayPlans = Record<DayNumber, DayPlan>;
+type PlansByClient = Record<string, DayPlans>;
 
 type ClientSummary = {
   id: string;
@@ -78,54 +119,92 @@ const SEED_CLIENTS: ClientSummary[] = [
   },
 ];
 
-const SEED_PLAN: PlanRow[] = [
-  {
-    id: '1',
-    exercise: 'Incline Dumbbell Bench Press',
-    muscle: 'Upper Chest',
-    targetSets: 3,
-    targetReps: '8-10',
-    targetRir: '1-2',
-    actualWeight: '',
-    actualReps: '',
-    done: false,
-  },
-  {
-    id: '2',
-    exercise: 'Chest-Supported T-Bar Row',
-    muscle: 'Upper Back',
-    targetSets: 3,
-    targetReps: '8-12',
-    targetRir: '1-2',
-    actualWeight: '',
-    actualReps: '',
-    done: false,
-  },
-  {
-    id: '3',
-    exercise: 'Wide-Grip Cable Pulldown',
-    muscle: 'Lats',
-    targetSets: 3,
-    targetReps: '10-12',
-    targetRir: '1',
-    actualWeight: '',
-    actualReps: '',
-    done: false,
-  },
-  {
-    id: '4',
-    exercise: 'Pendulum Calf Raise (Lengthened Partials)',
-    muscle: 'Calves',
-    targetSets: 4,
-    targetReps: '10-15',
-    targetRir: '0-1',
-    actualWeight: '',
-    actualReps: '',
-    done: false,
-  },
-];
+const defaultActiveRest = (enabled = false): ActiveRestConfig => ({
+  enabled,
+  machine: 'Treadmill',
+  pace: 'Incline Walk',
+  duration: '30 min',
+  stepGoal: '8,000 steps',
+  focusNote: 'Keep it light and recover well. Only do make-up exercises if you missed them earlier.',
+  completed: false,
+  actualLog: '',
+});
 
-const PLAN_KEY = 'mesotrack_coach_plan_v3';
+const makeSeedDayPlan = (day: DayNumber): DayPlan => {
+  const presets: Record<DayNumber, DayPlan> = {
+    1: {
+      activeRest: defaultActiveRest(false),
+      rows: [
+        { id: 'd1-1', exercise: 'Incline Dumbbell Bench Press', muscle: 'Upper Chest', targetSets: 3, targetReps: '8-10', targetRir: '1-2', actualWeight: '', actualReps: '', done: false },
+        { id: 'd1-2', exercise: 'Machine Chest Press', muscle: 'Chest', targetSets: 3, targetReps: '8-12', targetRir: '1', actualWeight: '', actualReps: '', done: false },
+        { id: 'd1-3', exercise: 'Cable Lateral Raise', muscle: 'Delts', targetSets: 4, targetReps: '12-15', targetRir: '1', actualWeight: '', actualReps: '', done: false },
+      ],
+    },
+    2: {
+      activeRest: defaultActiveRest(false),
+      rows: [
+        { id: 'd2-1', exercise: 'Chest-Supported T-Bar Row', muscle: 'Upper Back', targetSets: 3, targetReps: '8-12', targetRir: '1-2', actualWeight: '', actualReps: '', done: false },
+        { id: 'd2-2', exercise: 'Wide-Grip Cable Pulldown', muscle: 'Lats', targetSets: 3, targetReps: '10-12', targetRir: '1', actualWeight: '', actualReps: '', done: false },
+        { id: 'd2-3', exercise: 'Reverse Pec Deck Fly', muscle: 'Rear Delts', targetSets: 3, targetReps: '12-15', targetRir: '1-2', actualWeight: '', actualReps: '', done: false },
+      ],
+    },
+    3: {
+      activeRest: defaultActiveRest(false),
+      rows: [
+        { id: 'd3-1', exercise: 'Lying Leg Curl', muscle: 'Hamstrings', targetSets: 3, targetReps: '10-12', targetRir: '1', actualWeight: '', actualReps: '', done: false },
+        { id: 'd3-2', exercise: 'Pendulum Calf Raise (Lengthened Partials)', muscle: 'Calves', targetSets: 4, targetReps: '10-15', targetRir: '0-1', actualWeight: '', actualReps: '', done: false },
+        { id: 'd3-3', exercise: 'Cable Crunch', muscle: 'Abs', targetSets: 3, targetReps: '12-15', targetRir: '1-2', actualWeight: '', actualReps: '', done: false },
+      ],
+    },
+    4: {
+      activeRest: defaultActiveRest(true),
+      rows: [],
+    },
+    5: {
+      activeRest: defaultActiveRest(false),
+      rows: [
+        { id: 'd5-1', exercise: 'Iliac Cable Row', muscle: 'Lower Lats', targetSets: 3, targetReps: '10-12', targetRir: '1', actualWeight: '', actualReps: '', done: false },
+        { id: 'd5-2', exercise: 'Incline Cable Curl', muscle: 'Biceps', targetSets: 3, targetReps: '10-12', targetRir: '1', actualWeight: '', actualReps: '', done: false },
+        { id: 'd5-3', exercise: 'Overhead Cable Tricep Extension', muscle: 'Triceps', targetSets: 3, targetReps: '10-15', targetRir: '1', actualWeight: '', actualReps: '', done: false },
+      ],
+    },
+    6: {
+      activeRest: defaultActiveRest(false),
+      rows: [
+        { id: 'd6-1', exercise: 'Flat Dumbbell Press', muscle: 'Chest', targetSets: 3, targetReps: '8-10', targetRir: '1-2', actualWeight: '', actualReps: '', done: false },
+        { id: 'd6-2', exercise: 'Seated Lateral Raise Machine', muscle: 'Delts', targetSets: 4, targetReps: '12-15', targetRir: '0-1', actualWeight: '', actualReps: '', done: false },
+        { id: 'd6-3', exercise: 'Tricep Pushdown', muscle: 'Triceps', targetSets: 3, targetReps: '8-12', targetRir: '1-2', actualWeight: '', actualReps: '', done: false },
+      ],
+    },
+    7: {
+      activeRest: defaultActiveRest(false),
+      rows: [
+        { id: 'd7-1', exercise: 'Leg Extension', muscle: 'Quads', targetSets: 3, targetReps: '10-15', targetRir: '1', actualWeight: '', actualReps: '', done: false },
+        { id: 'd7-2', exercise: 'Seated Calf Raise', muscle: 'Calves', targetSets: 4, targetReps: '12-15', targetRir: '0-1', actualWeight: '', actualReps: '', done: false },
+        { id: 'd7-3', exercise: 'Hammer Curl', muscle: 'Arms', targetSets: 3, targetReps: '10-12', targetRir: '1-2', actualWeight: '', actualReps: '', done: false },
+      ],
+    },
+  };
+  return presets[day];
+};
+
+const makeSeedPlansByClient = (clients: ClientSummary[]): PlansByClient => {
+  const map: PlansByClient = {};
+  for (const client of clients) {
+    map[client.id] = {
+      1: makeSeedDayPlan(1),
+      2: makeSeedDayPlan(2),
+      3: makeSeedDayPlan(3),
+      4: makeSeedDayPlan(4),
+      5: makeSeedDayPlan(5),
+      6: makeSeedDayPlan(6),
+      7: makeSeedDayPlan(7),
+    };
+  }
+  return map;
+};
+
+const PLANS_KEY = 'mesotrack_coach_plans_by_day_v2';
 const CLIENTS_KEY = 'mesotrack_coach_clients_v1';
 
 export default function CoachWorkspacePage() {
@@ -133,7 +212,8 @@ export default function CoachWorkspacePage() {
   const [role, setRole] = useState<Role>('coach');
   const [clients, setClients] = useState<ClientSummary[]>(SEED_CLIENTS);
   const [selectedClientId, setSelectedClientId] = useState<string>('c1');
-  const [rows, setRows] = useState<PlanRow[]>(SEED_PLAN);
+  const [activeDay, setActiveDay] = useState<DayNumber>(1);
+  const [plansByClient, setPlansByClient] = useState<PlansByClient>(() => makeSeedPlansByClient(SEED_CLIENTS));
   const [newExercise, setNewExercise] = useState('');
   const [newMuscle, setNewMuscle] = useState('Delts');
   const [savedMsg, setSavedMsg] = useState('');
@@ -142,10 +222,16 @@ export default function CoachWorkspacePage() {
     const savedReq = getSavedCoachRequest();
     setReq(savedReq);
     try {
-      const rawPlan = localStorage.getItem(PLAN_KEY);
-      if (rawPlan) setRows(JSON.parse(rawPlan));
       const rawClients = localStorage.getItem(CLIENTS_KEY);
-      if (rawClients) setClients(JSON.parse(rawClients));
+      const parsedClients: ClientSummary[] = rawClients ? JSON.parse(rawClients) : SEED_CLIENTS;
+      setClients(parsedClients);
+
+      const rawPlans = localStorage.getItem(PLANS_KEY);
+      if (rawPlans) {
+        setPlansByClient(JSON.parse(rawPlans));
+      } else {
+        setPlansByClient(makeSeedPlansByClient(parsedClients));
+      }
     } catch {}
   }, []);
 
@@ -154,12 +240,34 @@ export default function CoachWorkspacePage() {
     setTimeout(() => setSavedMsg(''), 2500);
   };
 
-  const persistPlan = (next: PlanRow[], msg = 'Plan saved') => {
-    setRows(next);
+  const activeClient = clients.find((c) => c.id === selectedClientId) ?? clients[0];
+  const currentDayPlan: DayPlan =
+    plansByClient[activeClient.id]?.[activeDay] ?? makeSeedDayPlan(activeDay);
+  const currentDayRows = currentDayPlan.rows;
+  const currentRest = currentDayPlan.activeRest;
+  const isCoach = role === 'coach';
+
+  const persistDayPlan = (nextDayPlan: DayPlan, msg = `Day ${activeDay} saved`) => {
+    const updated: PlansByClient = {
+      ...plansByClient,
+      [activeClient.id]: {
+        ...(plansByClient[activeClient.id] ?? makeSeedPlansByClient([activeClient])[activeClient.id]),
+        [activeDay]: nextDayPlan,
+      },
+    };
+    setPlansByClient(updated);
     flash(msg);
     try {
-      localStorage.setItem(PLAN_KEY, JSON.stringify(next));
+      localStorage.setItem(PLANS_KEY, JSON.stringify(updated));
     } catch {}
+  };
+
+  const persistRows = (nextRows: PlanRow[], msg = `Day ${activeDay} saved`) => {
+    persistDayPlan({ ...currentDayPlan, rows: nextRows }, msg);
+  };
+
+  const updateActiveRest = (patch: Partial<ActiveRestConfig>, msg = `Day ${activeDay} updated`) => {
+    persistDayPlan({ ...currentDayPlan, activeRest: { ...currentRest, ...patch } }, msg);
   };
 
   const persistClients = (next: ClientSummary[], msg = 'Client updated') => {
@@ -169,9 +277,6 @@ export default function CoachWorkspacePage() {
       localStorage.setItem(CLIENTS_KEY, JSON.stringify(next));
     } catch {}
   };
-
-  const activeClient = clients.find((c) => c.id === selectedClientId) ?? clients[0];
-  const isCoach = role === 'coach';
 
   const activeCount = clients.filter((c) => c.status === 'active').length;
   const pendingCount = clients.filter((c) => c.status === 'pending').length;
@@ -187,11 +292,11 @@ export default function CoachWorkspacePage() {
   const addExercise = () => {
     const trimmed = newExercise.trim();
     if (!trimmed) return;
-    persistPlan(
+    persistRows(
       [
-        ...rows,
+        ...currentDayRows,
         {
-          id: String(Date.now()),
+          id: `d${activeDay}-${Date.now()}`,
           exercise: trimmed,
           muscle: newMuscle,
           targetSets: 3,
@@ -202,7 +307,7 @@ export default function CoachWorkspacePage() {
           done: false,
         },
       ],
-      'Exercise added'
+      `Added to Day ${activeDay}`
     );
     setNewExercise('');
   };
@@ -231,7 +336,6 @@ export default function CoachWorkspacePage() {
 
   return (
     <main className="min-h-screen bg-[#0a0d0e] text-zinc-100 px-4 py-8 max-w-6xl mx-auto space-y-6">
-      {/* Top Bar */}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
         <div>
           <div className="flex items-center gap-2">
@@ -292,7 +396,6 @@ export default function CoachWorkspacePage() {
         </div>
       </header>
 
-      {/* Coach KPI Strip */}
       {isCoach && (
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-4">
@@ -319,7 +422,6 @@ export default function CoachWorkspacePage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Sidebar: Client Roster (Coach only) */}
         {isCoach && (
           <aside className="lg:col-span-4 space-y-3">
             <h2 className="text-xs uppercase tracking-widest text-zinc-400 font-semibold px-1">
@@ -376,9 +478,7 @@ export default function CoachWorkspacePage() {
           </aside>
         )}
 
-        {/* Right Main Panel: Macros + Plan Editor / Logger */}
         <section className={`${isCoach ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-5`}>
-          {/* Macro Targets */}
           <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -434,14 +534,235 @@ export default function CoachWorkspacePage() {
             </div>
           </div>
 
-          {/* Training Plan Table */}
           <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-5 space-y-4">
+            {/* Day 1 – Day 7 selector */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
+              <div className="flex flex-wrap gap-1.5">
+                {DAYS.map((day) => {
+                  const active = day === activeDay;
+                  const dp = plansByClient[activeClient.id]?.[day] ?? makeSeedDayPlan(day);
+                  const isRest = dp.activeRest.enabled;
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      onClick={() => setActiveDay(day)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition border flex items-center gap-1.5 ${
+                        active
+                          ? 'bg-emerald-500 text-black border-emerald-400'
+                          : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-600'
+                      }`}
+                    >
+                      <span>Day {day}</span>
+                      {isRest ? (
+                        <span
+                          className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${
+                            active
+                              ? 'bg-black/20 text-black'
+                              : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                          }`}
+                        >
+                          Rest
+                        </span>
+                      ) : (
+                        <span className={`text-[10px] ${active ? 'text-black/75' : 'text-zinc-500'}`}>
+                          {dp.rows.length}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isCoach && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateActiveRest(
+                      { enabled: !currentRest.enabled },
+                      !currentRest.enabled
+                        ? `Day ${activeDay} set to Active Rest Day`
+                        : `Day ${activeDay} set to Training Day`
+                    )
+                  }
+                  className={`text-xs px-3 py-1.5 rounded-lg font-semibold border transition ${
+                    currentRest.enabled
+                      ? 'bg-sky-500/15 border-sky-400/50 text-sky-300 hover:bg-sky-500/25'
+                      : 'bg-zinc-950 border-zinc-700 text-zinc-300 hover:border-sky-400/50 hover:text-sky-300'
+                  }`}
+                >
+                  {currentRest.enabled ? '✓ Active Rest Day' : 'Set as Active Rest Day'}
+                </button>
+              )}
+            </div>
+
+            {/* Active Rest Day Cardio / Walking Card */}
+            {currentRest.enabled && (
+              <div className="rounded-2xl border border-sky-500/30 bg-sky-500/5 p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-sky-300">
+                      Active Rest Day · Cardio &amp; Walking
+                    </p>
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
+                      {isCoach
+                        ? 'Choose a machine or walking style, pace, duration, and daily step goal.'
+                        : 'Prescribed recovery cardio for today. Log when finished.'}
+                    </p>
+                  </div>
+                  {!isCoach && (
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={currentRest.completed}
+                        onChange={() =>
+                          updateActiveRest(
+                            { completed: !currentRest.completed },
+                            !currentRest.completed ? 'Cardio / steps marked done' : 'Marked incomplete'
+                          )
+                        }
+                        className="accent-emerald-400"
+                      />
+                      Cardio / Steps Completed
+                    </label>
+                  )}
+                </div>
+
+                {isCoach ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] uppercase tracking-wider text-zinc-400">
+                        Activity / Machine
+                      </label>
+                      <select
+                        value={currentRest.machine}
+                        onChange={(e) => updateActiveRest({ machine: e.target.value })}
+                        className="rounded-lg bg-zinc-950 border border-sky-500/30 px-2.5 py-1.5 text-xs text-zinc-100"
+                      >
+                        {CARDIO_MACHINES.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] uppercase tracking-wider text-zinc-400">
+                        Pace / Walking Style
+                      </label>
+                      <select
+                        value={currentRest.pace}
+                        onChange={(e) => updateActiveRest({ pace: e.target.value })}
+                        className="rounded-lg bg-zinc-950 border border-sky-500/30 px-2.5 py-1.5 text-xs text-zinc-100"
+                      >
+                        {CARDIO_PACES.map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] uppercase tracking-wider text-zinc-400">
+                        Duration / Target
+                      </label>
+                      <input
+                        value={currentRest.duration}
+                        placeholder="e.g. 30 min"
+                        onChange={(e) => updateActiveRest({ duration: e.target.value })}
+                        className="rounded-lg bg-zinc-950 border border-sky-500/30 px-2.5 py-1.5 text-xs text-zinc-100"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] uppercase tracking-wider text-zinc-400">
+                        Daily Step Goal
+                      </label>
+                      <input
+                        value={currentRest.stepGoal}
+                        placeholder="e.g. 8,000 steps"
+                        onChange={(e) => updateActiveRest({ stepGoal: e.target.value })}
+                        className="rounded-lg bg-zinc-950 border border-sky-500/30 px-2.5 py-1.5 text-xs text-zinc-100"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-zinc-500">Activity</p>
+                      <p className="font-semibold text-white mt-0.5">{currentRest.machine}</p>
+                    </div>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-zinc-500">Pace</p>
+                      <p className="font-semibold text-white mt-0.5">{currentRest.pace}</p>
+                    </div>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-zinc-500">Duration</p>
+                      <p className="font-semibold text-white mt-0.5">{currentRest.duration}</p>
+                    </div>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-zinc-500">Step Goal</p>
+                      <p className="font-semibold text-white mt-0.5">{currentRest.stepGoal}</p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[10px] uppercase tracking-wider text-zinc-400">
+                      Focus / Recovery Note
+                    </label>
+                    {isCoach ? (
+                      <input
+                        value={currentRest.focusNote}
+                        onChange={(e) => updateActiveRest({ focusNote: e.target.value })}
+                        placeholder="e.g. Light recovery, stretch hips, avoid going to failure"
+                        className="mt-1 w-full rounded-lg bg-zinc-950 border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-200"
+                      />
+                    ) : (
+                      <p className="mt-1 rounded-lg border border-sky-500/20 bg-zinc-950/60 px-2.5 py-1.5 text-xs text-sky-100">
+                        {currentRest.focusNote || 'Take it light today and focus on recovery.'}
+                      </p>
+                    )}
+                  </div>
+                  {!isCoach && (
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider text-zinc-400">
+                        Your Actual Time / Steps
+                      </label>
+                      <input
+                        value={currentRest.actualLog}
+                        onChange={(e) => updateActiveRest({ actualLog: e.target.value })}
+                        placeholder="e.g. 25 min · 9,200 steps"
+                        className="mt-1 w-full rounded-lg bg-zinc-900 border border-zinc-700 px-2.5 py-1.5 text-xs text-white"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Make-Up / Missed Exercises header when on Active Rest Day */}
+            {currentRest.enabled && (
+              <div className="flex items-center justify-between pt-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                  Optional Make-Up / Missed Exercises
+                </p>
+                <span className="text-[11px] text-zinc-500">
+                  {currentDayRows.length === 0 ? 'None added' : `${currentDayRows.length} assigned`}
+                </span>
+              </div>
+            )}
+
             {isCoach && (
               <div className="flex flex-wrap gap-2 pb-3 border-b border-zinc-800">
                 <input
                   value={newExercise}
                   onChange={(e) => setNewExercise(e.target.value)}
-                  placeholder="Add exercise (e.g. Cable Lateral Raise)"
+                  placeholder={
+                    currentRest.enabled
+                      ? `Add missed exercise to Day ${activeDay} (optional)`
+                      : `Add exercise to Day ${activeDay} (e.g. Cable Lateral Raise)`
+                  }
                   className="flex-1 min-w-[200px] rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-sm"
                 />
                 <select
@@ -455,6 +776,7 @@ export default function CoachWorkspacePage() {
                   <option value="Arms">Arms</option>
                   <option value="Legs">Legs</option>
                   <option value="Calves">Calves</option>
+                  <option value="Cardio">Cardio</option>
                 </select>
                 <button
                   type="button"
@@ -465,130 +787,156 @@ export default function CoachWorkspacePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => persistPlan(SEED_PLAN, 'Plan reset')}
+                  onClick={() => persistDayPlan(makeSeedDayPlan(activeDay), `Day ${activeDay} reset`)}
                   className="px-3 py-2 rounded-lg border border-zinc-700 text-xs text-zinc-300"
                 >
-                  Reset
+                  Reset Day
                 </button>
               </div>
             )}
 
-            <div className="hidden sm:grid grid-cols-12 gap-2 px-3 text-[11px] uppercase tracking-wider text-zinc-500">
-              <span className="col-span-1">Done</span>
-              <span className="col-span-4">Exercise</span>
-              <span className="col-span-3">Prescribed (Coach)</span>
-              <span className="col-span-4">{isCoach ? 'Manage' : 'Log Actual (kg / reps)'}</span>
-            </div>
+            {currentDayRows.length > 0 && (
+              <>
+                <div className="hidden sm:grid grid-cols-12 gap-2 px-3 text-[11px] uppercase tracking-wider text-zinc-500">
+                  <span className="col-span-1">Done</span>
+                  <span className="col-span-4">Exercise</span>
+                  <span className="col-span-3">Prescribed (Coach)</span>
+                  <span className="col-span-4">{isCoach ? 'Manage' : 'Log Actual (kg / reps)'}</span>
+                </div>
 
-            <div className="space-y-2">
-              {rows.map((r, i) => (
-                <div
-                  key={r.id}
-                  className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border border-zinc-800 bg-zinc-950/70 p-3 text-sm"
-                >
-                  <div className="sm:col-span-1 flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={r.done}
-                      disabled={isCoach}
-                      onChange={() =>
-                        persistPlan(
-                          rows.map((x, j) => (j === i ? { ...x, done: !x.done } : x)),
-                          'Checkmark saved'
-                        )
-                      }
-                      className="accent-emerald-400 disabled:opacity-40"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-4">
-                    <p className={`font-medium ${r.done && !isCoach ? 'line-through text-zinc-500' : 'text-white'}`}>
-                      {r.exercise}
-                    </p>
-                    <p className="text-[11px] text-zinc-500">{r.muscle}</p>
-                  </div>
-
-                  {isCoach ? (
-                    <div className="sm:col-span-3 flex gap-1.5">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-[10px] uppercase tracking-wider text-zinc-500">Sets</span>
+                <div className="space-y-2">
+                  {currentDayRows.map((r, i) => (
+                    <div
+                      key={r.id}
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border border-zinc-800 bg-zinc-950/70 p-3 text-sm"
+                    >
+                      <div className="sm:col-span-1 flex items-center gap-2">
                         <input
-                          type="number"
-                          min={1}
-                          max={10}
-                          value={r.targetSets}
-                          onChange={(e) =>
-                            persistPlan(
-                              rows.map((x, j) => (j === i ? { ...x, targetSets: Number(e.target.value) || 1 } : x))
+                          type="checkbox"
+                          checked={r.done}
+                          disabled={isCoach}
+                          onChange={() =>
+                            persistRows(
+                              currentDayRows.map((x, j) => (j === i ? { ...x, done: !x.done } : x)),
+                              'Checkmark saved'
                             )
                           }
-                          className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
+                          className="accent-emerald-400 disabled:opacity-40"
                         />
                       </div>
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-[10px] uppercase tracking-wider text-zinc-500">Rep Range</span>
-                        <input
-                          value={r.targetReps}
-                          onChange={(e) =>
-                            persistPlan(rows.map((x, j) => (j === i ? { ...x, targetReps: e.target.value } : x)))
-                          }
-                          className="w-16 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
-                        />
-                      </div>
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-[10px] uppercase tracking-wider text-zinc-500">RIR</span>
-                        <input
-                          value={r.targetRir}
-                          onChange={(e) =>
-                            persistPlan(rows.map((x, j) => (j === i ? { ...x, targetRir: e.target.value } : x)))
-                          }
-                          className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="sm:col-span-3 text-xs text-zinc-300">
-                      {r.targetSets} × {r.targetReps}{' '}
-                      <span className="text-zinc-500">· RIR {r.targetRir}</span>
-                    </div>
-                  )}
 
-                  {isCoach ? (
-                    <div className="sm:col-span-4 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => persistPlan(rows.filter((_, j) => j !== i), 'Exercise removed')}
-                        className="text-xs text-rose-400 hover:underline"
-                      >
-                        Remove
-                      </button>
+                      <div className="sm:col-span-4">
+                        <p className={`font-medium ${r.done && !isCoach ? 'line-through text-zinc-500' : 'text-white'}`}>
+                          {r.exercise}
+                        </p>
+                        <p className="text-[11px] text-zinc-500">{r.muscle}</p>
+                      </div>
+
+                      {isCoach ? (
+                        <div className="sm:col-span-3 flex gap-1.5">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-[10px] uppercase tracking-wider text-zinc-500">Sets</span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={10}
+                              value={r.targetSets}
+                              onChange={(e) =>
+                                persistRows(
+                                  currentDayRows.map((x, j) =>
+                                    j === i ? { ...x, targetSets: Number(e.target.value) || 1 } : x
+                                  )
+                                )
+                              }
+                              className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
+                            />
+                          </div>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-[10px] uppercase tracking-wider text-zinc-500">Rep Range</span>
+                            <input
+                              value={r.targetReps}
+                              onChange={(e) =>
+                                persistRows(
+                                  currentDayRows.map((x, j) => (j === i ? { ...x, targetReps: e.target.value } : x))
+                                )
+                              }
+                              className="w-16 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
+                            />
+                          </div>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-[10px] uppercase tracking-wider text-zinc-500">RIR</span>
+                            <input
+                              value={r.targetRir}
+                              onChange={(e) =>
+                                persistRows(
+                                  currentDayRows.map((x, j) => (j === i ? { ...x, targetRir: e.target.value } : x))
+                                )
+                              }
+                              className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="sm:col-span-3 text-xs text-zinc-300">
+                          {r.targetSets} × {r.targetReps}{' '}
+                          <span className="text-zinc-500">· RIR {r.targetRir}</span>
+                        </div>
+                      )}
+
+                      {isCoach ? (
+                        <div className="sm:col-span-4 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              persistRows(
+                                currentDayRows.filter((_, j) => j !== i),
+                                'Exercise removed'
+                              )
+                            }
+                            className="text-xs text-rose-400 hover:underline"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="sm:col-span-4 flex gap-2">
+                          <input
+                            value={r.actualWeight}
+                            placeholder="kg"
+                            onChange={(e) =>
+                              persistRows(
+                                currentDayRows.map((x, j) => (j === i ? { ...x, actualWeight: e.target.value } : x))
+                              )
+                            }
+                            className="w-1/2 rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs"
+                          />
+                          <input
+                            value={r.actualReps}
+                            placeholder="reps"
+                            onChange={(e) =>
+                              persistRows(
+                                currentDayRows.map((x, j) => (j === i ? { ...x, actualReps: e.target.value } : x))
+                              )
+                            }
+                            className="w-1/2 rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs"
+                          />
+                        </div>
+                      )}
                     </div>
-                  ) : (
-                    <div className="sm:col-span-4 flex gap-2">
-                      <input
-                        value={r.actualWeight}
-                        placeholder="kg"
-                        onChange={(e) =>
-                          persistPlan(rows.map((x, j) => (j === i ? { ...x, actualWeight: e.target.value } : x)))
-                        }
-                        className="w-1/2 rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs"
-                      />
-                      <input
-                        value={r.actualReps}
-                        placeholder="reps"
-                        onChange={(e) =>
-                          persistPlan(rows.map((x, j) => (j === i ? { ...x, actualReps: e.target.value } : x)))
-                        }
-                        className="w-1/2 rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs"
-                      />
-                    </div>
-                  )}
+                  ))}
                 </div>
-              ))}
-            </div>
+              </>
+            )}
+
+            {currentDayRows.length === 0 && !currentRest.enabled && (
+              <p className="text-xs text-zinc-500 text-center py-6">
+                No exercises assigned to Day {activeDay} yet.
+              </p>
+            )}
           </div>
         </section>
       </div>
     </main>
   );
 }
+
