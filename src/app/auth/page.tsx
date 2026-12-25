@@ -135,6 +135,19 @@ function AuthForm() {
               </button>
               {message && <p className={`rounded-lg border px-3 py-2 text-xs ${isError ? 'border-amber-500/30 bg-amber-500/10 text-amber-300' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'}`}>{message}</p>}
             </form>
+            <p className="mt-6 text-center text-[11px] text-zinc-500">
+              {mode === 'signup' ? 'Already have an account? ' : 'New to Meso & Diet? '}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode(mode === 'signup' ? 'login' : 'signup');
+                  setMessage(null);
+                }}
+                className="font-medium text-emerald-400 transition hover:text-emerald-300 hover:underline"
+              >
+                {mode === 'signup' ? 'Log in' : 'Create one free'}
+              </button>
+            </p>
           </div>
         </section>
       </div>
