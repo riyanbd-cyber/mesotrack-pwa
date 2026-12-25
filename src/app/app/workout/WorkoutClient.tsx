@@ -599,7 +599,125 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                   <button onClick={() => addSetToSlot(slot)} className="px-3 py-1 rounded border border-neutral-700 text-xs">+ Add Set</button>
                 </div>
                 {ex?.default_cue && <p className="text-xs text-neutral-400">Cue: {slot.cue_override || ex.default_cue}</p>}
-                <div className="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 [&_th]:whitespace-nowrap [&_td]:align-middle">
+                {/* Mobile set cards (< 640px): zero vertical target towers, zero horizontal crush */}
+                <div className="flex flex-col gap-2.5 sm:hidden">
+                  {slot.prescribed_sets.map((ps) => {
+                    const key = `${slot.id}:${ps.set_number}`;
+                    const draft = logs[key] ?? {
+                      load: ps.target_load ? String(ps.target_load) : '',
+                      reps: String(ps.target_reps_min),
+                      rir: ps.target_rir !== null ? String(ps.target_rir) : '',
+                      done: false,
+                    };
+                    const t = String((ps as { set_type?: string }).set_type || "").toUpperCase().replace(/\s+/g, "_");
+                    const rirLabel = ps.target_rir !== null && ps.target_rir !== undefined ? ` @ ${ps.target_rir} RIR` : "";
+                    return (
+                      <div key={`m-${ps.id}`} className="rounded-xl border border-white/10 bg-neutral-950/90 p-3 flex flex-col gap-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-xs font-semibold text-neutral-400 tabular-nums-ui shrink-0">#{ps.set_number}</span>
+                            <select
+                              aria-label="Set type"
+                              value={ps.set_type || "N"}
+                              onChange={(e) => { void updateSetType(ps.id, e.target.value); }}
+                              className={`rounded-md border px-2 py-1 text-xs font-medium outline-none ${SET_BADGE[ps.set_type || "N"] ?? SET_BADGE.N}`}
+                            >
+                              <option value="N">Normal Set</option>
+                              <option value="WK">Working Set</option>
+                              <option value="W">Warm-up Set</option>
+                              <option value="D">Drop Set</option>
+                              <option value="M">Myo-rep Set</option>
+                              <option value="P">Partial Set</option>
+                            </select>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-neutral-300 whitespace-nowrap tabular-nums-ui">
+                              {ps.target_reps_min}–{ps.target_reps_max}{rirLabel}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void deleteSetFromSlot(slot, ps.set_number)}
+                              title="Delete set"
+                              className="px-2 py-0.5 rounded border border-neutral-700 text-neutral-300 hover:border-red-500/70 hover:text-red-300 text-xs"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-2">
+                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
+                            <span>{unit}</span>
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              step="0.5"
+                              value={draft.load}
+                              onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))}
+                              className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-400/60"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
+                            <span>Reps</span>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              value={draft.reps}
+                              onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))}
+                              className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-400/60"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
+                            <span>RIR</span>
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              step="0.5"
+                              value={draft.rir}
+                              onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))}
+                              className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-400/60"
+                            />
+                          </label>
+                          <label className="flex flex-col items-center justify-between gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
+                            <span>Done</span>
+                            <input
+                              type="checkbox"
+                              checked={draft.done}
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                setLogs((p) => ({ ...p, [key]: { ...draft, done: checked } }));
+                                if (checked) setRestSecondsLeft(slot.rest_seconds || 150);
+                              }}
+                              className="h-5 w-5 accent-emerald-400"
+                            />
+                          </label>
+                        </div>
+
+                        {(t === "D" || t === "DROP" || t === "DROP_SET") && (
+                          <div className="overflow-x-auto rounded-lg border border-white/10 bg-black/40 p-2">
+                            <table className="w-full text-xs">
+                              <tbody>
+                                <DropSetSubRows setKey={`m-${ps.id ?? ps.set_number ?? "set"}`} parentLoad={String(draft.load ?? "")} unit={unit} colSpan={4} />
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                        {t === "M" && (
+                          <div className="overflow-x-auto rounded-lg border border-white/10 bg-black/40 p-2">
+                            <table className="w-full text-xs">
+                              <tbody>
+                                <MyoRepSubRows setKey={`m-${ps.id ?? ps.set_number ?? "set"}`} parentLoad={String(draft.load ?? "")} parentReps={String(draft.reps ?? "")} unit={unit} colSpan={4} />
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop table (sm+): untouched */}
+                <div className="hidden sm:block overflow-x-auto [&_th]:whitespace-nowrap [&_td]:align-middle">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-[11px] uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)] bg-[var(--bg-input)]/70 text-left">
