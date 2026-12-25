@@ -75,11 +75,11 @@ export function DropSetSubRows({
     <tr className="bg-[#0b1016]/90 border-b border-amber-400/20">
       <td colSpan={colSpan} className="px-3 py-2 pl-9">
         <div className="flex flex-col gap-1.5 border-l-2 border-amber-400/50 pl-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
             <span className="font-bold uppercase tracking-wider text-amber-300">
               Drop Chain ({legs.length} {legs.length === 1 ? "drop" : "drops"})
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
               {totalVolume > 0 && (
                 <span className="text-[#9AA4B2] tabular-nums-ui">
                   Drop Vol: <strong className="text-white">{totalVolume}</strong> {unit}
@@ -98,7 +98,7 @@ export function DropSetSubRows({
           </div>
 
           {legs.map((leg, idx) => (
-            <div key={idx} className="flex flex-wrap items-center gap-2 text-xs">
+            <div key={idx} className="flex flex-wrap items-center gap-1.5 min-w-0 flex-wrap text-xs">
               <span className="w-8 font-extrabold text-amber-300 tabular-nums-ui">
                 ↓{idx + 1}
               </span>

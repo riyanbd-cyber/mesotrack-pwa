@@ -72,11 +72,11 @@ export function MyoRepSubRows({
     <tr className="bg-[#0a1216]/90 border-b border-cyan-400/20">
       <td colSpan={colSpan} className="px-3 py-2 pl-9">
         <div className="flex flex-col gap-1.5 border-l-2 border-cyan-400/50 pl-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
             <span className="font-bold uppercase tracking-wider text-cyan-300">
               Myo Mini-Sets ({minis.length}) · Same Load{parentLoad ? ` (${parentLoad} ${unit})` : ""}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
               {totalReps > 0 && (
                 <span className="text-[#9AA4B2] tabular-nums-ui">
                   Total Reps: <strong className="text-white">{totalReps}</strong>
@@ -95,7 +95,7 @@ export function MyoRepSubRows({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-wrap text-xs">
             {minis.map((mini, idx) => (
               <div
                 key={idx}

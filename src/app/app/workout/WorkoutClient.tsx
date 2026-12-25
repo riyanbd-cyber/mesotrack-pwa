@@ -532,13 +532,13 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   <span className="relative text-base leading-none transition-transform duration-150 group-hover:translate-x-0.5">⚡</span>
 </button>
         
-        <Link href={`/app/diet?week=${activeWeek}`} className="group flex items-center justify-between gap-3 rounded-xl border border-emerald-400/25 bg-gradient-to-r from-[#0d1f1a] via-[#0b1714] to-[#0c141c] px-4 py-2.5 shadow-[0_10px_30px_-12px_rgba(16,185,129,0.28)] transition-all duration-150 hover:border-emerald-300/50 hover:brightness-110 active:scale-[0.99]"><div className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-500/15 text-emerald-300">🥗</span><div className="leading-tight"><div className="text-sm font-semibold text-white">Diet &amp; Macros</div><div className="text-[11px] text-emerald-200/75">Week {activeWeek} · 175g protein</div></div></div><span className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs font-medium text-emerald-200 transition-transform duration-150 group-hover:translate-x-0.5">Open →</span></Link>
+        <Link href={`/app/diet?week=${activeWeek}`} className="group flex items-center justify-between gap-3 rounded-xl border border-emerald-400/25 bg-gradient-to-r from-[#0d1f1a] via-[#0b1714] to-[#0c141c] px-4 py-2.5 shadow-[0_10px_30px_-12px_rgba(16,185,129,0.28)] transition-all duration-150 hover:border-emerald-300/50 hover:brightness-110 active:scale-[0.99]"><div className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-500/15 text-emerald-300">🥗</span><div className="leading-tight"><div className="text-sm font-semibold text-white">Diet &amp; Macros</div><div className="text-[11px] tracking-tight whitespace-nowrap text-emerald-200/75">Week {activeWeek} · 175g protein</div></div></div><span className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs font-medium text-emerald-200 transition-transform duration-150 group-hover:translate-x-0.5">Open →</span></Link>
       </div>
       </div>
 
       {statusMsg && <p className="text-sm text-emerald-400">{statusMsg}</p>}
 
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2">
         {activeSchedule?.schedule_days.map((day) => (
           <button
             key={day.id}
@@ -562,7 +562,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                   </option>
                 ))}
               </select></div>
-            <div className="text-[11px] uppercase text-neutral-400 mt-1">{day.day_type}</div>
+            <div className="text-[11px] tracking-tight whitespace-nowrap uppercase text-neutral-400 mt-1">{day.day_type}</div>
           </button>
         ))}
       </div>
@@ -599,7 +599,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                   <button onClick={() => addSetToSlot(slot)} className="px-3 py-1 rounded border border-neutral-700 text-xs">+ Add Set</button>
                 </div>
                 {ex?.default_cue && <p className="text-xs text-neutral-400">Cue: {slot.cue_override || ex.default_cue}</p>}
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 [&_th]:whitespace-nowrap [&_td]:align-middle">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-[11px] uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)] bg-[var(--bg-input)]/70 text-left">
@@ -643,8 +643,8 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             const nextLoad = bump ? prev.load + step : prev.load;
                             const nextReps = bump ? ps.target_reps_min : prev.reps + 1;
                             return (
-                              <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px]">
-                                <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] tabular-nums-ui">Prev: {prev.load}{prev.unit}×{prev.reps}{prev.rir !== null ? ` @ ${prev.rir}` : ""}</span>
+                              <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] tracking-tight whitespace-nowrap">
+                                <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[11px] tracking-tight whitespace-nowrap text-[var(--text-secondary)] tabular-nums-ui">Prev: {prev.load}{prev.unit}×{prev.reps}{prev.rir !== null ? ` @ ${prev.rir}` : ""}</span>
                                 <button
                       type="button"
                       title="Tap to fill target load & reps"
