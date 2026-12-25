@@ -20,6 +20,8 @@ export type CheckInWeek = {
 };
 
 type Props = {
+  compactButton?: boolean;
+  buttonLabel?: string;
   clientId: string;
   clientName: string;
   isCoach: boolean;
@@ -36,7 +38,9 @@ const makeDefaultWeeks = (): CheckInWeek[] => [
   { weekNumber: 3, date: '2026-12-19', weight: '84.6', photos: {} },
 ];
 
-function PoseSilhouette({ angle }: { angle: CheckInAngle }) {
+function PoseSilhouette({ angle }: {
+  compactButton?: boolean;
+  buttonLabel?: string; angle: CheckInAngle }) {
   const isSide = angle === 'left' || angle === 'right';
   const flip = angle === 'left' ? 'translate(200,0) scale(-1, 1)' : undefined;
 
@@ -73,6 +77,8 @@ function PoseSilhouette({ angle }: { angle: CheckInAngle }) {
 }
 
 export default function FastedCheckIn({
+  compactButton = false,
+  buttonLabel = 'Fasted Check-In',
   clientId,
   clientName,
   isCoach,
@@ -85,6 +91,7 @@ export default function FastedCheckIn({
   const [timerSec, setTimerSec] = useState<0 | 5 | 10>(5);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [camError, setCamError] = useState('');
+  const [isOpen, setIsOpen] = useState(!compactButton);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [showGhost, setShowGhost] = useState(true);
   const [previewImg, setPreviewImg] = useState<{ url: string; title: string } | null>(null);
@@ -241,7 +248,35 @@ export default function FastedCheckIn({
         .sort((a, b) => b.weekNumber - a.weekNumber)[0]?.photos[cameraTarget.angle]
     : undefined;
 
+  if (compactButton && !isOpen) {
+    return (
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+      >
+        <span>{buttonLabel}</span>
+      </button>
+    );
+  }
+
   return (
+    <div className={compactButton ? 'fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm' : ''}>
+      <div className={compactButton ? 'relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl' : ''}>
+        {compactButton && (
+          <div className="mb-3 flex items-center justify-between border-b border-zinc-800 pb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+              {buttonLabel}
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+            >
+              Close
+            </button>
+          </div>
+        )}
     <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-5 space-y-4">
       <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={onFileSelected} />
 
@@ -532,6 +567,8 @@ export default function FastedCheckIn({
           />
         </div>
       )}
+    </div>
+      </div>
     </div>
   );
 }
