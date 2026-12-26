@@ -513,7 +513,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
 
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-2.5">
       <WeekSelector weeks={weeks} activeWeek={activeWeek} onSelectWeek={setActiveWeek} onAddWeek={addNextWeek} label="Week" onDeleteWeek={deleteWeek} />
       <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3">
         
@@ -532,80 +532,44 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   <span className="relative text-base leading-none transition-transform duration-150 group-hover:translate-x-0.5">⚡</span>
 </button>
         
-        <Link href={`/app/diet?week=${activeWeek}`} className="group flex items-center justify-between gap-3 rounded-xl border border-emerald-400/25 bg-gradient-to-r from-[#0d1f1a] via-[#0b1714] to-[#0c141c] px-4 py-2.5 shadow-[0_10px_30px_-12px_rgba(16,185,129,0.28)] transition-all duration-150 hover:border-emerald-300/50 hover:brightness-110 active:scale-[0.99]"><div className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-500/15 text-emerald-300">🥗</span><div className="leading-tight"><div className="text-sm font-semibold text-white">Diet &amp; Macros</div><div className="text-[11px] tracking-tight whitespace-nowrap text-emerald-200/75">Week {activeWeek} · 175g protein</div></div></div><span className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs font-medium text-emerald-200 transition-transform duration-150 group-hover:translate-x-0.5">Open →</span></Link>
+        <Link href={`/app/diet?week=${activeWeek}`} className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-[#0d1f1a] px-3.5 py-2.5 text-xs font-semibold text-emerald-200 transition hover:border-emerald-300/50">Diet &amp; Macros →</Link>
       </div>
       </div>
 
       {statusMsg && <p className="text-sm text-emerald-400">{statusMsg}</p>}
 
-      {/* Mobile-first day selector + editable split (< 640px) */}
-      <div className="flex flex-col gap-2 rounded-xl border border-neutral-800 bg-neutral-950/80 p-2.5 sm:hidden">
-        <div className="flex items-center gap-2">
-          <label htmlFor="mobile-day-select" className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 shrink-0">
-            Day
-          </label>
+      {/* Unified Day + Workout selector */}
+      <div className="flex flex-col gap-2 rounded-xl border border-neutral-800 bg-neutral-950/80 p-3 sm:flex-row sm:items-end sm:gap-3">
+        <label className="flex flex-1 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+          <span>Day</span>
           <select
-            id="mobile-day-select"
+            aria-label="Select day"
             value={selectedDayIndex}
             onChange={(e) => setSelectedDayIndex(Number(e.target.value))}
-            className="min-w-0 flex-1 rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-neutral-100 outline-none focus:border-emerald-400"
+            className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm font-medium text-white outline-none focus:border-emerald-400"
           >
             {activeSchedule?.schedule_days.map((day) => (
               <option key={day.id} value={day.day_index}>
-                {DAY_LABELS[day.day_index]} — {DAY_SPLIT_OPTIONS.find((opt) => (day.title ?? "").includes(opt)) ?? "Push"} ({String(day.day_type ?? "").toUpperCase()})
+                {DAY_LABELS[day.day_index]}
               </option>
             ))}
           </select>
-        </div>
+        </label>
         {currentDay && (
-          <div className="flex items-center gap-2">
-            <label htmlFor="mobile-split-select" className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 shrink-0">
-              Split
-            </label>
+          <label className="flex flex-1 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+            <span>Workout</span>
             <select
-              id="mobile-split-select"
               aria-label="Change workout split for selected day"
               value={DAY_SPLIT_OPTIONS.find((opt) => (currentDay.title ?? "").includes(opt)) ?? "Push"}
               onChange={(e) => { void updateDayLabel(currentDay.id, e.target.value); }}
-              className="min-w-0 flex-1 rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 outline-none focus:border-emerald-400"
+              className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm font-medium text-white outline-none focus:border-emerald-400"
             >
               {DAY_SPLIT_OPTIONS.map((opt) => (
-                <option key={opt} value={opt} className="bg-neutral-900 text-neutral-100">
-                  {opt}
-                </option>
+                <option key={opt} value={opt}>{opt}</option>
               ))}
             </select>
-          </div>
+          </label>
         )}
-      </div>
-
-      <div className="hidden sm:grid sm:grid-cols-7 gap-1 sm:gap-2">
-        {activeSchedule?.schedule_days.map((day) => (
-          <button
-            key={day.id}
-            onClick={() => setSelectedDayIndex(day.day_index)}
-            className={`p-3 rounded-xl border text-left transition-all ${day.day_index === selectedDayIndex ? "border-emerald-400/60 bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[0_0_0_1px_rgba(16,185,129,0.2)]" : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"}`}
-          >
-            <div className="text-xs text-neutral-400">{DAY_LABELS[day.day_index]}</div>
-            <div className="text-sm font-semibold truncate"><select
-                aria-label="Select workout split for this day"
-                value={DAY_SPLIT_OPTIONS.find((opt) => (day.title ?? "").includes(opt)) ?? "Push"}
-                onClick={(e) => e.stopPropagation()}
-                onChange={(e) => {
-                  e.stopPropagation();
-                  void updateDayLabel(day.id, e.target.value);
-                }}
-                className="mt-1 w-full bg-neutral-900 text-neutral-100 text-xs font-semibold border border-neutral-600 hover:border-neutral-400 focus:border-white rounded px-1.5 py-1 cursor-pointer"
-              >
-                {DAY_SPLIT_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt} className="bg-neutral-900 text-neutral-100">
-                    {opt}
-                  </option>
-                ))}
-              </select></div>
-            <div className="text-[11px] tracking-tight whitespace-nowrap uppercase text-neutral-400 mt-1">{day.day_type}</div>
-          </button>
-        ))}
       </div>
 
       {currentDay && (
