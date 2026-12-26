@@ -43,12 +43,12 @@ const SYNERGIST_CREDIT: Record<string, Array<[string, number]>> = {
 };
 
 const SET_BADGE: Record<string, string> = {
-  N: "border-emerald-500/35 bg-emerald-500/15 text-[#34d399]",
+  N: "border-emerald-500/45 bg-[#050706] text-[#34d399]",
   WK: "border-emerald-500/45 bg-[#050706] text-[#34d399]",
-  W: "border-amber-400/40 bg-amber-500/15 text-[#34d399]",
-  D: "border-orange-400/45 bg-orange-500/15 text-orange-300",
-  M: "border-cyan-400/45 bg-cyan-500/15 text-cyan-300",
-  P: "border-fuchsia-400/45 bg-fuchsia-500/15 text-fuchsia-300",
+  W: "border-emerald-500/45 bg-[#050706] text-[#34d399]",
+  D: "border-emerald-500/45 bg-[#050706] text-[#34d399]",
+  M: "border-emerald-500/45 bg-[#050706] text-[#34d399]",
+  P: "border-emerald-500/45 bg-[#050706] text-[#34d399]",
 };
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -635,14 +635,14 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             </select>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="rounded-full border border-emerald-500/35 bg-[#050706]] px-2 py-0.5 text-[11px] font-medium text-[#34d399] whitespace-nowrap tabular-nums-ui">
+                            <span className="rounded-full border border-emerald-500/35 bg-[#050706] px-2 py-0.5 text-[11px] font-medium text-[#34d399] whitespace-nowrap tabular-nums-ui">
                               {ps.target_reps_min}–{ps.target_reps_max}{rirLabel}
                             </span>
                             <button
                               type="button"
                               onClick={() => void deleteSetFromSlot(slot, ps.set_number)}
                               title="Delete set"
-                              className="px-2 py-0.5 rounded border border-emerald-500/35 text-[#34d399] hover:border-red-500/70 hover:text-red-300 text-xs"
+                              className="px-2 py-0.5 rounded border border-emerald-500/35 text-[#34d399] hover:border-emerald-400 hover:text-[#34d399] text-xs"
                             >
                               ×
                             </button>
@@ -740,7 +740,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                         };
                         return (
                           <>
-                <tr key={ps.id} className="border-b border-emerald-500/35] transition-colors hover:bg-[#050706]]">
+                <tr key={ps.id} className="border-b border-emerald-500/35] transition-colors hover:bg-[#050706]">
                             <td className="py-2.5 pr-3 text-xs font-medium text-[#9AA4B2] tabular-nums-ui">{ps.set_number}</td>
                             <td className="py-2.5 pr-3"><select
   aria-label="Set type"
@@ -765,7 +765,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             const nextReps = bump ? ps.target_reps_min : prev.reps + 1;
                             return (
                               <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] tracking-tight whitespace-nowrap">
-                                <span className="inline-flex items-center rounded-full border border-emerald-500/35 bg-[#050706]] px-2 py-0.5 text-[11px] tracking-tight whitespace-nowrap text-[var(--text-secondary)] tabular-nums-ui">Prev: {prev.load}{prev.unit}×{prev.reps}{prev.rir !== null ? ` @ ${prev.rir}` : ""}</span>
+                                <span className="inline-flex items-center rounded-full border border-emerald-500/35 bg-[#050706] px-2 py-0.5 text-[11px] tracking-tight whitespace-nowrap text-[var(--text-secondary)] tabular-nums-ui">Prev: {prev.load}{prev.unit}×{prev.reps}{prev.rir !== null ? ` @ ${prev.rir}` : ""}</span>
                                 <button
                       type="button"
                       title="Tap to fill target load & reps"
@@ -790,7 +790,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                               setLogs((p) => ({ ...p, [key]: { ...draft, done: checked } }));
                               if (checked) setRestSecondsLeft(slot.rest_seconds || 150);
                             }} /></td>
-                          <td><button type="button" onClick={() => void deleteSetFromSlot(slot, ps.set_number)} title="Delete set" className="px-2 py-0.5 rounded border border-emerald-500/35 text-[#34d399] hover:border-red-500/70 hover:text-red-300 text-xs">×</button></td>
+                          <td><button type="button" onClick={() => void deleteSetFromSlot(slot, ps.set_number)} title="Delete set" className="px-2 py-0.5 rounded border border-emerald-500/35 text-[#34d399] hover:border-emerald-400 hover:text-[#34d399] text-xs">×</button></td>
                           </tr>
                 {(() => {
                   const t = String((ps as { set_type?: string }).set_type || "").toUpperCase().replace(/\s+/g, "_");
