@@ -44,7 +44,7 @@ const SYNERGIST_CREDIT: Record<string, Array<[string, number]>> = {
 
 const SET_BADGE: Record<string, string> = {
   N: "border-emerald-500/35 bg-emerald-500/15 text-[#34d399]",
-  WK: "border-lime-400/45 bg-lime-500/15 text-lime-300",
+  WK: "border-emerald-500/45 bg-[#050706] text-[#34d399]",
   W: "border-amber-400/40 bg-amber-500/15 text-[#34d399]",
   D: "border-orange-400/45 bg-orange-500/15 text-orange-300",
   M: "border-cyan-400/45 bg-cyan-500/15 text-cyan-300",

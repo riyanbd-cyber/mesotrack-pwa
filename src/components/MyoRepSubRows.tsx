@@ -71,7 +71,7 @@ export function MyoRepSubRows({
   return (
     <tr className="bg-[#050706] border-b border-cyan-400/20">
       <td colSpan={colSpan} className="px-3 py-2 pl-9">
-        <div className="flex flex-col gap-1.5 border-l-2 border-cyan-400/50 pl-3">
+        <div className="flex flex-col gap-1.5 border-l-2 border-emerald-500/45 pl-3">
           <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
             <span className="font-bold uppercase tracking-wider text-cyan-300">
               Myo Mini-Sets ({minis.length}) · Same Load{parentLoad ? ` (${parentLoad} ${unit})` : ""}
