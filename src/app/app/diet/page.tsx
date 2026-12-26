@@ -1,5 +1,2 @@
-import DietClient from "./DietClient";
-
-export default function DietPage() {
-  return <DietClient />;
-}
+import MinimalDietSetup from '@/components/MinimalDietSetup';
+export default function DietPage() { return <MinimalDietSetup />; }
