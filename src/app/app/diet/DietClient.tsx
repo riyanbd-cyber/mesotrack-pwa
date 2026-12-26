@@ -1,5 +1,6 @@
 
 "use client";
+import { computeNutritionTargets } from "@/lib/nutritionTargets";
 
 import { DailyDietTracker } from "@/components/DailyDietTracker";
 import { WeekSelector, useWeekState } from "@/components/WeekSelector";
@@ -117,15 +118,8 @@ export default function DietClient() {
     else if (bmi >= 25 && bmi < 30) bmiLabel = "Overweight (or high muscle)";
     else if (bmi >= 30) bmiLabel = "Obese (check waist & BF%)";
 
-    const goalDelta =
-      profile.goal === "cut" ? -450 : profile.goal === "bulk" ? 250 : 0;
-    const targetCalories = Math.max(1300, tdee + goalDelta);
-    const proteinG = Math.round(profile.weightKg * (profile.goal === "cut" ? 2.0 : 1.8));
-    const fatG = Math.round(Math.max(40, (targetCalories * 0.23) / 9));
-    const carbsG = Math.max(
-      80,
-      Math.round((targetCalories - proteinG * 4 - fatG * 9) / 4)
-    );
+    const { calories: targetCalories, protein: proteinG, fat: fatG, carbs: carbsG } =
+      computeNutritionTargets(profile);
     const waterL = Number((profile.weightKg * 0.04).toFixed(1));
 
     return {

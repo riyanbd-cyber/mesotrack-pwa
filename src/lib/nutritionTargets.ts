@@ -33,7 +33,7 @@ export function computeNutritionTargets(profile: DietProfileInput): ComputedNutr
   const calories = Math.max(1300, tdee + goalDelta);
   const protein = Math.round(profile.weightKg * (profile.goal === "cut" ? 2.0 : 1.8));
   const fat = Math.round(Math.max(40, (calories * 0.23) / 9));
-  const carbs = Math.max(60, Math.round((calories - protein * 4 - fat * 9) / 4));
+  const carbs = Math.max(80, Math.round((calories - protein * 4 - fat * 9) / 4));
 
   return { tdee, calories, protein, carbs, fat };
 }
@@ -56,5 +56,58 @@ export function readStoredDietTargets(): ComputedNutritionTargets | null {
     });
   } catch {
     return null;
+  }
+}
+
+export function clientDietStorageKey(clientId: string): string {
+  return `${DIET_PROFILE_STORAGE_KEY}:client:${clientId}`;
+}
+
+export function readStoredDietProfileForClient(
+  clientId: string,
+  fallbackGoal: DietGoal = "maintain"
+): DietProfileInput {
+  const defaults: DietProfileInput = {
+    sex: "male",
+    age: 29,
+    feet: 5,
+    inches: 9,
+    weightKg: 85,
+    activity: 1.55,
+    goal: fallbackGoal,
+  };
+  if (typeof window === "undefined") return defaults;
+  try {
+    const raw =
+      window.localStorage.getItem(clientDietStorageKey(clientId)) ??
+      window.localStorage.getItem(DIET_PROFILE_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<DietProfileInput>;
+    return {
+      sex: parsed.sex === "female" ? "female" : "male",
+      age: Number(parsed.age) || defaults.age,
+      feet: Number(parsed.feet) || defaults.feet,
+      inches: Number(parsed.inches) || defaults.inches,
+      weightKg: Number(parsed.weightKg) || defaults.weightKg,
+      activity: Number(parsed.activity) || defaults.activity,
+      goal:
+        parsed.goal === "cut" || parsed.goal === "bulk" || parsed.goal === "maintain"
+          ? parsed.goal
+          : defaults.goal,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export function writeStoredDietProfileForClient(
+  clientId: string,
+  profile: DietProfileInput
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(clientDietStorageKey(clientId), JSON.stringify(profile));
+  } catch {
+    // ignore storage quota errors
   }
 }
