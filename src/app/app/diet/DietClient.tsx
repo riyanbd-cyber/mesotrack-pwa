@@ -221,7 +221,7 @@ export default function DietClient() {
               Coach
             </Link>
             <form action="/auth/signout" method="POST" className="shrink-0">
-            <button type="submit" className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/20 cursor-pointer">
+            <button type="submit" className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/15 cursor-pointer">
               Sign Out
             </button>
           </form>
@@ -263,10 +263,10 @@ export default function DietClient() {
               <p className="text-xs text-[#9AA4B2] mt-1">
                 Height in feet/inches and tape measurements in inches—just like a local tailor measures.
               </p>
-              <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+              <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-2.5 text-xs text-emerald-200">
                 <span className="mt-0.5 text-sm leading-none">⚠️</span>
                 <p>
-                  <strong className="font-semibold text-amber-300">Empty-stomach rule:</strong> Weigh yourself and take your waist/neck tape measurements first thing in the morning—on an empty stomach, after using the bathroom, and before drinking water or eating. Keep the tape snug but not compressing your skin.
+                  <strong className="font-semibold text-emerald-200">Empty-stomach rule:</strong> Weigh yourself and take your waist/neck tape measurements first thing in the morning—on an empty stomach, after using the bathroom, and before drinking water or eating. Keep the tape snug but not compressing your skin.
                 </p>
               </div>
               <p className="hidden">
@@ -420,7 +420,7 @@ export default function DietClient() {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
                 <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">Body Fat %</p>
-                <p className="mt-1 text-2xl font-bold text-amber-400 tabular-nums-ui">{metrics.bfPercent}%</p>
+                <p className="mt-1 text-2xl font-bold text-emerald-200 tabular-nums-ui">{metrics.bfPercent}%</p>
               </div>
               <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
                 <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">Lean Body Mass</p>
@@ -607,10 +607,10 @@ export default function DietClient() {
                 <div className="flex justify-between text-[#C6CED8]"><span>Rui / Pangash / Tilapia</span><span className="tabular-nums-ui">~18–20g P</span></div>
                 <div className="flex justify-between text-[#C6CED8]"><span>Thick Dal (cooked)</span><span className="tabular-nums-ui">~7–9g P</span></div>
               </div>
-              <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-4 space-y-2 text-xs">
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15/[0.06] p-4 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <p className="font-bold text-amber-200">Hidden Curry Oil Calculator</p>
-                  <span className="font-bold text-amber-300 tabular-nums-ui">+{oilTbsp * 120} kcal</span>
+                  <p className="font-bold text-emerald-200">Hidden Curry Oil Calculator</p>
+                  <span className="font-bold text-emerald-200 tabular-nums-ui">+{oilTbsp * 120} kcal</span>
                 </div>
                 <input
                   type="range"

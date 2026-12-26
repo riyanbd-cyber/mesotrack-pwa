@@ -57,12 +57,12 @@ export default function MinimalDietSetup() {
     return { bmr: r10(bmr), tdee: r10(tdee), bf: Math.max(4, Math.min(45, Number(bf.toFixed(1)))), gc, cal, pro, carb, fat };
   }, [p]);
   const d = theme === 'dark';
-  const shell = d ? 'bg-[#070A09] text-white' : 'bg-[#F3F6F4] text-slate-950';
-  const card = d ? 'bg-[#121715] border-white/10' : 'bg-white border-slate-900/10 shadow-sm';
-  const muted = d ? 'text-white/60' : 'text-slate-600';
+  const shell = d ? 'bg-[#070A09] text-white' : 'bg-[#F3F6F4] text-emerald-200';
+  const card = d ? 'bg-[#121715] border-white/10' : 'bg-white border-emerald-500/30 shadow-sm';
+  const muted = d ? 'text-white/60' : 'text-emerald-200';
   const cta = d ? 'bg-[#22C55E] text-[#052E16]' : 'bg-[#16A34A] text-white';
-  const pill = d ? 'bg-white/20 text-white' : 'bg-white text-slate-950 shadow-xs';
-  const seg = d ? 'bg-white/10' : 'bg-slate-200/80';
+  const pill = d ? 'bg-white/20 text-white' : 'bg-white text-emerald-200 shadow-xs';
+  const seg = d ? 'bg-white/10' : 'bg-emerald-500/15';
   const fields = [
     { k: 'heightCm', l: 'Height', u: 'cm', min: 140, max: 215 },
     { k: 'weightKg', l: 'Weight', u: 'kg', min: 40, max: 140 },

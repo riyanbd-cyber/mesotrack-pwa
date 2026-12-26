@@ -69,11 +69,11 @@ export function MyoRepSubRows({
   const totalVolume = loadNum > 0 && totalReps > 0 ? loadNum * totalReps : 0;
 
   return (
-    <tr className="bg-[#0a1216]/90 border-b border-cyan-400/20">
+    <tr className="bg-[#0a1216]/90 border-b border-emerald-500/30">
       <td colSpan={colSpan} className="px-3 py-2 pl-9">
-        <div className="flex flex-col gap-1.5 border-l-2 border-cyan-400/50 pl-3">
+        <div className="flex flex-col gap-1.5 border-l-2 border-emerald-500/30 pl-3">
           <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
-            <span className="font-bold uppercase tracking-wider text-cyan-300">
+            <span className="font-bold uppercase tracking-wider text-emerald-200">
               Myo Mini-Sets ({minis.length}) · Same Load{parentLoad ? ` (${parentLoad} ${unit})` : ""}
             </span>
             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
@@ -87,7 +87,7 @@ export function MyoRepSubRows({
                 <button
                   type="button"
                   onClick={addMini}
-                  className="rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 font-bold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+                  className="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-200 hover:bg-emerald-500/15 cursor-pointer"
                 >
                   + Mini-Set
                 </button>
@@ -101,7 +101,7 @@ export function MyoRepSubRows({
                 key={idx}
                 className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#080a0d] px-2 py-1"
               >
-                <span className="font-extrabold text-cyan-300 tabular-nums-ui">
+                <span className="font-extrabold text-emerald-200 tabular-nums-ui">
                   M{idx + 1}
                 </span>
                 <input
@@ -116,7 +116,7 @@ export function MyoRepSubRows({
                 <button
                   type="button"
                   onClick={() => removeMini(idx)}
-                  className="rounded px-1 text-[11px] text-[#9AA4B2] hover:text-rose-200 cursor-pointer"
+                  className="rounded px-1 text-[11px] text-[#9AA4B2] hover:text-emerald-200 cursor-pointer"
                   title="Remove mini-set"
                 >
                   ×

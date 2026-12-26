@@ -61,7 +61,7 @@ export default function AppHubPage() {
 
             <Link
               href="/coaching"
-              className="flex items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] px-5 py-4 text-base font-semibold text-amber-200 transition hover:border-amber-400/40 hover:bg-amber-400/10 active:scale-[0.99]"
+              className="flex items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15/[0.06] px-5 py-4 text-base font-semibold text-emerald-200 transition hover:border-emerald-500/30 hover:bg-emerald-500/15 active:scale-[0.99]"
             >
               Hire a Coach
             </Link>
