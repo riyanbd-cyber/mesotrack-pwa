@@ -560,11 +560,7 @@ export default function CoachWorkspacePage() {
                         >
                           Rest
                         </span>
-                      ) : (
-                        <span className={`text-[10px] ${active ? 'text-black/75' : 'text-[#34d399]'}`}>
-                          {dp.rows.length}
-                        </span>
-                      )}
+                      ) : null}
                     </button>
                   );
                 })}
