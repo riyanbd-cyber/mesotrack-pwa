@@ -72,24 +72,24 @@ export function DropSetSubRows({
   }, 0);
 
   return (
-    <tr className="bg-[#050706] border-b border-emerald-500/45">
-      <td colSpan={colSpan} className="px-3 py-2 pl-9">
-        <div className="flex flex-col gap-1.5 border-l-2 border-emerald-500/45 pl-3">
-          <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
-            <span className="font-bold uppercase tracking-wider text-[#34d399]">
+    <tr className="[color-scheme:dark] bg-[#050706] border-b border-emerald-500/45">
+      <td colSpan={colSpan} className="[color-scheme:dark] px-3 py-2 pl-9">
+        <div className="[color-scheme:dark] flex flex-col gap-1.5 border-l-2 border-emerald-500/45 pl-3">
+          <div className="[color-scheme:dark] flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
+            <span className="[color-scheme:dark] font-bold uppercase tracking-wider text-[#34d399]">
               Drop Chain ({legs.length} {legs.length === 1 ? "drop" : "drops"})
             </span>
-            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+            <div className="[color-scheme:dark] flex items-center gap-1.5 min-w-0 flex-wrap">
               {totalVolume > 0 && (
-                <span className="text-[#34d399] tabular-nums-ui">
-                  Drop Vol: <strong className="text-[#34d399]">{totalVolume}</strong> {unit}
+                <span className="[color-scheme:dark] text-[#34d399] tabular-nums-ui">
+                  Drop Vol: <strong className="[color-scheme:dark] text-[#34d399]">{totalVolume}</strong> {unit}
                 </span>
               )}
               {legs.length < 3 && (
                 <button
                   type="button"
                   onClick={addDrop}
-                  className="rounded-md border border-emerald-500/45 bg-[#050706] px-2 py-0.5 font-bold text-[#34d399] hover:bg-[#050706] cursor-pointer"
+                  className="[color-scheme:dark] rounded-md border border-emerald-500/45 bg-[#050706] px-2 py-0.5 font-bold text-[#34d399] hover:bg-[#050706] cursor-pointer"
                 >
                   + Add Drop
                 </button>
@@ -98,8 +98,8 @@ export function DropSetSubRows({
           </div>
 
           {legs.map((leg, idx) => (
-            <div key={idx} className="flex flex-wrap items-center gap-1.5 min-w-0 flex-wrap text-xs">
-              <span className="w-8 font-extrabold text-[#34d399] tabular-nums-ui">
+            <div key={idx} className="[color-scheme:dark] flex flex-wrap items-center gap-1.5 min-w-0 flex-wrap text-xs">
+              <span className="[color-scheme:dark] w-8 font-extrabold text-[#34d399] tabular-nums-ui">
                 ↓{idx + 1}
               </span>
               <input
@@ -109,7 +109,7 @@ export function DropSetSubRows({
                 value={leg.load}
                 onChange={(e) => updateLeg(idx, "load", e.target.value)}
                 placeholder={"Load (" + unit + ")"}
-                className="w-24 rounded-md border border-emerald-500/35 bg-[#34d399] px-2 py-1 text-[#34d399] tabular-nums-ui"
+                className="[color-scheme:dark] w-24 rounded-md border border-emerald-500/45 bg-[#050706] px-2 py-1 text-[#34d399] tabular-nums-ui"
               />
               <input
                 type="number"
@@ -117,13 +117,13 @@ export function DropSetSubRows({
                 value={leg.reps}
                 onChange={(e) => updateLeg(idx, "reps", e.target.value)}
                 placeholder="Reps"
-                className="w-20 rounded-md border border-emerald-500/35 bg-[#34d399] px-2 py-1 text-[#34d399] tabular-nums-ui"
+                className="[color-scheme:dark] w-20 rounded-md border border-emerald-500/45 bg-[#050706] px-2 py-1 text-[#34d399] tabular-nums-ui"
               />
-              <span className="text-[11px] text-[#34d399]">TO FAIL</span>
+              <span className="[color-scheme:dark] text-[11px] text-[#34d399]">TO FAIL</span>
               <button
                 type="button"
                 onClick={() => removeLeg(idx)}
-                className="ml-auto rounded-md border border-emerald-500/35 px-2 py-0.5 text-[11px] text-[#34d399] hover:text-[#34d399] cursor-pointer"
+                className="[color-scheme:dark] ml-auto rounded-md border border-emerald-500/45 px-2 py-0.5 text-[11px] text-[#34d399] hover:text-[#34d399] cursor-pointer"
                 title="Remove drop"
               >
                 ×

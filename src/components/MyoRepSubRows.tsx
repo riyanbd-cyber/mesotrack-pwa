@@ -69,17 +69,17 @@ export function MyoRepSubRows({
   const totalVolume = loadNum > 0 && totalReps > 0 ? loadNum * totalReps : 0;
 
   return (
-    <tr className="bg-[#050706] border-b border-emerald-500/45">
-      <td colSpan={colSpan} className="px-3 py-2 pl-9">
-        <div className="flex flex-col gap-1.5 border-l-2 border-emerald-500/45 pl-3">
-          <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
-            <span className="font-bold uppercase tracking-wider text-[#34d399]">
+    <tr className="[color-scheme:dark] bg-[#050706] border-b border-emerald-500/45">
+      <td colSpan={colSpan} className="[color-scheme:dark] px-3 py-2 pl-9">
+        <div className="[color-scheme:dark] flex flex-col gap-1.5 border-l-2 border-emerald-500/45 pl-3">
+          <div className="[color-scheme:dark] flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
+            <span className="[color-scheme:dark] font-bold uppercase tracking-wider text-[#34d399]">
               Myo Mini-Sets ({minis.length}) · Same Load{parentLoad ? ` (${parentLoad} ${unit})` : ""}
             </span>
-            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+            <div className="[color-scheme:dark] flex items-center gap-1.5 min-w-0 flex-wrap">
               {totalReps > 0 && (
-                <span className="text-[#34d399] tabular-nums-ui">
-                  Total Reps: <strong className="text-[#34d399]">{totalReps}</strong>
+                <span className="[color-scheme:dark] text-[#34d399] tabular-nums-ui">
+                  Total Reps: <strong className="[color-scheme:dark] text-[#34d399]">{totalReps}</strong>
                   {totalVolume > 0 ? ` · Vol: ${totalVolume} ${unit}` : ""}
                 </span>
               )}
@@ -87,7 +87,7 @@ export function MyoRepSubRows({
                 <button
                   type="button"
                   onClick={addMini}
-                  className="rounded-md border border-emerald-500/45 bg-[#050706] px-2 py-0.5 font-bold text-[#34d399] hover:bg-[#050706] cursor-pointer"
+                  className="[color-scheme:dark] rounded-md border border-emerald-500/45 bg-[#050706] px-2 py-0.5 font-bold text-[#34d399] hover:bg-[#050706] cursor-pointer"
                 >
                   + Mini-Set
                 </button>
@@ -95,13 +95,13 @@ export function MyoRepSubRows({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-wrap text-xs">
+          <div className="[color-scheme:dark] flex flex-wrap items-center gap-1.5 min-w-0 flex-wrap text-xs">
             {minis.map((mini, idx) => (
               <div
                 key={idx}
-                className="flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-[#34d399] px-2 py-1"
+                className="[color-scheme:dark] flex items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-[#050706] px-2 py-1"
               >
-                <span className="font-extrabold text-[#34d399] tabular-nums-ui">
+                <span className="[color-scheme:dark] font-extrabold text-[#34d399] tabular-nums-ui">
                   M{idx + 1}
                 </span>
                 <input
@@ -111,19 +111,19 @@ export function MyoRepSubRows({
                   value={mini.reps}
                   onChange={(e) => updateMini(idx, e.target.value)}
                   placeholder="Reps"
-                  className="w-16 rounded border border-emerald-500/35 bg-[#34d399] px-1.5 py-0.5 text-[#34d399] tabular-nums-ui"
+                  className="[color-scheme:dark] w-16 rounded border border-emerald-500/45 bg-[#050706] px-1.5 py-0.5 text-[#34d399] tabular-nums-ui"
                 />
                 <button
                   type="button"
                   onClick={() => removeMini(idx)}
-                  className="rounded px-1 text-[11px] text-[#34d399] hover:text-[#34d399] cursor-pointer"
+                  className="[color-scheme:dark] rounded px-1 text-[11px] text-[#34d399] hover:text-[#34d399] cursor-pointer"
                   title="Remove mini-set"
                 >
                   ×
                 </button>
               </div>
             ))}
-            <span className="text-[11px] text-[#34d399]">Short rest · same weight</span>
+            <span className="[color-scheme:dark] text-[11px] text-[#34d399]">Short rest · same weight</span>
           </div>
         </div>
       </td>
