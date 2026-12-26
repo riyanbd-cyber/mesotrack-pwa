@@ -549,7 +549,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
             className="w-full rounded-lg border border-emerald-500/35 bg-[#050706] px-3 py-2 text-sm font-medium text-[#34d399] outline-none focus:border-emerald-500/35"
           >
             {activeSchedule?.schedule_days.map((day) => (
-              <option key={day.id} value={day.day_index}>
+              <option key={day.id} value={day.day_index} className="bg-[#050706] text-[#34d399]">
                 {DAY_LABELS[day.day_index]}
               </option>
             ))}
@@ -565,7 +565,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
               className="w-full rounded-lg border border-emerald-500/35 bg-[#050706] px-3 py-2 text-sm font-medium text-[#34d399] outline-none focus:border-emerald-500/35"
             >
               {DAY_SPLIT_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>{opt}</option>
+                <option key={opt} value={opt} className="bg-[#050706] text-[#34d399]">{opt}</option>
               ))}
             </select>
           </label>
@@ -627,11 +627,11 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                               onChange={(e) => { void updateSetType(ps.id, e.target.value); }}
                               className={`rounded-md border px-2 py-1 text-xs font-medium outline-none ${SET_BADGE[ps.set_type === "N" ? "WK" : (ps.set_type || "WK")] ?? SET_BADGE.WK}`}
                             >
-                                                          <option value="WK">Working Set</option>
-                              <option value="W">Warm-up Set</option>
-                              <option value="D">Drop Set</option>
-                              <option value="M">Myo-rep Set</option>
-                              <option value="P">Partial Set</option>
+                                                          <option value="WK" className="bg-[#050706] text-[#34d399]">Working Set</option>
+                              <option value="W" className="bg-[#050706] text-[#34d399]">Warm-up Set</option>
+                              <option value="D" className="bg-[#050706] text-[#34d399]">Drop Set</option>
+                              <option value="M" className="bg-[#050706] text-[#34d399]">Myo-rep Set</option>
+                              <option value="P" className="bg-[#050706] text-[#34d399]">Partial Set</option>
                             </select>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
@@ -748,11 +748,11 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   onChange={(e) => { void updateSetType(ps.id, e.target.value); }}
   className={`rounded-md border px-2 py-1.5 text-xs font-medium outline-none transition ${SET_BADGE[ps.set_type === "N" ? "WK" : (ps.set_type || "WK")] ?? SET_BADGE.WK}`}
 >
-  <option value="WK">Working Set</option>
-  <option value="W">Warm-up Set</option>
-  <option value="D">Drop Set</option>
-  <option value="M">Myo-rep Set</option>
-  <option value="P">Partial Set</option>
+  <option value="WK" className="bg-[#050706] text-[#34d399]">Working Set</option>
+  <option value="W" className="bg-[#050706] text-[#34d399]">Warm-up Set</option>
+  <option value="D" className="bg-[#050706] text-[#34d399]">Drop Set</option>
+  <option value="M" className="bg-[#050706] text-[#34d399]">Myo-rep Set</option>
+  <option value="P" className="bg-[#050706] text-[#34d399]">Partial Set</option>
 </select></td>
                             <td>
               <TargetRangeControl targetKey={`${(slot as { id?: string|number; slot_index?: number }).id??(slot as { id?: string|number; slot_index?: number }).slot_index??0}-${(ps as { id?: string|number; set_number?: number; target_reps_min?: number|null; target_reps_max?: number|null; target_rir?: number|null }).set_number??(ps as { id?: string|number; set_number?: number; target_reps_min?: number|null; target_reps_max?: number|null; target_rir?: number|null }).id??630}`} defaultMin={(ps as { id?: string|number; set_number?: number; target_reps_min?: number|null; target_reps_max?: number|null; target_rir?: number|null }).target_reps_min??8} defaultMax={(ps as { id?: string|number; set_number?: number; target_reps_min?: number|null; target_reps_max?: number|null; target_rir?: number|null }).target_reps_max??12} defaultRir={(ps as { id?: string|number; set_number?: number; target_reps_min?: number|null; target_reps_max?: number|null; target_rir?: number|null }).target_rir??1} onSaveTarget={({ minReps, maxReps, rir }) => void updateSetTarget(ps.id, { target_reps_min: minReps, target_reps_max: maxReps, target_rir: rir })} />
