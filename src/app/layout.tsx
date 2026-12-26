@@ -1,3 +1,4 @@
+import { ThemeProvider } from '@/components/ThemeProvider';
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
@@ -47,9 +48,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html suppressHydrationWarning lang="en" className="dark">
+      <head><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("meso_theme")||"dark";document.documentElement.dataset.theme=t;document.documentElement.classList.add(t);}catch(e){}` }} /></head>
       <body className="min-h-dvh bg-zinc-950 text-zinc-100 antialiased pb-[env(safe-area-inset-bottom)]">
-        {children}
+        <ThemeProvider>{children}</ThemeProvider>
         <footer className="border-t border-zinc-800/80 px-4 py-6 text-center text-xs text-zinc-400">
           Meso &amp; Diet — Mesocycle Programming Meets Macro Tracking ·
           Methodology built by Ryan Haque
