@@ -216,14 +216,16 @@ export default function DietClient() {
               Your Nutrition Setup
             </h1>
           
-          <Link href="/coach/workspace" className="shrink-0 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25">
-            Coach
-          </Link>
-          <form action="/auth/signout" method="POST" className="shrink-0">
+          <div className="mt-2 flex items-center gap-2">
+            <Link href="/coach/workspace" className="shrink-0 whitespace-nowrap rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25">
+              Coach
+            </Link>
+            <form action="/auth/signout" method="POST" className="shrink-0">
             <button type="submit" className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/20 cursor-pointer">
               Sign Out
             </button>
           </form>
+          </div>
         </div>
           <Link href={`/app/workout?week=${1}`} className="group flex items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-gradient-to-r from-[#0e241d] via-[#0b1a16] to-[#0c1520] px-4 py-2.5 shadow-[0_10px_28px_-12px_rgba(16,185,129,0.35)] transition-all duration-150 hover:border-emerald-300/60 hover:brightness-110 active:scale-[0.99]"><div className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-400/35 bg-emerald-500/15 text-emerald-300">🏋️</span><div className="leading-tight"><div className="text-sm font-semibold text-white">Workout Portal</div><div className="text-[11px] text-emerald-200/75">Week {1} · Push/Pull/Legs</div></div></div><span className="rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-emerald-200 transition-transform duration-150 group-hover:translate-x-0.5">Train →</span></Link>
         </div>
@@ -232,9 +234,9 @@ export default function DietClient() {
         <div className="grid grid-cols-4 gap-2">
           {[
             { n: 1, label: "1. Info" },
-            { n: 2, label: "2. Body Stats" },
+            { n: 2, label: "2. Stats" },
             { n: 3, label: "3. Goal" },
-            { n: 4, label: "4. Diet Chart" },
+            { n: 4, label: "4. Diet" },
           ].map((item) => (
             <button
               key={item.n}
