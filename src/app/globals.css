@@ -34,36 +34,3 @@ body {
 .meso-cta-glow {
   animation: mesoPulseGlow 3.2s ease-in-out infinite;
 }
-
-/* meso-global-theme */
-:root,
-html[data-theme="dark"] {
-  --bg: #070a09;
-  --surface: #0d1210;
-  --surface-2: #141a18;
-  --border: rgba(255, 255, 255, 0.1);
-  --fg: #ffffff;
-  --muted: rgba(255, 255, 255, 0.6);
-  --accent: #22c55e;
-  --accent-fg: #052e16;
-  color-scheme: dark;
-}
-
-html[data-theme="light"] {
-  --bg: #f3f6f4;
-  --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --border: rgba(15, 23, 42, 0.1);
-  --fg: #0f172a;
-  --muted: #475569;
-  --accent: #16a34a;
-  --accent-fg: #ffffff;
-  color-scheme: light;
-}
-
-html,
-body {
-  background-color: var(--bg);
-  color: var(--fg);
-  transition: background-color 180ms ease, color 180ms ease;
-}
