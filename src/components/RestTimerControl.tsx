@@ -266,12 +266,21 @@ export function RestTimerControl({
 
           <label className="mt-2.5 flex items-center justify-between rounded-lg border border-emerald-500/35 bg-[#121820] px-3 py-2 text-xs text-[#34d399] cursor-pointer">
             <span>Repeat ring until I tap</span>
-            <input
-              type="checkbox"
-              checked={repeatRing}
-              onChange={(e) => setRepeatRing(e.target.checked)}
-              className="h-4 w-4 accent-emerald-400"
-            />
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={repeatRing}
+              onClick={() => setRepeatRing(!repeatRing)}
+              className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                repeatRing
+                  ? "border-[#34d399] bg-[#10b981] text-[#050706]"
+                  : "border-emerald-500/45 bg-white text-transparent"
+              }`}
+            >
+              <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M3.2 8.4l3 3 6.6-6.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
           </label>
 
           <form

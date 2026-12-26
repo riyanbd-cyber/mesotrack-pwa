@@ -615,17 +615,26 @@ export default function CoachWorkspacePage() {
                   </div>
                   {!isCoach && (
                     <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#34d399] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={currentRest.completed}
-                        onChange={() =>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={currentRest.completed}
+                        onClick={() =>
                           updateActiveRest(
                             { completed: !currentRest.completed },
                             !currentRest.completed ? 'Cardio / steps marked done' : 'Marked incomplete'
                           )
                         }
-                        className="accent-emerald-400"
-                      />
+                        className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                          currentRest.completed
+                            ? 'border-[#34d399] bg-[#10b981] text-[#050706]'
+                            : 'border-emerald-500/45 bg-white text-transparent'
+                        }`}
+                      >
+                        <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5">
+                          <path d="M3.2 8.4l3 3 6.6-6.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
                       Cardio / Steps Completed
                     </label>
                   )}
@@ -814,18 +823,27 @@ export default function CoachWorkspacePage() {
                       className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border border-emerald-500/35 bg-[#050706] p-3 text-sm"
                     >
                       <div className="sm:col-span-1 flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={r.done}
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={r.done}
                           disabled={isCoach}
-                          onChange={() =>
+                          onClick={() =>
                             persistRows(
                               currentDayRows.map((x, j) => (j === i ? { ...x, done: !x.done } : x)),
                               'Checkmark saved'
                             )
                           }
-                          className="accent-emerald-400 disabled:opacity-40"
-                        />
+                          className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors disabled:opacity-40 ${
+                            r.done
+                              ? 'border-[#34d399] bg-[#10b981] text-[#050706]'
+                              : 'border-emerald-500/45 bg-white text-transparent'
+                          }`}
+                        >
+                          <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5">
+                            <path d="M3.2 8.4l3 3 6.6-6.8" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </button>
                       </div>
 
                       <div className="sm:col-span-4">

@@ -684,16 +684,26 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                           </label>
                           <label className="flex flex-col items-center justify-between gap-1 text-[10px] uppercase tracking-wider text-[#34d399]">
                             <span>Done</span>
-                            <input
-                              type="checkbox"
-                              checked={draft.done}
-                              onChange={(e) => {
-                                const checked = e.target.checked;
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={draft.done}
+                              aria-label="Mark set done"
+                              onClick={() => {
+                                const checked = !draft.done;
                                 setLogs((p) => ({ ...p, [key]: { ...draft, done: checked } }));
                                 if (checked) setRestSecondsLeft(slot.rest_seconds || 150);
                               }}
-                              className="h-5 w-5 accent-emerald-400"
-                            />
+                              className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
+                                draft.done
+                                  ? "border-[#34d399] bg-[#10b981] text-[#050706]"
+                                  : "border-emerald-500/45 bg-white text-transparent"
+                              }`}
+                            >
+                              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                <path d="M3.2 8.4l3 3 6.6-6.8" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            </button>
                           </label>
                         </div>
 
@@ -785,11 +795,26 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             <td><input type="number" inputMode="numeric" value={draft.reps} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-500/35 transition-colors" /></td>
                             <td><input type="number" inputMode="decimal" step="0.5" value={draft.rir} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-500/35 transition-colors" /></td>
                             <td><input type="number" inputMode="numeric" placeholder="0p" value={draft.partials ?? ""} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, partials: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-500/35 transition-colors" /></td>
-                          <td><input type="checkbox" checked={draft.done} onChange={(e) => {
-                              const checked = e.target.checked;
-                              setLogs((p) => ({ ...p, [key]: { ...draft, done: checked } }));
-                              if (checked) setRestSecondsLeft(slot.rest_seconds || 150);
-                            }} /></td>
+                          <td><button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={draft.done}
+                              aria-label="Mark set done"
+                              onClick={() => {
+                                const checked = !draft.done;
+                                setLogs((p) => ({ ...p, [key]: { ...draft, done: checked } }));
+                                if (checked) setRestSecondsLeft(slot.rest_seconds || 150);
+                              }}
+                              className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
+                                draft.done
+                                  ? "border-[#34d399] bg-[#10b981] text-[#050706]"
+                                  : "border-emerald-500/45 bg-white text-transparent"
+                              }`}
+                            >
+                              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                <path d="M3.2 8.4l3 3 6.6-6.8" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            </button></td>
                           <td><button type="button" onClick={() => void deleteSetFromSlot(slot, ps.set_number)} title="Delete set" className="px-2 py-0.5 rounded border border-emerald-500/35 text-[#34d399] hover:border-emerald-400 hover:text-[#34d399] text-xs">×</button></td>
                           </tr>
                 {(() => {
