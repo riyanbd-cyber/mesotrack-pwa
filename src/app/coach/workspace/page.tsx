@@ -338,8 +338,8 @@ export default function CoachWorkspacePage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#0a0d0e] text-emerald-200 px-4 py-8 max-w-6xl mx-auto space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-emerald-500/30 pb-5">
+    <main className="min-h-screen bg-[#0a0d0e] text-zinc-100 px-4 py-8 max-w-6xl mx-auto space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
         <div>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
@@ -350,7 +350,7 @@ export default function CoachWorkspacePage() {
           <h1 className="text-2xl sm:text-3xl font-bold mt-2 tracking-tight">
             {isCoach ? 'MesoTrack Coach Command Center' : `${activeClient.name} — Active Plan`}
           </h1>
-          <p className="text-xs text-emerald-200 mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             {req
               ? `Assigned Coach: ${req.coachName} · ${req.clientName} (${req.daysPerWeek}d/wk)`
               : 'Previewing live RBAC portal — toggle role on the right to see both experiences'}
@@ -358,12 +358,12 @@ export default function CoachWorkspacePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-1 text-xs">
+          <div className="inline-flex rounded-xl border border-zinc-800 bg-zinc-950 p-1 text-xs">
             <button
               type="button"
               onClick={() => setRole('coach')}
               className={`px-3.5 py-1.5 rounded-lg font-semibold transition ${
-                isCoach ? 'bg-emerald-500/15 text-black' : 'text-emerald-200 hover:text-white'
+                isCoach ? 'bg-amber-400 text-black' : 'text-zinc-400 hover:text-white'
               }`}
             >
               Coach View
@@ -372,13 +372,13 @@ export default function CoachWorkspacePage() {
               type="button"
               onClick={() => setRole('client')}
               className={`px-3.5 py-1.5 rounded-lg font-semibold transition ${
-                !isCoach ? 'bg-emerald-500 text-black' : 'text-emerald-200 hover:text-white'
+                !isCoach ? 'bg-emerald-500 text-black' : 'text-zinc-400 hover:text-white'
               }`}
             >
               Client View
             </button>
           </div>
-          <Link href="/app" className="text-xs px-3 py-2 rounded-lg border border-emerald-500/30 hover:border-emerald-500/30">
+          <Link href="/app" className="text-xs px-3 py-2 rounded-lg border border-zinc-800 hover:border-zinc-600">
             ← App
           </Link>
           <Link href="/coaching" className="text-xs px-3 py-2 rounded-lg border border-emerald-500/40 text-emerald-300">
@@ -391,7 +391,7 @@ export default function CoachWorkspacePage() {
                 clearCoachRequest();
                 setReq(null);
               }}
-              className="text-xs px-3 py-2 rounded-lg border border-emerald-500/30 text-emerald-200"
+              className="text-xs px-3 py-2 rounded-lg border border-rose-500/40 text-rose-300"
             >
               Clear
             </button>
@@ -401,25 +401,25 @@ export default function CoachWorkspacePage() {
 
       {isCoach && (
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-2xl border border-emerald-500/30 bg-[#111618] p-4">
-            <p className="text-[11px] uppercase tracking-wider text-emerald-200">Active Clients</p>
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-4">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Active Clients</p>
             <p className="text-2xl font-bold text-white mt-1">{activeCount}</p>
             <p className="text-[11px] text-emerald-400 mt-1">All synced to workspace</p>
           </div>
-          <div className="rounded-2xl border border-emerald-500/30 bg-[#111618] p-4">
-            <p className="text-[11px] uppercase tracking-wider text-emerald-200">Pending Requests</p>
-            <p className="text-2xl font-bold text-emerald-200 mt-1">{pendingCount}</p>
-            <p className="text-[11px] text-emerald-200 mt-1">From /coaching leads</p>
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-4">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Pending Requests</p>
+            <p className="text-2xl font-bold text-amber-300 mt-1">{pendingCount}</p>
+            <p className="text-[11px] text-zinc-400 mt-1">From /coaching leads</p>
           </div>
-          <div className="rounded-2xl border border-emerald-500/30 bg-[#111618] p-4">
-            <p className="text-[11px] uppercase tracking-wider text-emerald-200">Avg. Compliance</p>
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-4">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Avg. Compliance</p>
             <p className="text-2xl font-bold text-emerald-300 mt-1">{avgCompliance}%</p>
-            <p className="text-[11px] text-emerald-200 mt-1">Last 7 days</p>
+            <p className="text-[11px] text-zinc-400 mt-1">Last 7 days</p>
           </div>
-          <div className="rounded-2xl border border-emerald-500/30 bg-[#111618] p-4">
-            <p className="text-[11px] uppercase tracking-wider text-emerald-200">Est. Monthly Revenue</p>
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-4">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Est. Monthly Revenue</p>
             <p className="text-2xl font-bold text-white mt-1">${activeCount * 120}</p>
-            <p className="text-[11px] text-emerald-200 mt-1">At $120 / athlete</p>
+            <p className="text-[11px] text-zinc-400 mt-1">At $120 / athlete</p>
           </div>
         </section>
       )}
@@ -427,7 +427,7 @@ export default function CoachWorkspacePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {isCoach && (
           <aside className="lg:col-span-4 space-y-3">
-            <h2 className="text-xs uppercase tracking-widest text-emerald-200 font-semibold px-1">
+            <h2 className="text-xs uppercase tracking-widest text-zinc-400 font-semibold px-1">
               Client Roster ({clients.length})
             </h2>
             {clients.map((c) => {
@@ -438,27 +438,27 @@ export default function CoachWorkspacePage() {
                   onClick={() => setSelectedClientId(c.id)}
                   className={`cursor-pointer rounded-2xl border p-4 transition ${
                     selected
-                      ? 'border-emerald-500/30 bg-emerald-500/15'
-                      : 'border-emerald-500/30 bg-[#111618] hover:border-emerald-500/30'
+                      ? 'border-amber-400/60 bg-amber-500/10'
+                      : 'border-zinc-800 bg-[#111618] hover:border-zinc-700'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold text-sm text-white">{c.name}</p>
-                      <p className="text-xs text-emerald-200 mt-0.5">{c.goal}</p>
+                      <p className="text-xs text-zinc-400 mt-0.5">{c.goal}</p>
                     </div>
                     <span
                       className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${
                         c.status === 'active'
                           ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                          : 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/30'
+                          : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                       }`}
                     >
                       {c.status}
                     </span>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between text-[11px] text-emerald-200">
+                  <div className="mt-3 flex items-center justify-between text-[11px] text-zinc-400">
                     <span>{c.daysPerWeek} days/wk</span>
                     <span>{c.lastCheckIn}</span>
                   </div>
@@ -482,11 +482,11 @@ export default function CoachWorkspacePage() {
         )}
 
         <section className={`${isCoach ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-5`}>
-          <div className="rounded-2xl border border-emerald-500/30 bg-[#111618] p-5 space-y-4">
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-white">Daily Nutrition Targets · {activeClient.name}</h2>
-                <p className="text-xs text-emerald-200">
+                <p className="text-xs text-zinc-400">
                   {isCoach ? 'Edit prescribed targets — client sees them locked' : 'Prescribed by your coach'}
                 </p>
               </div>
@@ -502,18 +502,18 @@ export default function CoachWorkspacePage() {
                   ['fat', 'Fat', 'g'],
                 ] as const
               ).map(([field, label, unit]) => (
-                <div key={field} className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3">
-                  <p className="text-[11px] uppercase tracking-wider text-emerald-200">{label}</p>
+                <div key={field} className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+                  <p className="text-[11px] uppercase tracking-wider text-zinc-500">{label}</p>
                   {isCoach ? (
                     <input
                       type="number"
                       value={activeClient[field]}
                       onChange={(e) => updateMacro(field, Number(e.target.value) || 0)}
-                      className="mt-1 w-full rounded bg-emerald-500/15 border border-emerald-500/30 px-2 py-1 text-sm font-bold text-white"
+                      className="mt-1 w-full rounded bg-zinc-900 border border-amber-500/40 px-2 py-1 text-sm font-bold text-white"
                     />
                   ) : (
                     <p className="mt-1 text-lg font-bold text-white">
-                      {activeClient[field]} <span className="text-xs font-normal text-emerald-200">{unit}</span>
+                      {activeClient[field]} <span className="text-xs font-normal text-zinc-400">{unit}</span>
                     </p>
                   )}
                 </div>
@@ -521,13 +521,13 @@ export default function CoachWorkspacePage() {
             </div>
 
             <div>
-              <label className="text-[11px] uppercase tracking-wider text-emerald-200">Coach Feedback Note</label>
+              <label className="text-[11px] uppercase tracking-wider text-zinc-500">Coach Feedback Note</label>
               {isCoach ? (
                 <textarea
                   rows={2}
                   value={activeClient.coachNote}
                   onChange={(e) => updateClientNote(e.target.value)}
-                  className="mt-1 w-full rounded-xl bg-emerald-500/15 border border-emerald-500/30 px-3 py-2 text-xs text-emerald-200 focus:border-emerald-500/30 focus:outline-none"
+                  className="mt-1 w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-xs text-zinc-200 focus:border-amber-400/60 focus:outline-none"
                 />
               ) : (
                 <p className="mt-1 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-100">
@@ -537,9 +537,9 @@ export default function CoachWorkspacePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-emerald-500/30 bg-[#111618] p-5 space-y-4">
+          <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-5 space-y-4">
             {/* Day 1 – Day 7 selector */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-emerald-500/30">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
               <div className="flex flex-wrap gap-1.5">
                 {DAYS.map((day) => {
                   const active = day === activeDay;
@@ -553,7 +553,7 @@ export default function CoachWorkspacePage() {
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition border flex items-center gap-1.5 ${
                         active
                           ? 'bg-emerald-500 text-black border-emerald-400'
-                          : 'bg-emerald-500/15 text-emerald-200 border-emerald-500/30 hover:border-emerald-500/30'
+                          : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-600'
                       }`}
                     >
                       <span>Day {day}</span>
@@ -562,13 +562,13 @@ export default function CoachWorkspacePage() {
                           className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${
                             active
                               ? 'bg-black/20 text-black'
-                              : 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/30'
+                              : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
                           }`}
                         >
                           Rest
                         </span>
                       ) : (
-                        <span className={`text-[10px] ${active ? 'text-black/75' : 'text-emerald-200'}`}>
+                        <span className={`text-[10px] ${active ? 'text-black/75' : 'text-zinc-500'}`}>
                           {dp.rows.length}
                         </span>
                       )}
@@ -590,8 +590,8 @@ export default function CoachWorkspacePage() {
                   }
                   className={`text-xs px-3 py-1.5 rounded-lg font-semibold border transition ${
                     currentRest.enabled
-                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/15'
-                      : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200 hover:border-emerald-500/30 hover:text-emerald-200'
+                      ? 'bg-sky-500/15 border-sky-400/50 text-sky-300 hover:bg-sky-500/25'
+                      : 'bg-zinc-950 border-zinc-700 text-zinc-300 hover:border-sky-400/50 hover:text-sky-300'
                   }`}
                 >
                   {currentRest.enabled ? '✓ Active Rest Day' : 'Set as Active Rest Day'}
@@ -601,13 +601,13 @@ export default function CoachWorkspacePage() {
 
             {/* Active Rest Day Cardio / Walking Card */}
             {currentRest.enabled && (
-              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-4 space-y-4">
+              <div className="rounded-2xl border border-sky-500/30 bg-sky-500/5 p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">
+                    <p className="text-xs font-bold uppercase tracking-wider text-sky-300">
                       Active Rest Day · Cardio &amp; Walking
                     </p>
-                    <p className="text-[11px] text-emerald-200 mt-0.5">
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
                       {isCoach
                         ? 'Choose a machine or walking style, pace, duration, and daily step goal.'
                         : 'Prescribed recovery cardio for today. Log when finished.'}
@@ -634,13 +634,13 @@ export default function CoachWorkspacePage() {
                 {isCoach ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div className="flex flex-col gap-1">
-                      <label className="text-[10px] uppercase tracking-wider text-emerald-200">
+                      <label className="text-[10px] uppercase tracking-wider text-zinc-400">
                         Activity / Machine
                       </label>
                       <select
                         value={currentRest.machine}
                         onChange={(e) => updateActiveRest({ machine: e.target.value })}
-                        className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 text-xs text-emerald-200"
+                        className="rounded-lg bg-zinc-950 border border-sky-500/30 px-2.5 py-1.5 text-xs text-zinc-100"
                       >
                         {CARDIO_MACHINES.map((m) => (
                           <option key={m} value={m}>
@@ -650,13 +650,13 @@ export default function CoachWorkspacePage() {
                       </select>
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="text-[10px] uppercase tracking-wider text-emerald-200">
+                      <label className="text-[10px] uppercase tracking-wider text-zinc-400">
                         Pace / Walking Style
                       </label>
                       <select
                         value={currentRest.pace}
                         onChange={(e) => updateActiveRest({ pace: e.target.value })}
-                        className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 text-xs text-emerald-200"
+                        className="rounded-lg bg-zinc-950 border border-sky-500/30 px-2.5 py-1.5 text-xs text-zinc-100"
                       >
                         {CARDIO_PACES.map((p) => (
                           <option key={p} value={p}>
@@ -666,44 +666,44 @@ export default function CoachWorkspacePage() {
                       </select>
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="text-[10px] uppercase tracking-wider text-emerald-200">
+                      <label className="text-[10px] uppercase tracking-wider text-zinc-400">
                         Duration / Target
                       </label>
                       <input
                         value={currentRest.duration}
                         placeholder="e.g. 30 min"
                         onChange={(e) => updateActiveRest({ duration: e.target.value })}
-                        className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 text-xs text-emerald-200"
+                        className="rounded-lg bg-zinc-950 border border-sky-500/30 px-2.5 py-1.5 text-xs text-zinc-100"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="text-[10px] uppercase tracking-wider text-emerald-200">
+                      <label className="text-[10px] uppercase tracking-wider text-zinc-400">
                         Daily Step Goal
                       </label>
                       <input
                         value={currentRest.stepGoal}
                         placeholder="e.g. 8,000 steps"
                         onChange={(e) => updateActiveRest({ stepGoal: e.target.value })}
-                        className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 text-xs text-emerald-200"
+                        className="rounded-lg bg-zinc-950 border border-sky-500/30 px-2.5 py-1.5 text-xs text-zinc-100"
                       />
                     </div>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-2.5">
-                      <p className="text-[10px] uppercase tracking-wider text-emerald-200">Activity</p>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-zinc-500">Activity</p>
                       <p className="font-semibold text-white mt-0.5">{currentRest.machine}</p>
                     </div>
-                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-2.5">
-                      <p className="text-[10px] uppercase tracking-wider text-emerald-200">Pace</p>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-zinc-500">Pace</p>
                       <p className="font-semibold text-white mt-0.5">{currentRest.pace}</p>
                     </div>
-                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-2.5">
-                      <p className="text-[10px] uppercase tracking-wider text-emerald-200">Duration</p>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-zinc-500">Duration</p>
                       <p className="font-semibold text-white mt-0.5">{currentRest.duration}</p>
                     </div>
-                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-2.5">
-                      <p className="text-[10px] uppercase tracking-wider text-emerald-200">Step Goal</p>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-zinc-500">Step Goal</p>
                       <p className="font-semibold text-white mt-0.5">{currentRest.stepGoal}</p>
                     </div>
                   </div>
@@ -711,7 +711,7 @@ export default function CoachWorkspacePage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] uppercase tracking-wider text-emerald-200">
+                    <label className="text-[10px] uppercase tracking-wider text-zinc-400">
                       Focus / Recovery Note
                     </label>
                     {isCoach ? (
@@ -719,24 +719,24 @@ export default function CoachWorkspacePage() {
                         value={currentRest.focusNote}
                         onChange={(e) => updateActiveRest({ focusNote: e.target.value })}
                         placeholder="e.g. Light recovery, stretch hips, avoid going to failure"
-                        className="mt-1 w-full rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 text-xs text-emerald-200"
+                        className="mt-1 w-full rounded-lg bg-zinc-950 border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-200"
                       />
                     ) : (
-                      <p className="mt-1 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1.5 text-xs text-emerald-200">
+                      <p className="mt-1 rounded-lg border border-sky-500/20 bg-zinc-950/60 px-2.5 py-1.5 text-xs text-sky-100">
                         {currentRest.focusNote || 'Take it light today and focus on recovery.'}
                       </p>
                     )}
                   </div>
                   {!isCoach && (
                     <div>
-                      <label className="text-[10px] uppercase tracking-wider text-emerald-200">
+                      <label className="text-[10px] uppercase tracking-wider text-zinc-400">
                         Your Actual Time / Steps
                       </label>
                       <input
                         value={currentRest.actualLog}
                         onChange={(e) => updateActiveRest({ actualLog: e.target.value })}
                         placeholder="e.g. 25 min · 9,200 steps"
-                        className="mt-1 w-full rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 text-xs text-white"
+                        className="mt-1 w-full rounded-lg bg-zinc-900 border border-zinc-700 px-2.5 py-1.5 text-xs text-white"
                       />
                     </div>
                   )}
@@ -747,17 +747,17 @@ export default function CoachWorkspacePage() {
             {/* Make-Up / Missed Exercises header when on Active Rest Day */}
             {currentRest.enabled && (
               <div className="flex items-center justify-between pt-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-200">
+                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
                   Optional Make-Up / Missed Exercises
                 </p>
-                <span className="text-[11px] text-emerald-200">
+                <span className="text-[11px] text-zinc-500">
                   {currentDayRows.length === 0 ? 'None added' : `${currentDayRows.length} assigned`}
                 </span>
               </div>
             )}
 
             {isCoach && (
-              <div className="flex flex-wrap gap-2 pb-3 border-b border-emerald-500/30">
+              <div className="flex flex-wrap gap-2 pb-3 border-b border-zinc-800">
                 <input
                   value={newExercise}
                   onChange={(e) => setNewExercise(e.target.value)}
@@ -766,12 +766,12 @@ export default function CoachWorkspacePage() {
                       ? `Add missed exercise to Day ${activeDay} (optional)`
                       : `Add exercise to Day ${activeDay} (e.g. Cable Lateral Raise)`
                   }
-                  className="flex-1 min-w-[200px] rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-3 py-2 text-sm"
+                  className="flex-1 min-w-[200px] rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-sm"
                 />
                 <select
                   value={newMuscle}
                   onChange={(e) => setNewMuscle(e.target.value)}
-                  className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-3 py-2 text-xs text-emerald-200"
+                  className="rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs text-zinc-200"
                 >
                   <option value="Chest">Chest</option>
                   <option value="Back">Back</option>
@@ -784,14 +784,14 @@ export default function CoachWorkspacePage() {
                 <button
                   type="button"
                   onClick={addExercise}
-                  className="px-4 py-2 rounded-lg bg-emerald-500/15 text-black font-semibold text-sm hover:bg-emerald-500/15"
+                  className="px-4 py-2 rounded-lg bg-amber-400 text-black font-semibold text-sm hover:bg-amber-300"
                 >
                   + Add
                 </button>
                 <button
                   type="button"
                   onClick={() => persistDayPlan(makeSeedDayPlan(activeDay), `Day ${activeDay} reset`)}
-                  className="px-3 py-2 rounded-lg border border-emerald-500/30 text-xs text-emerald-200"
+                  className="px-3 py-2 rounded-lg border border-zinc-700 text-xs text-zinc-300"
                 >
                   Reset Day
                 </button>
@@ -800,7 +800,7 @@ export default function CoachWorkspacePage() {
 
             {currentDayRows.length > 0 && (
               <>
-                <div className="hidden sm:grid grid-cols-12 gap-2 px-3 text-[11px] uppercase tracking-wider text-emerald-200">
+                <div className="hidden sm:grid grid-cols-12 gap-2 px-3 text-[11px] uppercase tracking-wider text-zinc-500">
                   <span className="col-span-1">Done</span>
                   <span className="col-span-4">Exercise</span>
                   <span className="col-span-3">Prescribed (Coach)</span>
@@ -811,7 +811,7 @@ export default function CoachWorkspacePage() {
                   {currentDayRows.map((r, i) => (
                     <div
                       key={r.id}
-                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3 text-sm"
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border border-zinc-800 bg-zinc-950/70 p-3 text-sm"
                     >
                       <div className="sm:col-span-1 flex items-center gap-2">
                         <input
@@ -829,16 +829,16 @@ export default function CoachWorkspacePage() {
                       </div>
 
                       <div className="sm:col-span-4">
-                        <p className={`font-medium ${r.done && !isCoach ? 'line-through text-emerald-200' : 'text-white'}`}>
+                        <p className={`font-medium ${r.done && !isCoach ? 'line-through text-zinc-500' : 'text-white'}`}>
                           {r.exercise}
                         </p>
-                        <p className="text-[11px] text-emerald-200">{r.muscle}</p>
+                        <p className="text-[11px] text-zinc-500">{r.muscle}</p>
                       </div>
 
                       {isCoach ? (
                         <div className="sm:col-span-3 flex gap-1.5">
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-[10px] uppercase tracking-wider text-emerald-200">Sets</span>
+                            <span className="text-[10px] uppercase tracking-wider text-zinc-500">Sets</span>
                             <input
                               type="number"
                               min={1}
@@ -851,11 +851,11 @@ export default function CoachWorkspacePage() {
                                   )
                                 )
                               }
-                              className="w-12 rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-1 text-xs"
+                              className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
                             />
                           </div>
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-[10px] uppercase tracking-wider text-emerald-200">Rep Range</span>
+                            <span className="text-[10px] uppercase tracking-wider text-zinc-500">Rep Range</span>
                             <input
                               value={r.targetReps}
                               onChange={(e) =>
@@ -863,11 +863,11 @@ export default function CoachWorkspacePage() {
                                   currentDayRows.map((x, j) => (j === i ? { ...x, targetReps: e.target.value } : x))
                                 )
                               }
-                              className="w-16 rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-1 text-xs"
+                              className="w-16 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
                             />
                           </div>
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-[10px] uppercase tracking-wider text-emerald-200">RIR</span>
+                            <span className="text-[10px] uppercase tracking-wider text-zinc-500">RIR</span>
                             <input
                               value={r.targetRir}
                               onChange={(e) =>
@@ -875,14 +875,14 @@ export default function CoachWorkspacePage() {
                                   currentDayRows.map((x, j) => (j === i ? { ...x, targetRir: e.target.value } : x))
                                 )
                               }
-                              className="w-12 rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-1 text-xs"
+                              className="w-12 rounded bg-zinc-900 border border-amber-500/40 px-1.5 py-1 text-xs"
                             />
                           </div>
                         </div>
                       ) : (
-                        <div className="sm:col-span-3 text-xs text-emerald-200">
+                        <div className="sm:col-span-3 text-xs text-zinc-300">
                           {r.targetSets} × {r.targetReps}{' '}
-                          <span className="text-emerald-200">· RIR {r.targetRir}</span>
+                          <span className="text-zinc-500">· RIR {r.targetRir}</span>
                         </div>
                       )}
 
@@ -896,7 +896,7 @@ export default function CoachWorkspacePage() {
                                 'Exercise removed'
                               )
                             }
-                            className="text-xs text-emerald-200 hover:underline"
+                            className="text-xs text-rose-400 hover:underline"
                           >
                             Remove
                           </button>
@@ -911,7 +911,7 @@ export default function CoachWorkspacePage() {
                                 currentDayRows.map((x, j) => (j === i ? { ...x, actualWeight: e.target.value } : x))
                               )
                             }
-                            className="w-1/2 rounded bg-emerald-500/15 border border-emerald-500/30 px-2 py-1 text-xs"
+                            className="w-1/2 rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs"
                           />
                           <input
                             value={r.actualReps}
@@ -921,7 +921,7 @@ export default function CoachWorkspacePage() {
                                 currentDayRows.map((x, j) => (j === i ? { ...x, actualReps: e.target.value } : x))
                               )
                             }
-                            className="w-1/2 rounded bg-emerald-500/15 border border-emerald-500/30 px-2 py-1 text-xs"
+                            className="w-1/2 rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs"
                           />
                         </div>
                       )}
@@ -932,14 +932,14 @@ export default function CoachWorkspacePage() {
             )}
 
             {currentDayRows.length === 0 && !currentRest.enabled && (
-              <p className="text-xs text-emerald-200 text-center py-6">
+              <p className="text-xs text-zinc-500 text-center py-6">
                 No exercises assigned to Day {activeDay} yet.
               </p>
             )}
           </div>
 
-      <div className="mt-4 flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-4 py-3">
-        <div className="text-xs text-emerald-200">
+      <div className="mt-4 flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3">
+        <div className="text-xs text-zinc-400">
           {activeDay === checkInDay ? (
             <span className="font-semibold text-emerald-400">Day {activeDay} is Check-In Day</span>
           ) : (

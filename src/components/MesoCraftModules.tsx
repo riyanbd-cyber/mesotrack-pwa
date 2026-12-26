@@ -295,7 +295,7 @@ export function SacredCalmBanner({
             onClick={onToggle}
             className={`rounded-xl border px-3 py-1.5 text-[11px] font-bold transition cursor-pointer ${
               calm
-                ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200"
+                ? "border-amber-300/40 bg-amber-500/15 text-amber-200"
                 : "border-white/15 bg-white/[0.04] text-white hover:border-emerald-400/40"
             }`}
           >
@@ -398,15 +398,15 @@ export function RhythmAdaptationCard() {
         <button
           type="button"
           onClick={() => setActiveRule("hydrationNote")}
-          className="group rounded-xl border border-emerald-500/30 bg-emerald-500/15/[0.06] p-3 text-left transition hover:border-emerald-500/30 active:scale-[0.99] cursor-pointer"
+          className="group rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-3 text-left transition hover:border-amber-300/60 active:scale-[0.99] cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] uppercase tracking-wider text-emerald-200">Hydration Anchor</p>
-            <span className="text-[10px] font-semibold text-emerald-200 transition group-hover:text-emerald-200">
+            <p className="text-[10px] uppercase tracking-wider text-amber-300">Hydration Anchor</p>
+            <span className="text-[10px] font-semibold text-amber-300/80 transition group-hover:text-amber-200">
               ⓘ
             </span>
           </div>
-          <p className="mt-1 text-emerald-200">{meta.hydrationNote}</p>
+          <p className="mt-1 text-amber-100">{meta.hydrationNote}</p>
         </button>
       </div>
 
@@ -428,7 +428,7 @@ export function RhythmAdaptationCard() {
               <div>
                 <p
                   className={`text-[10px] font-bold uppercase tracking-widest ${
-                    activeRule === "hydrationNote" ? "text-emerald-200" : "text-emerald-300"
+                    activeRule === "hydrationNote" ? "text-amber-300" : "text-emerald-300"
                   }`}
                 >
                   {activeDetail.eyebrow}
@@ -452,7 +452,7 @@ export function RhythmAdaptationCard() {
                 <li key={idx} className="flex items-start gap-2">
                   <span
                     className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
-                      activeRule === "hydrationNote" ? "bg-emerald-500/15" : "bg-emerald-400"
+                      activeRule === "hydrationNote" ? "bg-amber-300" : "bg-emerald-400"
                     }`}
                   />
                   <span>{pt}</span>
@@ -463,7 +463,7 @@ export function RhythmAdaptationCard() {
             <div
               className={`mt-4 rounded-xl border p-3 text-xs font-medium ${
                 activeRule === "hydrationNote"
-                  ? "border-emerald-500/30 bg-emerald-500/15/[0.08] text-emerald-200"
+                  ? "border-amber-400/25 bg-amber-500/[0.08] text-amber-100"
                   : "border-emerald-400/25 bg-emerald-500/[0.08] text-emerald-100"
               }`}
             >
@@ -592,11 +592,11 @@ export function MuscleMapHeatOverlay() {
           <span className="inline-flex items-center gap-1 text-emerald-300">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Trained
           </span>
-          <span className="inline-flex items-center gap-1 text-emerald-200">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/15" /> Lagging
+          <span className="inline-flex items-center gap-1 text-amber-300">
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Lagging
           </span>
-          <span className="inline-flex items-center gap-1 text-emerald-200">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/15" /> Ready
+          <span className="inline-flex items-center gap-1 text-slate-400">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-600" /> Ready
           </span>
         </div>
       </div>
@@ -775,7 +775,7 @@ export function MuscleMapHeatOverlay() {
                     st === "trained"
                       ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
                       : st === "lagging"
-                      ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200"
+                      ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
                       : "border-white/10 bg-[#090b0e] text-[#9AA4B2]"
                   }`}
                 >
@@ -863,8 +863,8 @@ export function PlateBarLoaderVisualizer() {
 
       {/* Sleeve Visual */}
       <div className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-white/10 bg-[#090b0e] px-4 py-4">
-        <div className="h-4 w-10 shrink-0 rounded-l bg-emerald-500/15" />
-        <div className="h-7 w-2 shrink-0 rounded bg-emerald-500/15" />
+        <div className="h-4 w-10 shrink-0 rounded-l bg-slate-500" />
+        <div className="h-7 w-2 shrink-0 rounded bg-slate-300" />
         {plates.loaded.length === 0 ? (
           <span className="px-2 text-xs text-[#9AA4B2]">Empty bar ({plates.bar} {unit})</span>
         ) : (
@@ -875,7 +875,7 @@ export function PlateBarLoaderVisualizer() {
                 plate >= 20 || plate >= 45
                   ? "h-16 w-5 border-emerald-300/60 bg-emerald-500/30 text-emerald-100"
                   : plate >= 10 || plate >= 25
-                  ? "h-14 w-4 border-emerald-500/30 bg-emerald-500/15 text-emerald-200"
+                  ? "h-14 w-4 border-amber-300/60 bg-amber-500/25 text-amber-100"
                   : "h-11 w-3.5 border-white/30 bg-white/15 text-white"
               }`}
               title={`${plate} ${unit}`}
@@ -884,7 +884,7 @@ export function PlateBarLoaderVisualizer() {
             </div>
           ))
         )}
-        <div className="h-3 flex-1 min-w-[24px] rounded-r bg-emerald-500/15" />
+        <div className="h-3 flex-1 min-w-[24px] rounded-r bg-slate-600" />
       </div>
 
       <p className="text-xs text-[#9AA4B2] tabular-nums-ui">

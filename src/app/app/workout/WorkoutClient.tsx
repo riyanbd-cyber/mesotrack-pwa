@@ -45,9 +45,9 @@ const SYNERGIST_CREDIT: Record<string, Array<[string, number]>> = {
 const SET_BADGE: Record<string, string> = {
   N: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300",
   WK: "border-lime-400/45 bg-lime-500/15 text-lime-300",
-  W: "border-emerald-500/30 bg-emerald-500/15 text-emerald-200",
-  D: "border-emerald-500/30 bg-emerald-500/15 text-emerald-200",
-  M: "border-emerald-500/30 bg-emerald-500/15 text-emerald-200",
+  W: "border-amber-400/40 bg-amber-500/15 text-amber-300",
+  D: "border-orange-400/45 bg-orange-500/15 text-orange-300",
+  M: "border-cyan-400/45 bg-cyan-500/15 text-cyan-300",
   P: "border-fuchsia-400/45 bg-fuchsia-500/15 text-fuchsia-300",
 };
 
@@ -111,7 +111,7 @@ function ExerciseCombobox({
               setQuery("");
             }
           }}
-          className="w-full pr-8 px-3 py-1.5 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-500/30 text-sm font-semibold focus:outline-none focus:border-emerald-500/30"
+          className="w-full pr-8 px-3 py-1.5 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm font-semibold focus:outline-none focus:border-neutral-500"
         />
         <button
           type="button"
@@ -127,16 +127,16 @@ function ExerciseCombobox({
               setOpen(true);
             }
           }}
-          className="absolute right-2 text-emerald-200 hover:text-emerald-200 text-xs px-1"
+          className="absolute right-2 text-neutral-400 hover:text-neutral-200 text-xs px-1"
         >
           v
         </button>
       </div>
 
       {open && (
-        <div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-emerald-500/30 bg-emerald-500/15 shadow-xl">
+        <div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-neutral-700 bg-neutral-950 shadow-xl">
           {filtered.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-emerald-200">No matching exercise</div>
+            <div className="px-3 py-2 text-xs text-neutral-400">No matching exercise</div>
           ) : (
             filtered.map((item) => (
               <button
@@ -148,19 +148,19 @@ function ExerciseCombobox({
                   setOpen(false);
                   setQuery("");
                 }}
-                className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-emerald-500/15 ${
-                  item.id === value ? "bg-emerald-500/15 text-white font-medium" : "text-emerald-200"
+                className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-neutral-800 ${
+                  item.id === value ? "bg-neutral-900 text-white font-medium" : "text-neutral-200"
                 }`}
               >
                 <span>{item.name}</span>
-                <span className="ml-2 text-emerald-200">{item.muscle_group}</span>
+                <span className="ml-2 text-neutral-400">{item.muscle_group}</span>
               </button>
             ))
           )}
         </div>
       )}
 
-      <div className="mx-auto my-1 grid max-w-5xl grid-cols-1 gap-5 lg:grid-cols-2 px-4"><PlateBarLoaderVisualizer /><MuscleMapHeatOverlay /></div>
+      <div className="mx-auto mt-6 grid max-w-5xl grid-cols-1 gap-5 lg:grid-cols-2 px-4"><PlateBarLoaderVisualizer /><MuscleMapHeatOverlay /></div>
     </div>
   );
 }
@@ -505,7 +505,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     setStatusMsg(`Saved ${sets.length} sets for ${currentDay.title}.`);
   }
 
-  if (loading) return <p className="text-emerald-200">Loading workout tracker...</p>;
+  if (loading) return <p className="text-neutral-400">Loading workout tracker...</p>;
 
   const deloadSlotsCount = Object.entries(autoReg).filter(
     ([k, v]) => k.startsWith(`${currentDay?.id ?? ""}:`) && v.soreness >= 3
@@ -515,12 +515,12 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   return (
     <div className="flex flex-col gap-2.5">
       <WeekSelector weeks={weeks} activeWeek={activeWeek} onSelectWeek={setActiveWeek} onAddWeek={addNextWeek} label="Week" onDeleteWeek={deleteWeek} />
-      <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3">
+      <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3">
         
         <div className="flex flex-wrap gap-2">
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 -mt-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
   type="button"
@@ -539,14 +539,14 @@ export default function WorkoutClient({ userId }: { userId: string }) {
       {statusMsg && <p className="text-sm text-emerald-400">{statusMsg}</p>}
 
       {/* Unified Day + Workout selector */}
-      <div className="flex flex-col gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3 sm:flex-row sm:items-end sm:gap-3">
-        <label className="flex flex-1 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-200">
+      <div className="flex flex-col gap-2 rounded-xl border border-neutral-800 bg-neutral-950/80 p-3 sm:flex-row sm:items-end sm:gap-3">
+        <label className="flex flex-1 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
           <span>Day</span>
           <select
             aria-label="Select day"
             value={selectedDayIndex}
             onChange={(e) => setSelectedDayIndex(Number(e.target.value))}
-            className="w-full rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-sm font-medium text-white outline-none focus:border-emerald-400"
+            className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm font-medium text-white outline-none focus:border-emerald-400"
           >
             {activeSchedule?.schedule_days.map((day) => (
               <option key={day.id} value={day.day_index}>
@@ -556,13 +556,13 @@ export default function WorkoutClient({ userId }: { userId: string }) {
           </select>
         </label>
         {currentDay && (
-          <label className="flex flex-1 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-200">
+          <label className="flex flex-1 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
             <span>Workout</span>
             <select
               aria-label="Change workout split for selected day"
               value={DAY_SPLIT_OPTIONS.find((opt) => (currentDay.title ?? "").includes(opt)) ?? "Push"}
               onChange={(e) => { void updateDayLabel(currentDay.id, e.target.value); }}
-              className="w-full rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-sm font-medium text-white outline-none focus:border-emerald-400"
+              className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm font-medium text-white outline-none focus:border-emerald-400"
             >
               {DAY_SPLIT_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>{opt}</option>
@@ -578,7 +578,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
           {currentDay?.routine_slots.map((slot) => {
             const ex = exerciseById(slot.exercise_id);
             return (
-              <div key={slot.id} className="p-5 rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-200 flex flex-col gap-3">
+              <div key={slot.id} className="p-5 rounded-xl border border-neutral-800 bg-neutral-950/60 text-neutral-200 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                   <input
@@ -597,13 +597,13 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") e.currentTarget.blur();
                     }}
-                    className="bg-emerald-500/15 text-emerald-200 border border-emerald-500/30 hover:border-emerald-500/30 focus:border-white rounded-lg px-3 py-1.5 text-sm font-semibold outline-none w-full max-w-xs"
+                    className="bg-neutral-900 text-neutral-100 border border-neutral-700 hover:border-neutral-500 focus:border-white rounded-lg px-3 py-1.5 text-sm font-semibold outline-none w-full max-w-xs"
                   />
               <RestTimerControl defaultSeconds={slot.rest_seconds || 150} slotLabel={(slot as { exercise_name?: string; name?: string }).exercise_name || (slot as { name?: string }).name || "Exercise"} />
                   </div>
-                  <button onClick={() => addSetToSlot(slot)} className="px-3 py-1 rounded border border-emerald-500/30 text-xs">+ Add Set</button>
+                  <button onClick={() => addSetToSlot(slot)} className="px-3 py-1 rounded border border-neutral-700 text-xs">+ Add Set</button>
                 </div>
-                {ex?.default_cue && <p className="text-xs text-emerald-200">Cue: {slot.cue_override || ex.default_cue}</p>}
+                {ex?.default_cue && <p className="text-xs text-neutral-400">Cue: {slot.cue_override || ex.default_cue}</p>}
                 {/* Mobile set cards (< 640px): zero vertical target towers, zero horizontal crush */}
                 <div className="flex flex-col gap-2.5 sm:hidden">
                   {slot.prescribed_sets.map((ps) => {
@@ -617,10 +617,10 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                     const t = String((ps as { set_type?: string }).set_type || "").toUpperCase().replace(/\s+/g, "_");
                     const rirLabel = ps.target_rir !== null && ps.target_rir !== undefined ? ` @ ${ps.target_rir} RIR` : "";
                     return (
-                      <div key={`m-${ps.id}`} className="rounded-xl border border-white/10 bg-emerald-500/15 p-3 flex flex-col gap-2.5">
+                      <div key={`m-${ps.id}`} className="rounded-xl border border-white/10 bg-neutral-950/90 p-3 flex flex-col gap-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-xs font-semibold text-emerald-200 tabular-nums-ui shrink-0">#{ps.set_number}</span>
+                            <span className="text-xs font-semibold text-neutral-400 tabular-nums-ui shrink-0">#{ps.set_number}</span>
                             <select
                               aria-label="Set type"
                               value={ps.set_type === "N" ? "WK" : (ps.set_type || "WK")}
@@ -635,14 +635,14 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             </select>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-emerald-200 whitespace-nowrap tabular-nums-ui">
+                            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-neutral-300 whitespace-nowrap tabular-nums-ui">
                               {ps.target_reps_min}–{ps.target_reps_max}{rirLabel}
                             </span>
                             <button
                               type="button"
                               onClick={() => void deleteSetFromSlot(slot, ps.set_number)}
                               title="Delete set"
-                              className="px-2 py-0.5 rounded border border-emerald-500/30 text-emerald-200 hover:border-emerald-500/30 hover:text-emerald-200 text-xs"
+                              className="px-2 py-0.5 rounded border border-neutral-700 text-neutral-300 hover:border-red-500/70 hover:text-red-300 text-xs"
                             >
                               ×
                             </button>
@@ -650,7 +650,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                         </div>
 
                         <div className="grid grid-cols-4 gap-2">
-                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-emerald-200">
+                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
                             <span>{unit}</span>
                             <input
                               type="number"
@@ -661,7 +661,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                               className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-400/60"
                             />
                           </label>
-                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-emerald-200">
+                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
                             <span>Reps</span>
                             <input
                               type="number"
@@ -671,7 +671,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                               className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-400/60"
                             />
                           </label>
-                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-emerald-200">
+                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
                             <span>RIR</span>
                             <input
                               type="number"
@@ -682,7 +682,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                               className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-400/60"
                             />
                           </label>
-                          <label className="flex flex-col items-center justify-between gap-1 text-[10px] uppercase tracking-wider text-emerald-200">
+                          <label className="flex flex-col items-center justify-between gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
                             <span>Done</span>
                             <input
                               type="checkbox"
@@ -790,7 +790,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                               setLogs((p) => ({ ...p, [key]: { ...draft, done: checked } }));
                               if (checked) setRestSecondsLeft(slot.rest_seconds || 150);
                             }} /></td>
-                          <td><button type="button" onClick={() => void deleteSetFromSlot(slot, ps.set_number)} title="Delete set" className="px-2 py-0.5 rounded border border-emerald-500/30 text-emerald-200 hover:border-emerald-500/30 hover:text-emerald-200 text-xs">×</button></td>
+                          <td><button type="button" onClick={() => void deleteSetFromSlot(slot, ps.set_number)} title="Delete set" className="px-2 py-0.5 rounded border border-neutral-700 text-neutral-300 hover:border-red-500/70 hover:text-red-300 text-xs">×</button></td>
                           </tr>
                 {(() => {
                   const t = String((ps as { set_type?: string }).set_type || "").toUpperCase().replace(/\s+/g, "_");
@@ -809,7 +809,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
               </div>
             );
           })}
-          <button onClick={addSlot} className="p-4 rounded-xl border border-dashed border-emerald-500/30 text-sm text-emerald-200 hover:border-emerald-500/30">
+          <button onClick={addSlot} className="p-4 rounded-xl border border-dashed border-neutral-700 text-sm text-neutral-300 hover:border-neutral-500">
             + Add Exercise Slot
           </button>
 

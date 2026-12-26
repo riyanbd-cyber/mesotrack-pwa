@@ -56,7 +56,7 @@ function AuthForm() {
         setSpot({ x: e.clientX - r.left, y: e.clientY - r.top });
       }}
       onMouseLeave={() => setSpot({ x: -500, y: -500 })}
-      className="relative min-h-screen w-full overflow-hidden bg-[#09090b] text-emerald-200"
+      className="relative min-h-screen w-full overflow-hidden bg-[#09090b] text-zinc-100"
     >
       <div
         className="pointer-events-none fixed inset-0 opacity-[0.04]"
@@ -77,34 +77,34 @@ function AuthForm() {
       <div className="relative z-10 mx-auto flex min-h-screen max-w-md items-center justify-center px-4 py-8">
         <section className="relative flex w-full justify-center">
           <div className="pointer-events-none absolute -inset-2 rounded-3xl bg-emerald-500/15 blur-2xl lg:hidden" />
-          <div className="relative w-full max-w-md rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-8">
+          <div className="relative w-full max-w-md rounded-2xl border border-zinc-800/90 bg-zinc-950/80 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-8">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-semibold tracking-tight text-white">
                   {mode === 'signup' ? 'Create account' : 'Welcome back'}
                 </h2>
-                <p className="mt-1 text-xs text-emerald-200">
+                <p className="mt-1 text-xs text-zinc-400">
                   {mode === 'signup' ? 'Start tracking your next mesocycle.' : 'Sign in to your training & check-in hub.'}
                 </p>
               </div>
               <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-sm font-bold text-emerald-400">M</div>
             </div>
-            <div className="mb-6 grid grid-cols-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-1">
-              <button type="button" onClick={() => { setMode('login'); setMessage(null); }} className={`rounded-lg py-2 text-xs font-semibold transition ${mode === 'login' ? 'bg-emerald-500/15 text-white shadow-sm' : 'text-emerald-200'}`}>Log In</button>
-              <button type="button" onClick={() => { setMode('signup'); setMessage(null); }} className={`rounded-lg py-2 text-xs font-semibold transition ${mode === 'signup' ? 'bg-emerald-500/15 text-white shadow-sm' : 'text-emerald-200'}`}>Sign Up</button>
+            <div className="mb-6 grid grid-cols-2 rounded-xl border border-zinc-800 bg-zinc-900/80 p-1">
+              <button type="button" onClick={() => { setMode('login'); setMessage(null); }} className={`rounded-lg py-2 text-xs font-semibold transition ${mode === 'login' ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400'}`}>Log In</button>
+              <button type="button" onClick={() => { setMode('signup'); setMessage(null); }} className={`rounded-lg py-2 text-xs font-semibold transition ${mode === 'signup' ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400'}`}>Sign Up</button>
             </div>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <input type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-2.5 text-sm text-emerald-200 placeholder-zinc-500 outline-none focus:border-emerald-500/70" />
+              <input type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500/70" />
               <div className="relative">
-                <input type={showPassword ? 'text' : 'password'} required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-2.5 pr-14 text-sm text-emerald-200 placeholder-zinc-500 outline-none focus:border-emerald-500/70" />
-                <button type="button" onClick={() => setShowPassword((p) => !p)} className="absolute right-3 top-2.5 text-[11px] font-medium text-emerald-200 hover:text-emerald-400">{showPassword ? 'Hide' : 'Show'}</button>
+                <input type={showPassword ? 'text' : 'password'} required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-xl border border-zinc-800 bg-zinc-900/80 px-3.5 py-2.5 pr-14 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500/70" />
+                <button type="button" onClick={() => setShowPassword((p) => !p)} className="absolute right-3 top-2.5 text-[11px] font-medium text-zinc-400 hover:text-emerald-400">{showPassword ? 'Hide' : 'Show'}</button>
               </div>
-              <button type="submit" disabled={loading} className="mt-1 rounded-xl bg-emerald-400 py-2.5 text-sm font-semibold text-emerald-200 shadow-[0_0_24px_rgba(52,211,153,0.28)] transition hover:bg-emerald-300 disabled:opacity-50">
+              <button type="submit" disabled={loading} className="mt-1 rounded-xl bg-emerald-400 py-2.5 text-sm font-semibold text-zinc-950 shadow-[0_0_24px_rgba(52,211,153,0.28)] transition hover:bg-emerald-300 disabled:opacity-50">
                 {loading ? 'Working...' : mode === 'signup' ? 'Create Account' : 'Enter Workspace →'}
               </button>
-              {message && <p className={`rounded-lg border px-3 py-2 text-xs ${isError ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-200' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'}`}>{message}</p>}
+              {message && <p className={`rounded-lg border px-3 py-2 text-xs ${isError ? 'border-amber-500/30 bg-amber-500/10 text-amber-300' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'}`}>{message}</p>}
             </form>
-            <p className="mt-6 text-center text-[11px] text-emerald-200">
+            <p className="mt-6 text-center text-[11px] text-zinc-500">
               {mode === 'signup' ? 'Already have an account? ' : 'New to Meso & Diet? '}
               <button
                 type="button"
@@ -126,7 +126,7 @@ function AuthForm() {
 
 export default function AuthPage() {
   return (
-    <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-[#09090b] text-sm text-emerald-200">Loading...</main>}>
+    <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-[#09090b] text-sm text-zinc-400">Loading...</main>}>
       <AuthForm />
     </Suspense>
   );

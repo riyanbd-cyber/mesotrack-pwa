@@ -81,10 +81,10 @@ function WheelPicker<T extends string | number>({
                 active
                   ? isDark
                     ? 'scale-105 font-semibold text-white'
-                    : 'scale-105 font-semibold text-emerald-200'
+                    : 'scale-105 font-semibold text-slate-950'
                   : isDark
                     ? 'text-white/40'
-                    : 'text-emerald-200'
+                    : 'text-slate-400'
               }`}
             >
               {format(opt)}
@@ -182,11 +182,11 @@ export default function FitnessOnboardingFlow() {
 
   const shellClass = isDark
     ? 'bg-[#070A09] text-white'
-    : 'bg-[#F3F6F4] text-emerald-200';
+    : 'bg-[#F3F6F4] text-slate-950';
   const cardClass = isDark
     ? 'bg-[#121715] border-white/10'
-    : 'bg-white border-emerald-500/30 shadow-sm';
-  const mutedClass = isDark ? 'text-white/60' : 'text-emerald-200';
+    : 'bg-white border-slate-900/10 shadow-sm';
+  const mutedClass = isDark ? 'text-white/60' : 'text-slate-600';
   const ctaClass = isDark
     ? 'bg-[#22C55E] text-[#052E16] hover:bg-[#34D399]'
     : 'bg-[#16A34A] text-white hover:bg-[#15803D]';
@@ -204,7 +204,7 @@ export default function FitnessOnboardingFlow() {
               className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border text-base ${
                 isDark
                   ? 'border-white/15 bg-white/5 text-white'
-                  : 'border-emerald-500/30 bg-emerald-500/15 text-emerald-200'
+                  : 'border-slate-900/15 bg-slate-100 text-slate-900'
               }`}
             >
               ‹
@@ -215,7 +215,7 @@ export default function FitnessOnboardingFlow() {
               className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
                 isDark
                   ? 'border-white/15 text-white/80 hover:bg-white/5'
-                  : 'border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/15'
+                  : 'border-slate-900/15 text-slate-700 hover:bg-slate-100'
               }`}
             >
               Website
@@ -236,7 +236,7 @@ export default function FitnessOnboardingFlow() {
                       : 'w-5 bg-[#16A34A]'
                     : isDark
                       ? 'w-1.5 bg-white/20'
-                      : 'w-1.5 bg-emerald-500/15'
+                      : 'w-1.5 bg-slate-300'
                 }`}
               />
             ))}
@@ -305,7 +305,7 @@ export default function FitnessOnboardingFlow() {
               className={`mt-5 divide-y rounded-2xl border ${
                 isDark
                   ? 'divide-white/10 border-white/10 bg-black/30'
-                  : 'divide-slate-200 border-emerald-500/30 bg-emerald-500/15'
+                  : 'divide-slate-200 border-slate-200 bg-slate-50'
               }`}
             >
               {(
@@ -425,7 +425,7 @@ export default function FitnessOnboardingFlow() {
 
             <div
               className={`mt-8 grid grid-cols-3 rounded-xl p-1 text-xs font-semibold ${
-                isDark ? 'bg-white/10' : 'bg-emerald-500/15'
+                isDark ? 'bg-white/10' : 'bg-slate-200/80'
               }`}
             >
               {(['Lose', 'Maintain', 'Gain'] as const).map((option) => (
@@ -437,7 +437,7 @@ export default function FitnessOnboardingFlow() {
                     goal === option
                       ? isDark
                         ? 'bg-white/20 text-white'
-                        : 'bg-white text-emerald-200 shadow-xs'
+                        : 'bg-white text-slate-950 shadow-xs'
                       : mutedClass
                   }`}
                 >
@@ -455,7 +455,7 @@ export default function FitnessOnboardingFlow() {
                     type="button"
                     onClick={() => setGoal(option)}
                     className={`cursor-pointer px-1 py-1 transition ${
-                      isDark ? 'divide-white/10 border-white/10' : 'divide-slate-200 border-emerald-500/30'
+                      isDark ? 'divide-white/10 border-white/10' : 'divide-slate-200 border-slate-200'
                     }`}
                   >
                     <div
@@ -480,7 +480,7 @@ export default function FitnessOnboardingFlow() {
           <div className="my-auto py-8 text-center">
             <div
               className={`mx-auto mb-8 flex items-center gap-3 rounded-2xl border p-4 text-left ${
-                isDark ? 'border-white/15 bg-white/10' : 'border-emerald-500/30 bg-emerald-500/15'
+                isDark ? 'border-white/15 bg-white/10' : 'border-slate-200 bg-slate-50'
               }`}
             >
               <span
@@ -591,7 +591,7 @@ export default function FitnessOnboardingFlow() {
             className={`grid grid-cols-4 gap-1 rounded-full border p-1 text-[11px] font-medium ${
               isDark
                 ? 'border-white/15 bg-black/70 backdrop-blur-xl'
-                : 'border-emerald-500/30 bg-white/90 backdrop-blur-xl'
+                : 'border-slate-200 bg-white/90 backdrop-blur-xl'
             }`}
           >
             {(['Summary', 'Meso+', 'Workout', 'Coach'] as const).map((tab) => (

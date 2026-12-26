@@ -118,7 +118,7 @@ export function WeekSelector({
                   onClick={() => handleDelete(wk)}
                   title={`Delete Week ${wk}`}
                   aria-label={`Delete Week ${wk}`}
-                  className="pr-2 pl-0.5 py-1 text-[11px] font-bold opacity-65 hover:opacity-100 hover:text-emerald-200 cursor-pointer"
+                  className="pr-2 pl-0.5 py-1 text-[11px] font-bold opacity-65 hover:opacity-100 hover:text-rose-300 cursor-pointer"
                 >
                   ×
                 </button>
@@ -133,7 +133,7 @@ export function WeekSelector({
           <button
             type="button"
             onClick={() => handleDelete(activeWeek)}
-            className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-200 hover:bg-emerald-500/15 transition cursor-pointer"
+            className="rounded-lg border border-rose-400/35 bg-rose-500/10 px-2.5 py-1 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition cursor-pointer"
           >
             Delete Week {activeWeek}
           </button>

@@ -14,7 +14,7 @@ async function WorkoutGate() {
 
 export default function WorkoutPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen p-6 text-sm text-emerald-200">Loading workout tracker...</div>}>
+    <Suspense fallback={<div className="min-h-screen p-6 text-sm text-zinc-400">Loading workout tracker...</div>}>
       <WorkoutGate />
     </Suspense>
   );

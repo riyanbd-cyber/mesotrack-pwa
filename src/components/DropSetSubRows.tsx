@@ -72,11 +72,11 @@ export function DropSetSubRows({
   }, 0);
 
   return (
-    <tr className="bg-[#0b1016]/90 border-b border-emerald-500/30">
+    <tr className="bg-[#0b1016]/90 border-b border-amber-400/20">
       <td colSpan={colSpan} className="px-3 py-2 pl-9">
-        <div className="flex flex-col gap-1.5 border-l-2 border-emerald-500/30 pl-3">
+        <div className="flex flex-col gap-1.5 border-l-2 border-amber-400/50 pl-3">
           <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
-            <span className="font-bold uppercase tracking-wider text-emerald-200">
+            <span className="font-bold uppercase tracking-wider text-amber-300">
               Drop Chain ({legs.length} {legs.length === 1 ? "drop" : "drops"})
             </span>
             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
@@ -89,7 +89,7 @@ export function DropSetSubRows({
                 <button
                   type="button"
                   onClick={addDrop}
-                  className="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-200 hover:bg-emerald-500/15 cursor-pointer"
+                  className="rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
                 >
                   + Add Drop
                 </button>
@@ -99,7 +99,7 @@ export function DropSetSubRows({
 
           {legs.map((leg, idx) => (
             <div key={idx} className="flex flex-wrap items-center gap-1.5 min-w-0 flex-wrap text-xs">
-              <span className="w-8 font-extrabold text-emerald-200 tabular-nums-ui">
+              <span className="w-8 font-extrabold text-amber-300 tabular-nums-ui">
                 ↓{idx + 1}
               </span>
               <input
@@ -123,7 +123,7 @@ export function DropSetSubRows({
               <button
                 type="button"
                 onClick={() => removeLeg(idx)}
-                className="ml-auto rounded-md border border-white/10 px-2 py-0.5 text-[11px] text-[#9AA4B2] hover:text-emerald-200 cursor-pointer"
+                className="ml-auto rounded-md border border-white/10 px-2 py-0.5 text-[11px] text-[#9AA4B2] hover:text-rose-200 cursor-pointer"
                 title="Remove drop"
               >
                 ×

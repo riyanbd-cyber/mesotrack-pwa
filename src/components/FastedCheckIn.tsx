@@ -262,25 +262,25 @@ export default function FastedCheckIn({
 
   return (
     <div className={compactButton ? 'fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm' : ''}>
-      <div className={compactButton ? 'relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-4 shadow-2xl' : ''}>
+      <div className={compactButton ? 'relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl' : ''}>
         {compactButton && (
-          <div className="mb-3 flex items-center justify-between border-b border-emerald-500/30 pb-2">
+          <div className="mb-3 flex items-center justify-between border-b border-zinc-800 pb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
               {buttonLabel}
             </span>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-200 hover:bg-emerald-500/15"
+              className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
             >
               Close
             </button>
           </div>
         )}
-    <div className="rounded-2xl border border-emerald-500/30 bg-[#111618] p-5 space-y-4">
+    <div className="rounded-2xl border border-zinc-800 bg-[#111618] p-5 space-y-4">
       <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={onFileSelected} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-500/30 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 pb-3">
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-bold text-white">Fasted Physique Check-Ins · {clientName}</h2>
@@ -290,7 +290,7 @@ export default function FastedCheckIn({
               </span>
             )}
           </div>
-          <p className="text-xs text-emerald-200 mt-0.5">
+          <p className="text-xs text-zinc-400 mt-0.5">
             {isCoach
               ? 'Scroll sideways to compare Front, Right, Back & Left from Week 1 to Week 20+.'
               : 'Upload your 4 fasted morning photos using the camera framing guide.'}
@@ -299,12 +299,12 @@ export default function FastedCheckIn({
 
         <div className="flex flex-wrap items-center gap-2">
           {isCoach && (
-            <label className="flex items-center gap-2 text-xs text-emerald-200">
+            <label className="flex items-center gap-2 text-xs text-zinc-400">
               <span>Check-In Day:</span>
               <select
                 value={checkInDay}
                 onChange={(e) => onCheckInDayChange(Number(e.target.value) as DayNumber)}
-                className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 text-xs font-semibold text-white"
+                className="rounded-lg bg-zinc-950 border border-amber-500/40 px-2.5 py-1.5 text-xs font-semibold text-white"
               >
                 {([1, 2, 3, 4, 5, 6, 7] as DayNumber[]).map((d) => (
                   <option key={d} value={d}>Day {d}</option>
@@ -315,7 +315,7 @@ export default function FastedCheckIn({
           <button
             type="button"
             onClick={addWeek}
-            className="rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-black hover:bg-emerald-500/15"
+            className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-black hover:bg-amber-300"
           >
             + Add Week
           </button>
@@ -329,7 +329,7 @@ export default function FastedCheckIn({
               <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
                 Week {currentWeek.weekNumber} Fasted Upload · Day {checkInDay}
               </p>
-              <p className="text-[11px] text-emerald-200">
+              <p className="text-[11px] text-zinc-400">
                 Take photos fasted in consistent lighting with the framing silhouette.
               </p>
             </div>
@@ -343,7 +343,7 @@ export default function FastedCheckIn({
                 )
               }
               placeholder="Fasted kg"
-              className="w-28 rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 text-xs text-white"
+              className="w-28 rounded-lg bg-zinc-950 border border-zinc-700 px-2.5 py-1.5 text-xs text-white"
             />
           </div>
 
@@ -351,9 +351,9 @@ export default function FastedCheckIn({
             {ANGLES.map((angle) => {
               const photo = currentWeek.photos[angle.key];
               return (
-                <div key={angle.key} className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-2 flex flex-col gap-2">
-                  <p className="text-[11px] font-semibold text-emerald-200 text-center">{angle.label}</p>
-                  <div className="aspect-[3/4] w-full rounded-lg bg-emerald-500/15 overflow-hidden flex items-center justify-center">
+                <div key={angle.key} className="rounded-xl border border-zinc-800 bg-zinc-950 p-2 flex flex-col gap-2">
+                  <p className="text-[11px] font-semibold text-zinc-200 text-center">{angle.label}</p>
+                  <div className="aspect-[3/4] w-full rounded-lg bg-zinc-900 overflow-hidden flex items-center justify-center">
                     {photo ? (
                       <img
                         src={photo}
@@ -362,7 +362,7 @@ export default function FastedCheckIn({
                         className="h-full w-full object-cover cursor-pointer"
                       />
                     ) : (
-                      <span className="text-[10px] text-emerald-200">No photo</span>
+                      <span className="text-[10px] text-zinc-500">No photo</span>
                     )}
                   </div>
                   <button
@@ -375,7 +375,7 @@ export default function FastedCheckIn({
                   <button
                     type="button"
                     onClick={() => triggerGalleryUpload(currentWeek.weekNumber, angle.key)}
-                    className="rounded-lg border border-emerald-500/30 py-1 text-[10px] text-emerald-200 hover:border-emerald-500/30"
+                    className="rounded-lg border border-zinc-700 py-1 text-[10px] text-zinc-300 hover:border-zinc-500"
                   >
                     Upload Gallery
                   </button>
@@ -383,7 +383,7 @@ export default function FastedCheckIn({
                     <button
                       type="button"
                       onClick={() => removePhoto(currentWeek.weekNumber, angle.key)}
-                      className="rounded-lg border border-emerald-500/30 py-1 text-[10px] text-emerald-200 hover:bg-emerald-500/15"
+                      className="rounded-lg border border-red-500/40 py-1 text-[10px] text-red-400 hover:bg-red-500/10"
                     >
                       Remove Photo
                     </button>
@@ -396,32 +396,32 @@ export default function FastedCheckIn({
       )}
 
       <div className="overflow-x-auto pb-2">
-        <div className="min-w-max border border-emerald-500/30 rounded-xl overflow-hidden">
-          <div className="flex border-b border-emerald-500/30 bg-emerald-500/15">
-            <div className="sticky left-0 z-10 w-24 shrink-0 border-r border-emerald-500/30 bg-emerald-500/15 p-3 flex items-center">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200">Angle</span>
+        <div className="min-w-max border border-zinc-800 rounded-xl overflow-hidden">
+          <div className="flex border-b border-zinc-800 bg-zinc-950">
+            <div className="sticky left-0 z-10 w-24 shrink-0 border-r border-zinc-800 bg-zinc-950 p-3 flex items-center">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Angle</span>
             </div>
             {weeks.map((week) => (
-              <div key={week.weekNumber} className="w-36 shrink-0 border-r border-emerald-500/30 p-2.5 space-y-1 last:border-r-0">
+              <div key={week.weekNumber} className="w-36 shrink-0 border-r border-zinc-800/80 p-2.5 space-y-1 last:border-r-0">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white">Week {week.weekNumber}</span>
                   <span className="text-[10px] text-emerald-400 font-semibold">{week.weight ? `${week.weight} kg` : '—'}</span>
                 </div>
-                <p className="text-[10px] text-emerald-200">{week.date}</p>
+                <p className="text-[10px] text-zinc-500">{week.date}</p>
               </div>
             ))}
           </div>
 
           {ANGLES.map((angle) => (
-            <div key={angle.key} className="flex border-b border-emerald-500/30 last:border-b-0 bg-[#0d1113]">
-              <div className="sticky left-0 z-10 w-24 shrink-0 border-r border-emerald-500/30 bg-[#111618] p-3 flex items-center">
-                <span className="text-xs font-semibold text-emerald-200">{angle.label}</span>
+            <div key={angle.key} className="flex border-b border-zinc-800/70 last:border-b-0 bg-[#0d1113]">
+              <div className="sticky left-0 z-10 w-24 shrink-0 border-r border-zinc-800 bg-[#111618] p-3 flex items-center">
+                <span className="text-xs font-semibold text-zinc-200">{angle.label}</span>
               </div>
               {weeks.map((week) => {
                 const photo = week.photos[angle.key];
                 return (
-                  <div key={`${week.weekNumber}-${angle.key}`} className="w-36 shrink-0 border-r border-emerald-500/30 p-2 last:border-r-0 flex flex-col gap-1.5">
-                    <div className="aspect-[3/4] w-full rounded-lg bg-emerald-500/15 border border-emerald-500/30 overflow-hidden flex items-center justify-center">
+                  <div key={`${week.weekNumber}-${angle.key}`} className="w-36 shrink-0 border-r border-zinc-800/60 p-2 last:border-r-0 flex flex-col gap-1.5">
+                    <div className="aspect-[3/4] w-full rounded-lg bg-zinc-950 border border-zinc-800/80 overflow-hidden flex items-center justify-center">
                       {photo ? (
                         <img
                           src={photo}
@@ -430,21 +430,21 @@ export default function FastedCheckIn({
                           className="h-full w-full object-cover cursor-pointer"
                         />
                       ) : (
-                        <span className="text-[10px] text-emerald-200">Empty</span>
+                        <span className="text-[10px] text-zinc-600">Empty</span>
                       )}
                     </div>
                     <div className="flex gap-1">
                       <button
                         type="button"
                         onClick={() => setCameraTarget({ weekNumber: week.weekNumber, angle: angle.key })}
-                        className="flex-1 rounded bg-emerald-500/15 border border-emerald-500/30 py-1 text-[10px] text-emerald-200 hover:border-emerald-500/50 hover:text-emerald-300"
+                        className="flex-1 rounded bg-zinc-900 border border-zinc-800 py-1 text-[10px] text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-300"
                       >
                         Cam
                       </button>
                       <button
                         type="button"
                         onClick={() => triggerGalleryUpload(week.weekNumber, angle.key)}
-                        className="flex-1 rounded bg-emerald-500/15 border border-emerald-500/30 py-1 text-[10px] text-emerald-200 hover:border-emerald-500/30 hover:text-emerald-200"
+                        className="flex-1 rounded bg-zinc-900 border border-zinc-800 py-1 text-[10px] text-zinc-300 hover:border-amber-500/50 hover:text-amber-300"
                       >
                         Upload
                       </button>
@@ -453,7 +453,7 @@ export default function FastedCheckIn({
                       <button
                         type="button"
                         onClick={() => removePhoto(week.weekNumber, angle.key)}
-                        className="w-full rounded bg-emerald-500/15 border border-emerald-500/30 py-1 text-[10px] text-emerald-200 hover:bg-emerald-500/15"
+                        className="w-full rounded bg-zinc-950 border border-red-500/35 py-1 text-[10px] text-red-400 hover:bg-red-500/10"
                       >
                         Remove
                       </button>
@@ -471,7 +471,7 @@ export default function FastedCheckIn({
           <div className="w-full max-w-md flex items-center justify-between text-xs">
             <div>
               <p className="font-bold text-white">Week {cameraTarget.weekNumber} · {activeAngleMeta?.label} Shot</p>
-              <p className="text-[11px] text-emerald-200">{activeAngleMeta?.tip}</p>
+              <p className="text-[11px] text-zinc-300">{activeAngleMeta?.tip}</p>
             </div>
             <div className="flex items-center gap-2">
               {prevWeekPhoto && (
@@ -480,8 +480,8 @@ export default function FastedCheckIn({
                   onClick={() => setShowGhost((g) => !g)}
                   className={`rounded-lg border px-2.5 py-1.5 font-semibold ${
                     showGhost
-                      ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-200'
-                      : 'border-emerald-500/30 bg-emerald-500/15 text-emerald-200'
+                      ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
+                      : 'border-zinc-700 bg-zinc-900 text-zinc-400'
                   }`}
                 >
                   Ghost: {showGhost ? 'ON' : 'OFF'}
@@ -490,23 +490,23 @@ export default function FastedCheckIn({
               <button
                 type="button"
                 onClick={() => setFacingMode((m) => (m === 'environment' ? 'user' : 'environment'))}
-                className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-emerald-200 font-semibold"
+                className="rounded-lg border border-sky-500/40 bg-zinc-900 px-3 py-1.5 text-sky-300 font-semibold"
               >
                 {facingMode === 'user' ? 'Back Cam' : 'Front Cam'}
               </button>
               <button
                 type="button"
                 onClick={() => setCameraTarget(null)}
-                className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-emerald-200"
+                className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-zinc-200"
               >
                 Close
               </button>
             </div>
           </div>
 
-          <div className="relative flex-1 w-full max-w-md my-3 rounded-2xl overflow-hidden bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+          <div className="relative flex-1 w-full max-w-md my-3 rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800 flex items-center justify-center">
             {camError ? (
-              <p className="text-xs text-emerald-200 text-center px-6">{camError}</p>
+              <p className="text-xs text-amber-300 text-center px-6">{camError}</p>
             ) : (
               <>
                 <video ref={videoRef} autoPlay playsInline muted className={`h-full w-full object-cover ${facingMode === 'user' ? 'scale-x-[-1]' : ''}`} />
@@ -530,13 +530,13 @@ export default function FastedCheckIn({
           </div>
 
           <div className="w-full max-w-md flex items-center justify-between gap-3">
-            <div className="flex gap-1 bg-emerald-500/15 border border-emerald-500/30 rounded-xl p-1 text-xs">
+            <div className="flex gap-1 bg-zinc-900 border border-zinc-800 rounded-xl p-1 text-xs">
               {([0, 5, 10] as const).map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setTimerSec(s)}
-                  className={`px-2.5 py-1 rounded-lg font-semibold ${timerSec === s ? 'bg-emerald-500/15 text-black' : 'text-emerald-200'}`}
+                  className={`px-2.5 py-1 rounded-lg font-semibold ${timerSec === s ? 'bg-amber-400 text-black' : 'text-zinc-400'}`}
                 >
                   {s === 0 ? 'Now' : `${s}s`}
                 </button>
@@ -559,11 +559,11 @@ export default function FastedCheckIn({
           onClick={() => setPreviewImg(null)}
           className="fixed inset-0 z-50 bg-black/85 flex flex-col items-center justify-center p-4"
         >
-          <p className="text-xs font-semibold text-emerald-200 mb-3">{previewImg.title}</p>
+          <p className="text-xs font-semibold text-zinc-200 mb-3">{previewImg.title}</p>
           <img
             src={previewImg.url}
             alt={previewImg.title}
-            className="max-h-[80vh] max-w-full rounded-xl border border-emerald-500/30 object-contain"
+            className="max-h-[80vh] max-w-full rounded-xl border border-zinc-700 object-contain"
           />
         </div>
       )}

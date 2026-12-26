@@ -323,7 +323,7 @@ export function RestTimerControl({
               <button
                 type="button"
                 onClick={stopTimer}
-                className="flex-1 rounded-lg border border-emerald-500/30 bg-emerald-500/15 py-1.5 text-xs font-bold text-emerald-200 cursor-pointer"
+                className="flex-1 rounded-lg border border-rose-400/35 bg-rose-500/15 py-1.5 text-xs font-bold text-rose-200 cursor-pointer"
               >
                 Stop
               </button>
