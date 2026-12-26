@@ -216,6 +216,9 @@ export default function DietClient() {
               Your Nutrition Setup
             </h1>
           
+          <Link href="/coach/workspace" className="shrink-0 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25">
+            Coach
+          </Link>
           <form action="/auth/signout" method="POST" className="shrink-0">
             <button type="submit" className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/20 cursor-pointer">
               Sign Out
