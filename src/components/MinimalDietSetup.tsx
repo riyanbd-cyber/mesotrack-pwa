@@ -57,12 +57,12 @@ export default function MinimalDietSetup() {
     return { bmr: r10(bmr), tdee: r10(tdee), bf: Math.max(4, Math.min(45, Number(bf.toFixed(1)))), gc, cal, pro, carb, fat };
   }, [p]);
   const d = theme === 'dark';
-  const shell = d ? 'bg-[#070A09] text-white' : 'bg-[#F3F6F4] text-slate-950';
-  const card = d ? 'bg-[#121715] border-white/10' : 'bg-white border-slate-900/10 shadow-sm';
-  const muted = d ? 'text-white/60' : 'text-slate-600';
-  const cta = d ? 'bg-[#22C55E] text-[#052E16]' : 'bg-[#16A34A] text-white';
-  const pill = d ? 'bg-white/20 text-white' : 'bg-white text-slate-950 shadow-xs';
-  const seg = d ? 'bg-white/10' : 'bg-slate-200/80';
+  const shell = d ? 'bg-[#070A09] text-[#34d399]' : 'bg-[#F3F6F4] text-[#050706]';
+  const card = d ? 'bg-[#121715] border-emerald-500/35' : 'bg-[#050706] border-emerald-500/35 shadow-sm';
+  const muted = d ? 'text-[#34d399]' : 'text-[#34d399]';
+  const cta = d ? 'bg-[#22C55E] text-[#052E16]' : 'bg-[#16A34A] text-[#34d399]';
+  const pill = d ? 'bg-[#050706] text-[#34d399]' : 'bg-[#050706] text-[#050706] shadow-xs';
+  const seg = d ? 'bg-[#050706]' : 'bg-slate-200/80';
   const fields = [
     { k: 'heightCm', l: 'Height', u: 'cm', min: 140, max: 215 },
     { k: 'weightKg', l: 'Weight', u: 'kg', min: 40, max: 140 },
@@ -77,7 +77,7 @@ export default function MinimalDietSetup() {
           <div className="flex items-center justify-between gap-2">
             <Link href="/onboarding" className="rounded-full border border-current/15 px-3 py-1.5 text-xs">‹ Onboarding</Link>
             <div className="flex gap-1">{STEPS.map((l, i) => <button key={l} type="button" onClick={() => setStep(i)} className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold ${step === i ? cta : muted}`}>{l}</button>)}</div>
-            <button type="button" onClick={toggle} className="cursor-pointer rounded-full border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold">{d ? 'Light' : 'Dark'}</button>
+            <button type="button" onClick={toggle} className="cursor-pointer rounded-full border border-emerald-500/35 px-3 py-1.5 text-xs font-semibold">{d ? 'Light' : 'Dark'}</button>
           </div>
           {step === 0 && (
             <div className="mt-8 space-y-5">

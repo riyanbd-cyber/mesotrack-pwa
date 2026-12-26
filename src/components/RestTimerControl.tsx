@@ -207,23 +207,23 @@ export function RestTimerControl({
         className={
           "flex min-w-[108px] flex-col items-center justify-center rounded-xl border px-3 py-2 text-center transition cursor-pointer tabular-nums-ui " +
           (finishedAlert
-            ? "animate-bounce border-emerald-300 bg-emerald-500/35 text-emerald-100 shadow-[0_0_32px_rgba(16,185,129,0.75)]"
+            ? "animate-bounce border-emerald-500/35 bg-emerald-500/35 text-[#34d399] shadow-[0_0_32px_rgba(16,185,129,0.75)]"
             : remaining !== null
-            ? "border-emerald-400/80 bg-emerald-500/20 text-emerald-100"
-            : "border-emerald-400/35 bg-[#11171f] text-white hover:border-emerald-300")
+            ? "border-emerald-500/35 bg-emerald-500/20 text-[#34d399]"
+            : "border-emerald-500/35 bg-[#11171f] text-[#34d399] hover:border-emerald-500/35")
         }
       >
-        <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#34d399]">
           {finishedAlert ? "CRUSH NEXT SET!" : remaining !== null ? "RESTING" : "EDIT TIMER"}
         </span>
         <span className="text-sm font-extrabold">{mmss}</span>
       </button>
 
       {open && (
-        <div className="fixed left-1/2 top-1/2 z-50 w-80 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-emerald-400/45 bg-[#0c1116] p-4 shadow-2xl">
+        <div className="fixed left-1/2 top-1/2 z-50 w-80 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-emerald-500/35 bg-[#0c1116] p-4 shadow-2xl">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-[#34d399]">
                 Rest Timer &amp; Call
               </div>
               <div className="text-[11px] text-[#9AA4B2]">{slotLabel}</div>
@@ -231,7 +231,7 @@ export function RestTimerControl({
             <button
               type="button"
               onClick={() => playAlarm(alarmStyle)}
-              className="rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-100 cursor-pointer"
+              className="rounded-lg border border-emerald-500/35 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-[#34d399] cursor-pointer"
             >
               Test Ring
             </button>
@@ -255,8 +255,8 @@ export function RestTimerControl({
                 className={
                   "rounded-lg border py-1.5 font-bold cursor-pointer " +
                   (alarmStyle === id
-                    ? "border-emerald-300 bg-emerald-500/25 text-white"
-                    : "border-white/10 bg-[#141b22] text-[#9AA4B2]")
+                    ? "border-emerald-500/35 bg-emerald-500/25 text-[#34d399]"
+                    : "border-emerald-500/35 bg-[#141b22] text-[#9AA4B2]")
                 }
               >
                 {text}
@@ -264,7 +264,7 @@ export function RestTimerControl({
             ))}
           </div>
 
-          <label className="mt-2.5 flex items-center justify-between rounded-lg border border-white/10 bg-[#121820] px-3 py-2 text-xs text-white cursor-pointer">
+          <label className="mt-2.5 flex items-center justify-between rounded-lg border border-emerald-500/35 bg-[#121820] px-3 py-2 text-xs text-[#34d399] cursor-pointer">
             <span>Repeat ring until I tap</span>
             <input
               type="checkbox"
@@ -296,7 +296,7 @@ export function RestTimerControl({
               onChange={(e) => setCustomMinInput(e.target.value)}
               aria-label="Minutes"
               placeholder="Min"
-              className="w-full rounded-lg border border-white/15 bg-[#080a0d] px-2 py-2 text-center text-xs font-bold text-white tabular-nums-ui"
+              className="w-full rounded-lg border border-emerald-500/35 bg-[#080a0d] px-2 py-2 text-center text-xs font-bold text-[#34d399] tabular-nums-ui"
             />
             <span className="text-xs font-bold text-[#9AA4B2]">:</span>
             <input
@@ -307,11 +307,11 @@ export function RestTimerControl({
               onChange={(e) => setCustomSecPart(e.target.value)}
               aria-label="Seconds"
               placeholder="Sec"
-              className="w-full rounded-lg border border-white/15 bg-[#080a0d] px-2 py-2 text-center text-xs font-bold text-white tabular-nums-ui"
+              className="w-full rounded-lg border border-emerald-500/35 bg-[#080a0d] px-2 py-2 text-center text-xs font-bold text-[#34d399] tabular-nums-ui"
             />
             <button
               type="submit"
-              className="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-extrabold text-[#05110B] cursor-pointer"
+              className="rounded-lg bg-[#34d399] px-3 py-2 text-xs font-extrabold text-[#05110B] cursor-pointer"
             >
               {remaining !== null ? "Stop" : "Start"}
             </button>
@@ -331,7 +331,7 @@ export function RestTimerControl({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="flex-1 rounded-lg border border-white/15 bg-white/5 py-1.5 text-xs font-semibold text-[#C6CED8] cursor-pointer"
+              className="flex-1 rounded-lg border border-emerald-500/35 bg-[#050706] py-1.5 text-xs font-semibold text-[#C6CED8] cursor-pointer"
             >
               Close
             </button>

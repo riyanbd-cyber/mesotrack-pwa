@@ -72,24 +72,24 @@ export function DropSetSubRows({
   }, 0);
 
   return (
-    <tr className="bg-[#0b1016]/90 border-b border-amber-400/20">
+    <tr className="bg-[#050706] border-b border-amber-400/20">
       <td colSpan={colSpan} className="px-3 py-2 pl-9">
         <div className="flex flex-col gap-1.5 border-l-2 border-amber-400/50 pl-3">
           <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
-            <span className="font-bold uppercase tracking-wider text-amber-300">
+            <span className="font-bold uppercase tracking-wider text-[#34d399]">
               Drop Chain ({legs.length} {legs.length === 1 ? "drop" : "drops"})
             </span>
             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
               {totalVolume > 0 && (
                 <span className="text-[#9AA4B2] tabular-nums-ui">
-                  Drop Vol: <strong className="text-white">{totalVolume}</strong> {unit}
+                  Drop Vol: <strong className="text-[#34d399]">{totalVolume}</strong> {unit}
                 </span>
               )}
               {legs.length < 3 && (
                 <button
                   type="button"
                   onClick={addDrop}
-                  className="rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
+                  className="rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-bold text-[#34d399] hover:bg-amber-500/25 cursor-pointer"
                 >
                   + Add Drop
                 </button>
@@ -99,7 +99,7 @@ export function DropSetSubRows({
 
           {legs.map((leg, idx) => (
             <div key={idx} className="flex flex-wrap items-center gap-1.5 min-w-0 flex-wrap text-xs">
-              <span className="w-8 font-extrabold text-amber-300 tabular-nums-ui">
+              <span className="w-8 font-extrabold text-[#34d399] tabular-nums-ui">
                 ↓{idx + 1}
               </span>
               <input
@@ -109,7 +109,7 @@ export function DropSetSubRows({
                 value={leg.load}
                 onChange={(e) => updateLeg(idx, "load", e.target.value)}
                 placeholder={"Load (" + unit + ")"}
-                className="w-24 rounded-md border border-white/15 bg-[#080a0d] px-2 py-1 text-white tabular-nums-ui"
+                className="w-24 rounded-md border border-emerald-500/35 bg-[#080a0d] px-2 py-1 text-[#34d399] tabular-nums-ui"
               />
               <input
                 type="number"
@@ -117,13 +117,13 @@ export function DropSetSubRows({
                 value={leg.reps}
                 onChange={(e) => updateLeg(idx, "reps", e.target.value)}
                 placeholder="Reps"
-                className="w-20 rounded-md border border-white/15 bg-[#080a0d] px-2 py-1 text-white tabular-nums-ui"
+                className="w-20 rounded-md border border-emerald-500/35 bg-[#080a0d] px-2 py-1 text-[#34d399] tabular-nums-ui"
               />
               <span className="text-[11px] text-[#7E8896]">TO FAIL</span>
               <button
                 type="button"
                 onClick={() => removeLeg(idx)}
-                className="ml-auto rounded-md border border-white/10 px-2 py-0.5 text-[11px] text-[#9AA4B2] hover:text-rose-200 cursor-pointer"
+                className="ml-auto rounded-md border border-emerald-500/35 px-2 py-0.5 text-[11px] text-[#9AA4B2] hover:text-rose-200 cursor-pointer"
                 title="Remove drop"
               >
                 ×

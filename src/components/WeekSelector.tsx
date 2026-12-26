@@ -88,7 +88,7 @@ export function WeekSelector({
   }
 
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0b1015]/80 px-3 py-2">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/35 bg-[#050706] px-3 py-2">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#9AA4B2]">
           {label}
@@ -101,8 +101,8 @@ export function WeekSelector({
               key={wk}
               className={`inline-flex items-center rounded-lg border transition ${
                 active
-                  ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)]"
-                  : "border-white/10 bg-[#080a0d] text-[#9AA4B2] hover:border-white/25 hover:text-white"
+                  ? "border-emerald-500/35 bg-emerald-500/20 text-[#34d399] shadow-[0_0_12px_rgba(16,185,129,0.2)]"
+                  : "border-emerald-500/35 bg-[#080a0d] text-[#9AA4B2] hover:border-emerald-500/35 hover:text-[#34d399]"
               }`}
             >
               <button
@@ -141,7 +141,7 @@ export function WeekSelector({
         <button
           type="button"
           onClick={onAddWeek}
-          className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
+          className="rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-[#34d399] hover:bg-emerald-500/25 transition cursor-pointer"
         >
           + Add Week {((weeks[weeks.length - 1] || 1) + 1)}
         </button>

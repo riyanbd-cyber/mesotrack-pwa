@@ -70,7 +70,7 @@ export function TargetRangeControl({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="rounded-lg border border-white/10 bg-[#11151B] px-2.5 py-1 text-xs font-semibold text-white hover:border-emerald-400/60 cursor-pointer tabular-nums-ui"
+        className="rounded-lg border border-emerald-500/35 bg-[#11151B] px-2.5 py-1 text-xs font-semibold text-[#34d399] hover:border-emerald-500/35 cursor-pointer tabular-nums-ui"
         title="Edit rep range and RIR"
       >
         {pref.minReps}–{pref.maxReps} @ {pref.rir} RIR
@@ -79,9 +79,9 @@ export function TargetRangeControl({
       {open && (
         <form
           onSubmit={saveTarget}
-          className="fixed left-1/2 top-1/2 z-50 w-72 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-emerald-400/45 bg-[#0c1116] p-4 shadow-2xl"
+          className="fixed left-1/2 top-1/2 z-50 w-72 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-emerald-500/35 bg-[#0c1116] p-4 shadow-2xl"
         >
-          <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-[#34d399]">
             Edit Target Range
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
@@ -93,7 +93,7 @@ export function TargetRangeControl({
                 max={100}
                 value={minDraft}
                 onChange={(e) => setMinDraft(e.target.value)}
-                className="rounded-lg border border-white/15 bg-[#080a0d] px-2 py-1.5 font-bold text-white tabular-nums-ui"
+                className="rounded-lg border border-emerald-500/35 bg-[#080a0d] px-2 py-1.5 font-bold text-[#34d399] tabular-nums-ui"
               />
             </label>
             <label className="flex flex-col gap-1 text-[#9AA4B2]">
@@ -104,7 +104,7 @@ export function TargetRangeControl({
                 max={100}
                 value={maxDraft}
                 onChange={(e) => setMaxDraft(e.target.value)}
-                className="rounded-lg border border-white/15 bg-[#080a0d] px-2 py-1.5 font-bold text-white tabular-nums-ui"
+                className="rounded-lg border border-emerald-500/35 bg-[#080a0d] px-2 py-1.5 font-bold text-[#34d399] tabular-nums-ui"
               />
             </label>
             <label className="flex flex-col gap-1 text-[#9AA4B2]">
@@ -115,21 +115,21 @@ export function TargetRangeControl({
                 max={10}
                 value={rirDraft}
                 onChange={(e) => setRirDraft(e.target.value)}
-                className="rounded-lg border border-white/15 bg-[#080a0d] px-2 py-1.5 font-bold text-white tabular-nums-ui"
+                className="rounded-lg border border-emerald-500/35 bg-[#080a0d] px-2 py-1.5 font-bold text-[#34d399] tabular-nums-ui"
               />
             </label>
           </div>
           <div className="mt-3 flex gap-2">
             <button
               type="submit"
-              className="flex-1 rounded-lg bg-emerald-400 py-1.5 text-xs font-extrabold text-[#05110B] cursor-pointer"
+              className="flex-1 rounded-lg bg-[#34d399] py-1.5 text-xs font-extrabold text-[#05110B] cursor-pointer"
             >
               Save
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="flex-1 rounded-lg border border-white/15 bg-white/5 py-1.5 text-xs font-semibold text-[#C6CED8] cursor-pointer"
+              className="flex-1 rounded-lg border border-emerald-500/35 bg-[#050706] py-1.5 text-xs font-semibold text-[#C6CED8] cursor-pointer"
             >
               Cancel
             </button>

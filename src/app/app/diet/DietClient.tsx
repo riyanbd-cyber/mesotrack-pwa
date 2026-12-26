@@ -209,7 +209,7 @@ export default function DietClient() {
       <div className="mx-auto max-w-3xl flex flex-col gap-6">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#34d399]">
               MesoTrack · Precision Nutrition
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -217,7 +217,7 @@ export default function DietClient() {
             </h1>
           
           <div className="mt-2 flex items-center gap-2">
-            <Link href="/coach/workspace" className="shrink-0 whitespace-nowrap rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25">
+            <Link href="/coach/workspace" className="shrink-0 whitespace-nowrap rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-[#34d399] hover:bg-emerald-500/25">
               Coach
             </Link>
             <form action="/auth/signout" method="POST" className="shrink-0">
@@ -227,7 +227,7 @@ export default function DietClient() {
           </form>
           </div>
         </div>
-          <Link href={`/app/workout?week=${1}`} className="group flex items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-gradient-to-r from-[#0e241d] via-[#0b1a16] to-[#0c1520] px-4 py-2.5 shadow-[0_10px_28px_-12px_rgba(16,185,129,0.35)] transition-all duration-150 hover:border-emerald-300/60 hover:brightness-110 active:scale-[0.99]"><div className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-400/35 bg-emerald-500/15 text-emerald-300">🏋️</span><div className="leading-tight"><div className="text-sm font-semibold text-white">Workout Portal</div><div className="text-[11px] text-emerald-200/75">Week {1} · Push/Pull/Legs</div></div></div><span className="rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-emerald-200 transition-transform duration-150 group-hover:translate-x-0.5">Train →</span></Link>
+          <Link href={`/app/workout?week=${1}`} className="group flex items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-gradient-to-r from-[#0e241d] via-[#0b1a16] to-[#0c1520] px-4 py-2.5 shadow-[0_10px_28px_-12px_rgba(16,185,129,0.35)] transition-all duration-150 hover:border-emerald-500/35 hover:brightness-110 active:scale-[0.99]"><div className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/35 bg-emerald-500/15 text-[#34d399]">🏋️</span><div className="leading-tight"><div className="text-sm font-semibold text-[#34d399]">Workout Portal</div><div className="text-[11px] text-[#34d399]">Week {1} · Push/Pull/Legs</div></div></div><span className="rounded-md border border-emerald-500/35 bg-[#050706] px-2.5 py-1 text-xs font-medium text-[#34d399] transition-transform duration-150 group-hover:translate-x-0.5">Train →</span></Link>
         </div>
 
         {/* 4-Step Progress Strip */}
@@ -244,10 +244,10 @@ export default function DietClient() {
               onClick={() => setStep(item.n as 1 | 2 | 3 | 4)}
               className={`rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
                 step === item.n
-                  ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-300"
+                  ? "border-emerald-500/35 bg-emerald-500/15 text-[#34d399]"
                   : step > item.n
-                  ? "border-emerald-500/25 bg-[#11151B] text-[#F3F5F8]"
-                  : "border-white/10 bg-[#11151B]/60 text-[#9AA4B2]"
+                  ? "border-emerald-500/35 bg-[#11151B] text-[#F3F5F8]"
+                  : "border-emerald-500/35 bg-[#050706] text-[#9AA4B2]"
               }`}
             >
               {item.label}
@@ -257,16 +257,16 @@ export default function DietClient() {
 
         {/* STEP 1 */}
         {step === 1 && (
-          <div className="rounded-2xl border border-white/10 bg-[#11151B] p-6 flex flex-col gap-5">
+          <div className="rounded-2xl border border-emerald-500/35 bg-[#11151B] p-6 flex flex-col gap-5">
             <div>
               <h2 className="text-lg font-semibold">Step 1: Basic Information</h2>
               <p className="text-xs text-[#9AA4B2] mt-1">
                 Height in feet/inches and tape measurements in inches—just like a local tailor measures.
               </p>
-              <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+              <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-[#34d399]">
                 <span className="mt-0.5 text-sm leading-none">⚠️</span>
                 <p>
-                  <strong className="font-semibold text-amber-300">Empty-stomach rule:</strong> Weigh yourself and take your waist/neck tape measurements first thing in the morning—on an empty stomach, after using the bathroom, and before drinking water or eating. Keep the tape snug but not compressing your skin.
+                  <strong className="font-semibold text-[#34d399]">Empty-stomach rule:</strong> Weigh yourself and take your waist/neck tape measurements first thing in the morning—on an empty stomach, after using the bathroom, and before drinking water or eating. Keep the tape snug but not compressing your skin.
                 </p>
               </div>
               <p className="hidden">
@@ -279,7 +279,7 @@ export default function DietClient() {
                 <select
                   value={profile.sex}
                   onChange={(e) => setProfile({ ...profile, sex: e.target.value as Sex })}
-                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white"
+                  className="rounded-lg border border-emerald-500/35 bg-[#090b0e] px-3 py-2 text-sm text-[#34d399]"
                 >
                   <option value="male">Male</option>
                   <option value="female">Female</option>
@@ -291,12 +291,12 @@ export default function DietClient() {
                   type="number"
                   value={profile.age}
                   onChange={(e) => setProfile({ ...profile, age: Number(e.target.value) || 0 })}
-                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                  className="rounded-lg border border-emerald-500/35 bg-[#090b0e] px-3 py-2 text-sm text-[#34d399] tabular-nums-ui"
                 />
               </label>
               <div className="col-span-2 flex flex-col gap-1 text-xs text-[#9AA4B2]">
                 <span>Height</span>
-                <div className="flex items-center rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 focus-within:border-emerald-400/70 transition">
+                <div className="flex items-center rounded-lg border border-emerald-500/35 bg-[#090b0e] px-3 py-2 focus-within:border-emerald-500/35 transition">
                   <div className="flex flex-1 items-center gap-2 pr-3">
                     <input
                       type="number"
@@ -305,13 +305,13 @@ export default function DietClient() {
                       aria-label="Height feet"
                       value={profile.feet}
                       onChange={(e) => setProfile({ ...profile, feet: Number(e.target.value) || 0 })}
-                      className="w-full bg-transparent text-sm text-white outline-none tabular-nums-ui"
+                      className="w-full bg-transparent text-sm text-[#34d399] outline-none tabular-nums-ui"
                     />
-                    <span className="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                    <span className="shrink-0 rounded bg-[#050706]] px-1.5 py-0.5 text-[11px] font-semibold text-[#34d399]">
                       ft
                     </span>
                   </div>
-                  <span className="h-5 w-px bg-white/15" />
+                  <span className="h-5 w-px bg-[#050706]" />
                   <div className="flex flex-1 items-center gap-2 pl-3">
                     <input
                       type="number"
@@ -320,9 +320,9 @@ export default function DietClient() {
                       aria-label="Height inches"
                       value={profile.inches}
                       onChange={(e) => setProfile({ ...profile, inches: Number(e.target.value) || 0 })}
-                      className="w-full bg-transparent text-sm text-white outline-none tabular-nums-ui"
+                      className="w-full bg-transparent text-sm text-[#34d399] outline-none tabular-nums-ui"
                     />
-                    <span className="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                    <span className="shrink-0 rounded bg-[#050706]] px-1.5 py-0.5 text-[11px] font-semibold text-[#34d399]">
                       in
                     </span>
                   </div>
@@ -338,7 +338,7 @@ export default function DietClient() {
                   step="0.5"
                   value={profile.weightKg}
                   onChange={(e) => setProfile({ ...profile, weightKg: Number(e.target.value) || 0 })}
-                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                  className="rounded-lg border border-emerald-500/35 bg-[#090b0e] px-3 py-2 text-sm text-[#34d399] tabular-nums-ui"
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
@@ -346,7 +346,7 @@ export default function DietClient() {
                 <select
                   value={profile.activity}
                   onChange={(e) => setProfile({ ...profile, activity: Number(e.target.value) })}
-                  className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white"
+                  className="rounded-lg border border-emerald-500/35 bg-[#090b0e] px-3 py-2 text-sm text-[#34d399]"
                 >
                   {ACTIVITY_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -357,8 +357,8 @@ export default function DietClient() {
               </label>
             </div>
 
-            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 flex flex-col gap-3">
-              <p className="text-xs font-semibold text-emerald-300">
+            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/5 p-4 flex flex-col gap-3">
+              <p className="text-xs font-semibold text-[#34d399]">
                 Tape Measurements (for Body Fat % &amp; Lean Body Mass)
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -369,7 +369,7 @@ export default function DietClient() {
                     step="0.5"
                     value={profile.waistIn}
                     onChange={(e) => setProfile({ ...profile, waistIn: Number(e.target.value) || 0 })}
-                    className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                    className="rounded-lg border border-emerald-500/35 bg-[#090b0e] px-3 py-2 text-sm text-[#34d399] tabular-nums-ui"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-[#9AA4B2]">
@@ -379,7 +379,7 @@ export default function DietClient() {
                     step="0.5"
                     value={profile.neckIn}
                     onChange={(e) => setProfile({ ...profile, neckIn: Number(e.target.value) || 0 })}
-                    className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                    className="rounded-lg border border-emerald-500/35 bg-[#090b0e] px-3 py-2 text-sm text-[#34d399] tabular-nums-ui"
                   />
                 </label>
                 {profile.sex === "female" && (
@@ -390,7 +390,7 @@ export default function DietClient() {
                       step="0.5"
                       value={profile.hipIn}
                       onChange={(e) => setProfile({ ...profile, hipIn: Number(e.target.value) || 0 })}
-                      className="rounded-lg border border-white/10 bg-[#090b0e] px-3 py-2 text-sm text-white tabular-nums-ui"
+                      className="rounded-lg border border-emerald-500/35 bg-[#090b0e] px-3 py-2 text-sm text-[#34d399] tabular-nums-ui"
                     />
                   </label>
                 )}
@@ -409,7 +409,7 @@ export default function DietClient() {
 
         {/* STEP 2 */}
         {step === 2 && (
-          <div className="rounded-2xl border border-white/10 bg-[#11151B] p-6 flex flex-col gap-5">
+          <div className="rounded-2xl border border-emerald-500/35 bg-[#11151B] p-6 flex flex-col gap-5">
             <div>
               <h2 className="text-lg font-semibold">Step 2: Your Body Composition &amp; Maintenance</h2>
               <p className="text-xs text-[#9AA4B2] mt-1">
@@ -418,32 +418,32 @@ export default function DietClient() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+              <div className="rounded-xl border border-emerald-500/35 bg-[#090b0e] p-4">
                 <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">Body Fat %</p>
-                <p className="mt-1 text-2xl font-bold text-amber-400 tabular-nums-ui">{metrics.bfPercent}%</p>
+                <p className="mt-1 text-2xl font-bold text-[#34d399] tabular-nums-ui">{metrics.bfPercent}%</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+              <div className="rounded-xl border border-emerald-500/35 bg-[#090b0e] p-4">
                 <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">Lean Body Mass</p>
-                <p className="mt-1 text-2xl font-bold text-emerald-400 tabular-nums-ui">{metrics.leanMassKg} kg</p>
+                <p className="mt-1 text-2xl font-bold text-[#34d399] tabular-nums-ui">{metrics.leanMassKg} kg</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+              <div className="rounded-xl border border-emerald-500/35 bg-[#090b0e] p-4">
                 <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">Fat Mass</p>
-                <p className="mt-1 text-2xl font-bold text-white tabular-nums-ui">{metrics.fatMassKg} kg</p>
+                <p className="mt-1 text-2xl font-bold text-[#34d399] tabular-nums-ui">{metrics.fatMassKg} kg</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+              <div className="rounded-xl border border-emerald-500/35 bg-[#090b0e] p-4">
                 <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">BMI</p>
-                <p className="mt-1 text-2xl font-bold text-white tabular-nums-ui">{metrics.bmi}</p>
+                <p className="mt-1 text-2xl font-bold text-[#34d399] tabular-nums-ui">{metrics.bmi}</p>
                 <p className="text-[11px] text-[#9AA4B2] mt-0.5">{metrics.bmiLabel}</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4">
+              <div className="rounded-xl border border-emerald-500/35 bg-[#090b0e] p-4">
                 <p className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">BMR (Resting)</p>
-                <p className="mt-1 text-2xl font-bold text-white tabular-nums-ui">{metrics.bmr}</p>
+                <p className="mt-1 text-2xl font-bold text-[#34d399] tabular-nums-ui">{metrics.bmr}</p>
                 <p className="text-[11px] text-[#9AA4B2] mt-0.5">kcal / day</p>
               </div>
               <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4">
-                <p className="text-[11px] uppercase tracking-wider text-emerald-300">Maintenance (TDEE)</p>
-                <p className="mt-1 text-2xl font-bold text-emerald-300 tabular-nums-ui">{metrics.tdee}</p>
-                <p className="text-[11px] text-emerald-200/80 mt-0.5">kcal / day to stay same</p>
+                <p className="text-[11px] uppercase tracking-wider text-[#34d399]">Maintenance (TDEE)</p>
+                <p className="mt-1 text-2xl font-bold text-[#34d399] tabular-nums-ui">{metrics.tdee}</p>
+                <p className="text-[11px] text-[#34d399] mt-0.5">kcal / day to stay same</p>
               </div>
             </div>
 
@@ -451,7 +451,7 @@ export default function DietClient() {
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[#9AA4B2] hover:text-white cursor-pointer"
+                className="rounded-xl border border-emerald-500/35 bg-[#050706]] px-4 py-3 text-sm text-[#9AA4B2] hover:text-[#34d399] cursor-pointer"
               >
                 ← Back
               </button>
@@ -468,7 +468,7 @@ export default function DietClient() {
 
         {/* STEP 3 */}
         {step === 3 && (
-          <div className="rounded-2xl border border-white/10 bg-[#11151B] p-6 flex flex-col gap-5">
+          <div className="rounded-2xl border border-emerald-500/35 bg-[#11151B] p-6 flex flex-col gap-5">
             <div>
               <h2 className="text-lg font-semibold">Step 3: What Is Your Goal?</h2>
               <p className="text-xs text-[#9AA4B2] mt-1">
@@ -488,32 +488,32 @@ export default function DietClient() {
                   onClick={() => setProfile({ ...profile, goal: g.id as Goal })}
                   className={`rounded-xl border p-4 text-left transition cursor-pointer ${
                     profile.goal === g.id
-                      ? "border-emerald-400/70 bg-emerald-500/15"
-                      : "border-white/10 bg-[#090b0e] hover:border-white/25"
+                      ? "border-emerald-500/35 bg-emerald-500/15"
+                      : "border-emerald-500/35 bg-[#090b0e] hover:border-emerald-500/35"
                   }`}
                 >
-                  <p className="text-sm font-bold text-white">{g.title}</p>
+                  <p className="text-sm font-bold text-[#34d399]">{g.title}</p>
                   <p className="text-xs text-[#9AA4B2] mt-1">{g.desc}</p>
                 </button>
               ))}
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div className="rounded-xl border border-emerald-500/35 bg-[#090b0e] p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               <div>
                 <p className="text-[11px] uppercase text-[#9AA4B2]">Daily Calories</p>
-                <p className="text-xl font-bold text-emerald-400 tabular-nums-ui">{metrics.targetCalories}</p>
+                <p className="text-xl font-bold text-[#34d399] tabular-nums-ui">{metrics.targetCalories}</p>
               </div>
               <div>
                 <p className="text-[11px] uppercase text-[#9AA4B2]">Protein</p>
-                <p className="text-xl font-bold text-white tabular-nums-ui">{metrics.proteinG}g</p>
+                <p className="text-xl font-bold text-[#34d399] tabular-nums-ui">{metrics.proteinG}g</p>
               </div>
               <div>
                 <p className="text-[11px] uppercase text-[#9AA4B2]">Carbs</p>
-                <p className="text-xl font-bold text-white tabular-nums-ui">{metrics.carbsG}g</p>
+                <p className="text-xl font-bold text-[#34d399] tabular-nums-ui">{metrics.carbsG}g</p>
               </div>
               <div>
                 <p className="text-[11px] uppercase text-[#9AA4B2]">Fat</p>
-                <p className="text-xl font-bold text-white tabular-nums-ui">{metrics.fatG}g</p>
+                <p className="text-xl font-bold text-[#34d399] tabular-nums-ui">{metrics.fatG}g</p>
               </div>
             </div>
 
@@ -521,7 +521,7 @@ export default function DietClient() {
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[#9AA4B2] hover:text-white cursor-pointer"
+                className="rounded-xl border border-emerald-500/35 bg-[#050706]] px-4 py-3 text-sm text-[#9AA4B2] hover:text-[#34d399] cursor-pointer"
               >
                 ← Back
               </button>
@@ -538,24 +538,24 @@ export default function DietClient() {
 
         {/* STEP 4 */}
         {step === 4 && (
-          <div className="rounded-2xl border border-white/10 bg-[#11151B] p-6 flex flex-col gap-5">
+          <div className="rounded-2xl border border-emerald-500/35 bg-[#11151B] p-6 flex flex-col gap-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-lg font-semibold">Step 4: Daily Diet Accountability · <button type="button" onClick={(e) => { e.stopPropagation(); setRawCookedMode((m) => (m === "raw" ? "cooked" : "raw")); }} className="ml-1 rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">{rawCookedMode === "raw" ? "Raw Basis" : "Cooked Basis"}</button></h2>
+                <h2 className="text-lg font-semibold">Step 4: Daily Diet Accountability · <button type="button" onClick={(e) => { e.stopPropagation(); setRawCookedMode((m) => (m === "raw" ? "cooked" : "raw")); }} className="ml-1 rounded-md border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-[#34d399]">{rawCookedMode === "raw" ? "Raw Basis" : "Cooked Basis"}</button></h2>
                 <p className="text-xs text-[#9AA4B2] mt-1">
-                  Target: <span className="text-emerald-300 font-semibold tabular-nums-ui">{metrics.targetCalories} kcal</span> · {metrics.proteinG}g P · {metrics.carbsG}g C · {metrics.fatG}g F · {metrics.waterL}L water/day
+                  Target: <span className="text-[#34d399] font-semibold tabular-nums-ui">{metrics.targetCalories} kcal</span> · {metrics.proteinG}g P · {metrics.carbsG}g C · {metrics.fatG}g F · {metrics.waterL}L water/day
                 </p>
               </div>
               <button
                 type="button"
                 onClick={savePlan}
-                className="rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
+                className="rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-[#34d399] hover:bg-emerald-500/25 cursor-pointer"
               >
                 Save Plan
               </button>
             </div>
 
-            {savedMsg && <p className="text-xs text-emerald-400">{savedMsg}</p>}
+            {savedMsg && <p className="text-xs text-[#34d399]">{savedMsg}</p>}
 
 
                   <DailyDietTracker key={`${dietWeek}-${metrics.targetCalories}-${metrics.proteinG}-${metrics.carbsG}-${metrics.fatG}`} week={dietWeek} targetMacros={{ kcal: Math.round(metrics.targetCalories), p: Math.round(metrics.proteinG), c: Math.round(metrics.carbsG), f: Math.round(metrics.fatG) }} plan={buildDietPlanSnapshot(dietWeek, "raw", { kcal: Math.round(metrics.targetCalories), p: Math.round(metrics.proteinG), c: Math.round(metrics.carbsG), f: Math.round(metrics.fatG) })} />
@@ -563,14 +563,14 @@ export default function DietClient() {
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[#9AA4B2] hover:text-white cursor-pointer"
+                className="rounded-xl border border-emerald-500/35 bg-[#050706]] px-4 py-3 text-sm text-[#9AA4B2] hover:text-[#34d399] cursor-pointer"
               >
                 ← Adjust Goal
               </button>
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[#9AA4B2] hover:text-white cursor-pointer"
+                className="rounded-xl border border-emerald-500/35 bg-[#050706]] px-4 py-3 text-sm text-[#9AA4B2] hover:text-[#34d399] cursor-pointer"
               >
                 Start Over
               </button>
@@ -580,28 +580,28 @@ export default function DietClient() {
 
         <RhythmAdaptationCard />
         {/* BD Budget Protein & Oil-Trap Drawer */}
-        <div className="rounded-2xl border border-white/10 bg-[#11151B] p-5">
+        <div className="rounded-2xl border border-emerald-500/35 bg-[#11151B] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#34d399]">
                 Dhaka Kitchen Guard
               </p>
-              <h3 className="text-sm font-bold text-white">
+              <h3 className="text-sm font-bold text-[#34d399]">
                 Budget Protein Value &amp; Cooking Oil Trap
               </h3>
             </div>
             <button
               type="button"
               onClick={() => setShowBudgetDrawer((v) => !v)}
-              className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white hover:border-emerald-400/50 cursor-pointer"
+              className="rounded-lg border border-emerald-500/35 bg-[#050706]] px-3 py-1.5 text-xs font-semibold text-[#34d399] hover:border-emerald-500/35 cursor-pointer"
             >
               {showBudgetDrawer ? "Hide Guard" : "Open Guard"}
             </button>
           </div>
           {showBudgetDrawer && (
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-xl border border-white/10 bg-[#090b0e] p-4 space-y-2 text-xs">
-                <p className="font-bold text-emerald-300">Typical Protein Density (per 100g)</p>
+              <div className="rounded-xl border border-emerald-500/35 bg-[#090b0e] p-4 space-y-2 text-xs">
+                <p className="font-bold text-[#34d399]">Typical Protein Density (per 100g)</p>
                 <div className="flex justify-between text-[#C6CED8]"><span>Chicken Breast (raw)</span><span className="tabular-nums-ui">~23g P</span></div>
                 <div className="flex justify-between text-[#C6CED8]"><span>Whole Egg (1 large ~50g)</span><span className="tabular-nums-ui">~6.3g P</span></div>
                 <div className="flex justify-between text-[#C6CED8]"><span>Rui / Pangash / Tilapia</span><span className="tabular-nums-ui">~18–20g P</span></div>
@@ -609,8 +609,8 @@ export default function DietClient() {
               </div>
               <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-4 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <p className="font-bold text-amber-200">Hidden Curry Oil Calculator</p>
-                  <span className="font-bold text-amber-300 tabular-nums-ui">+{oilTbsp * 120} kcal</span>
+                  <p className="font-bold text-[#34d399]">Hidden Curry Oil Calculator</p>
+                  <span className="font-bold text-[#34d399] tabular-nums-ui">+{oilTbsp * 120} kcal</span>
                 </div>
                 <input
                   type="range"

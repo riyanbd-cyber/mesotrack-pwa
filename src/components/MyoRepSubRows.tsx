@@ -69,7 +69,7 @@ export function MyoRepSubRows({
   const totalVolume = loadNum > 0 && totalReps > 0 ? loadNum * totalReps : 0;
 
   return (
-    <tr className="bg-[#0a1216]/90 border-b border-cyan-400/20">
+    <tr className="bg-[#050706] border-b border-cyan-400/20">
       <td colSpan={colSpan} className="px-3 py-2 pl-9">
         <div className="flex flex-col gap-1.5 border-l-2 border-cyan-400/50 pl-3">
           <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
@@ -79,7 +79,7 @@ export function MyoRepSubRows({
             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
               {totalReps > 0 && (
                 <span className="text-[#9AA4B2] tabular-nums-ui">
-                  Total Reps: <strong className="text-white">{totalReps}</strong>
+                  Total Reps: <strong className="text-[#34d399]">{totalReps}</strong>
                   {totalVolume > 0 ? ` · Vol: ${totalVolume} ${unit}` : ""}
                 </span>
               )}
@@ -99,7 +99,7 @@ export function MyoRepSubRows({
             {minis.map((mini, idx) => (
               <div
                 key={idx}
-                className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#080a0d] px-2 py-1"
+                className="flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-[#080a0d] px-2 py-1"
               >
                 <span className="font-extrabold text-cyan-300 tabular-nums-ui">
                   M{idx + 1}
@@ -111,7 +111,7 @@ export function MyoRepSubRows({
                   value={mini.reps}
                   onChange={(e) => updateMini(idx, e.target.value)}
                   placeholder="Reps"
-                  className="w-16 rounded border border-white/15 bg-[#0c1116] px-1.5 py-0.5 text-white tabular-nums-ui"
+                  className="w-16 rounded border border-emerald-500/35 bg-[#0c1116] px-1.5 py-0.5 text-[#34d399] tabular-nums-ui"
                 />
                 <button
                   type="button"

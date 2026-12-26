@@ -279,20 +279,20 @@ function MacroBar({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-[11px]">
-        <span className="font-semibold uppercase tracking-wider text-zinc-400">
+        <span className="font-semibold uppercase tracking-wider text-[#34d399]">
           {label}
         </span>
-        <span className="tabular-nums text-zinc-200">
-          <strong className="text-white">{Math.round(current)}g</strong>
-          <span className="text-zinc-500"> / {Math.round(goal)}g</span>
+        <span className="tabular-nums text-[#34d399]">
+          <strong className="text-[#34d399]">{Math.round(current)}g</strong>
+          <span className="text-[#34d399]"> / {Math.round(goal)}g</span>
           {inZone && (
-            <span className="ml-1.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+            <span className="ml-1.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#34d399]">
               In Zone
             </span>
           )}
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.07]">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-[#050706]]">
         <div
           className={`h-full rounded-full transition-all duration-500 ${barClass}`}
           style={{ width: `${pct}%` }}
@@ -568,8 +568,8 @@ export function DailyDietTracker({
   return (
     <div className="space-y-5">
       {/* HERO ACCOUNTABILITY */}
-      <div className="relative overflow-hidden rounded-3xl border border-emerald-400/25 bg-gradient-to-br from-[#0c1d17] via-[#070e0c] to-[#050707] p-6 shadow-[0_24px_70px_-28px_rgba(16,185,129,0.45)]">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-emerald-400/15 blur-3xl" />
+      <div className="relative overflow-hidden rounded-3xl border border-emerald-500/35 bg-gradient-to-br from-[#0c1d17] via-[#070e0c] to-[#050707] p-6 shadow-[0_24px_70px_-28px_rgba(16,185,129,0.45)]">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-[#34d399]/15 blur-3xl" />
 
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-5">
@@ -597,10 +597,10 @@ export function DailyDietTracker({
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-bold tabular-nums text-white">
+                <span className="text-2xl font-bold tabular-nums text-[#34d399]">
                   {current.zoneScore}%
                 </span>
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-emerald-300">
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-[#34d399]">
                   Zone Score
                 </span>
               </div>
@@ -608,7 +608,7 @@ export function DailyDietTracker({
 
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-emerald-300">
+                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#34d399]">
                   Week {week} · {weeklyAvg}% 7-Day Trend
                 </span>
                 <button
@@ -616,14 +616,14 @@ export function DailyDietTracker({
                   onClick={() =>
                     setBasis((b) => (b === "raw" ? "cooked" : "raw"))
                   }
-                  className="rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-200 transition hover:border-emerald-400/50 cursor-pointer"
+                  className="rounded-full border border-emerald-500/35 bg-[#050706]] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#34d399] transition hover:border-emerald-500/35 cursor-pointer"
                 >
                   Basis: {basis}
                 </button>
               </div>
-              <h2 className="text-2xl font-bold tracking-tight text-white">
+              <h2 className="text-2xl font-bold tracking-tight text-[#34d399]">
                 {Math.round(current.consumed.kcal)}{" "}
-                <span className="text-sm font-normal text-zinc-400">
+                <span className="text-sm font-normal text-[#34d399]">
                   / {Math.round(goal.kcal)} kcal (±5% zone) · Swapped plan: {Math.round(plannedDayStats.kcal).toLocaleString()} kcal ({plannedDayStats.deltaKcal >= 0 ? "+" : ""}{plannedDayStats.deltaKcal} kcal)
                 </span>
               </h2>
@@ -669,12 +669,12 @@ export function DailyDietTracker({
                 onClick={() => setSelectedDay(day)}
                 className={`rounded-2xl border px-2.5 py-2 text-center transition cursor-pointer ${
                   active
-                    ? "border-emerald-400 bg-emerald-500/20 text-white shadow-[0_0_20px_-8px_rgba(52,211,153,0.7)]"
-                    : "border-white/10 bg-white/[0.03] text-zinc-400 hover:border-white/25"
+                    ? "border-emerald-500/35 bg-emerald-500/20 text-[#34d399] shadow-[0_0_20px_-8px_rgba(52,211,153,0.7)]"
+                    : "border-emerald-500/35 bg-[#050706]] text-[#34d399] hover:border-emerald-500/35"
                 }`}
               >
                 <div className="text-[10px] font-bold uppercase">D{day}</div>
-                <div className="text-xs font-semibold tabular-nums text-emerald-300">
+                <div className="text-xs font-semibold tabular-nums text-[#34d399]">
                   {st.zoneScore}%
                 </div>
               </button>
@@ -686,21 +686,21 @@ export function DailyDietTracker({
           <button
             type="button"
             onClick={() => setShowCheckIn((v) => !v)}
-            className="rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-100 transition hover:border-emerald-400/50 cursor-pointer"
+            className="rounded-xl border border-emerald-500/35 bg-[#050706]] px-3 py-2 text-xs font-semibold text-[#34d399] transition hover:border-emerald-500/35 cursor-pointer"
           >
             {showCheckIn ? "Hide Scale & Waist" : "Scale & Waist"}
           </button>
           <button
             type="button"
             onClick={() => setWholeDay(true)}
-            className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 cursor-pointer"
+            className="rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-[#34d399] transition hover:bg-emerald-500/25 cursor-pointer"
           >
             Mark Full Day ✓
           </button>
           <button
             type="button"
             onClick={() => setWholeDay(false)}
-            className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-semibold text-zinc-400 transition hover:text-rose-300 cursor-pointer"
+            className="rounded-xl border border-emerald-500/35 bg-[#050706]] px-3 py-2 text-xs font-semibold text-[#34d399] transition hover:text-rose-300 cursor-pointer"
           >
             Clear
           </button>
@@ -709,8 +709,8 @@ export function DailyDietTracker({
 
       {/* COLLAPSIBLE SCALE + WAIST LINK */}
       {showCheckIn && (
-        <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-2">
-          <label className="space-y-1 text-xs text-zinc-400">
+        <div className="grid gap-3 rounded-2xl border border-emerald-500/35 bg-[#050706]] p-4 sm:grid-cols-2">
+          <label className="space-y-1 text-xs text-[#34d399]">
             <span>Morning Weight (kg) — Day {selectedDay}</span>
             <input
               type="number"
@@ -723,10 +723,10 @@ export function DailyDietTracker({
                   [selectedDay]: { ...prev[selectedDay], weightKg: e.target.value },
                 }))
               }
-              className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
+              className="w-full rounded-xl border border-emerald-500/35 bg-black/40 px-3 py-2 text-sm text-[#34d399] outline-none focus:border-emerald-500/35"
             />
           </label>
-          <label className="space-y-1 text-xs text-zinc-400">
+          <label className="space-y-1 text-xs text-[#34d399]">
             <span>Waist / Navel Tape (in) — Day {selectedDay}</span>
             <input
               type="number"
@@ -739,7 +739,7 @@ export function DailyDietTracker({
                   [selectedDay]: { ...prev[selectedDay], waistIn: e.target.value },
                 }))
               }
-              className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
+              className="w-full rounded-xl border border-emerald-500/35 bg-black/40 px-3 py-2 text-sm text-[#34d399] outline-none focus:border-emerald-500/35"
             />
           </label>
         </div>
@@ -748,14 +748,14 @@ export function DailyDietTracker({
       {/* MEAL CHECKLIST WITH FAST SWAPS */}
       <div className="space-y-3.5">
         {/* SWAP_100_KCAL_LIMITER_BANNER */}
-      <div className="mb-3 rounded-xl border border-zinc-800 bg-zinc-900/80 px-3.5 py-2.5 text-xs text-zinc-200">
+      <div className="mb-3 rounded-xl border border-emerald-500/35 bg-[#050706] px-3.5 py-2.5 text-xs text-[#34d399]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>
             Planned total after swaps: 
-            <strong className="tabular-nums text-white">
+            <strong className="tabular-nums text-[#34d399]">
               {Math.round(plannedDayStats.kcal).toLocaleString()} kcal
             </strong> 
-            <span className="tabular-nums text-zinc-400">
+            <span className="tabular-nums text-[#34d399]">
               ({plannedDayStats.deltaKcal >= 0 ? "+" : ""}{plannedDayStats.deltaKcal} vs {plannedDayStats.targetKcal.toLocaleString()} target)
             </span>
           </span>
@@ -763,14 +763,14 @@ export function DailyDietTracker({
             <button
               type="button"
               onClick={() => setSwaps({})}
-              className="rounded-md border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
+              className="rounded-md border border-emerald-500/35 bg-[#050706] px-2 py-0.5 text-[11px] font-medium text-[#34d399] hover:bg-[#050706]"
             >
               Revert swaps
             </button>
           )}
         </div>
         {plannedDayStats.exceedsLimiter && (
-          <div className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-200">
+          <div className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[#34d399]">
             <strong>Over +100 kcal limiter:</strong> Your swaps put today at 
             <span className="tabular-nums">{Math.round(plannedDayStats.kcal).toLocaleString()} kcal</span> 
             (+{plannedDayStats.deltaKcal} kcal over target). Consider reverting a swap or choosing an egg-white blend to stay on track.
@@ -783,18 +783,18 @@ export function DailyDietTracker({
           return (
             <div
               key={meal.id}
-              className="rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5"
+              className="rounded-2xl border border-emerald-500/35 bg-[#050706]] p-4 sm:p-5"
             >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-white sm:text-base">
+                  <h3 className="text-sm font-bold text-[#34d399] sm:text-base">
                     {meal.title}
                   </h3>
                   {"subtitle" in meal && meal.subtitle && (
-                    <p className="text-xs text-zinc-400">{meal.subtitle}</p>
+                    <p className="text-xs text-[#34d399]">{meal.subtitle}</p>
                   )}
                 </div>
-                <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-emerald-300">
+                <span className="rounded-full border border-emerald-500/35 bg-[#050706]] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#34d399]">
                   {doneCount}/{meal.resolved.length} ticked
                 </span>
               </div>
@@ -807,8 +807,8 @@ export function DailyDietTracker({
                       key={it.id}
                       className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
                         checked
-                          ? "border-emerald-400/35 bg-emerald-500/10"
-                          : "border-white/[0.06] bg-black/25 hover:border-white/20"
+                          ? "border-emerald-500/35 bg-emerald-500/10"
+                          : "border-emerald-500/35] bg-black/25 hover:border-emerald-500/35"
                       }`}
                     >
                       <button
@@ -819,8 +819,8 @@ export function DailyDietTracker({
                         <span
                           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs font-bold ${
                             checked
-                              ? "border-emerald-400 bg-emerald-400 text-black"
-                              : "border-zinc-600 text-transparent"
+                              ? "border-emerald-500/35 bg-[#34d399] text-black"
+                              : "border-emerald-500/35 text-transparent"
                           }`}
                         >
                           ✓
@@ -828,8 +828,8 @@ export function DailyDietTracker({
                         <span
                           className={`truncate text-sm ${
                             checked
-                              ? "text-emerald-200/80 line-through"
-                              : "text-zinc-100"
+                              ? "text-[#34d399] line-through"
+                              : "text-[#34d399]"
                           }`}
                         >
                           {formatFoodAmount(it.foodId, it.displayName, it.grams)}
@@ -837,7 +837,7 @@ export function DailyDietTracker({
                       </button>
 
                       <div className="flex shrink-0 items-center gap-2">
-                        <span className="hidden text-[11px] tabular-nums text-zinc-400 sm:inline">
+                        <span className="hidden text-[11px] tabular-nums text-[#34d399] sm:inline">
                           {Math.round(it.macros.p)}P · {Math.round(it.macros.c)}C ·{" "}
                           {Math.round(it.macros.f)}F
                         </span>
@@ -847,7 +847,7 @@ export function DailyDietTracker({
                             onClick={() =>
                               cycleSwap(it.id, it.baseFoodId, it.foodId)
                             }
-                            className="rounded-lg border border-white/10 bg-white/[0.05] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 transition hover:border-emerald-400/50 cursor-pointer"
+                            className="rounded-lg border border-emerald-500/35 bg-[#050706]] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#34d399] transition hover:border-emerald-500/35 cursor-pointer"
                           >
                             Swap
                           </button>

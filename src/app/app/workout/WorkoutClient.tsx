@@ -43,9 +43,9 @@ const SYNERGIST_CREDIT: Record<string, Array<[string, number]>> = {
 };
 
 const SET_BADGE: Record<string, string> = {
-  N: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300",
+  N: "border-emerald-500/35 bg-emerald-500/15 text-[#34d399]",
   WK: "border-lime-400/45 bg-lime-500/15 text-lime-300",
-  W: "border-amber-400/40 bg-amber-500/15 text-amber-300",
+  W: "border-amber-400/40 bg-amber-500/15 text-[#34d399]",
   D: "border-orange-400/45 bg-orange-500/15 text-orange-300",
   M: "border-cyan-400/45 bg-cyan-500/15 text-cyan-300",
   P: "border-fuchsia-400/45 bg-fuchsia-500/15 text-fuchsia-300",
@@ -111,7 +111,7 @@ function ExerciseCombobox({
               setQuery("");
             }
           }}
-          className="w-full pr-8 px-3 py-1.5 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm font-semibold focus:outline-none focus:border-neutral-500"
+          className="w-full pr-8 px-3 py-1.5 rounded bg-[#050706] text-[#34d399] border border-emerald-500/35 text-sm font-semibold focus:outline-none focus:border-emerald-500/35"
         />
         <button
           type="button"
@@ -127,16 +127,16 @@ function ExerciseCombobox({
               setOpen(true);
             }
           }}
-          className="absolute right-2 text-neutral-400 hover:text-neutral-200 text-xs px-1"
+          className="absolute right-2 text-[#34d399] hover:text-[#34d399] text-xs px-1"
         >
           v
         </button>
       </div>
 
       {open && (
-        <div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-neutral-700 bg-neutral-950 shadow-xl">
+        <div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-emerald-500/35 bg-[#050706] shadow-xl">
           {filtered.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-neutral-400">No matching exercise</div>
+            <div className="px-3 py-2 text-xs text-[#34d399]">No matching exercise</div>
           ) : (
             filtered.map((item) => (
               <button
@@ -148,12 +148,12 @@ function ExerciseCombobox({
                   setOpen(false);
                   setQuery("");
                 }}
-                className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-neutral-800 ${
-                  item.id === value ? "bg-neutral-900 text-white font-medium" : "text-neutral-200"
+                className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-[#050706] ${
+                  item.id === value ? "bg-[#050706] text-[#34d399] font-medium" : "text-[#34d399]"
                 }`}
               >
                 <span>{item.name}</span>
-                <span className="ml-2 text-neutral-400">{item.muscle_group}</span>
+                <span className="ml-2 text-[#34d399]">{item.muscle_group}</span>
               </button>
             ))
           )}
@@ -505,7 +505,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
     setStatusMsg(`Saved ${sets.length} sets for ${currentDay.title}.`);
   }
 
-  if (loading) return <p className="text-neutral-400">Loading workout tracker...</p>;
+  if (loading) return <p className="text-[#34d399]">Loading workout tracker...</p>;
 
   const deloadSlotsCount = Object.entries(autoReg).filter(
     ([k, v]) => k.startsWith(`${currentDay?.id ?? ""}:`) && v.soreness >= 3
@@ -515,7 +515,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
   return (
     <div className="flex flex-col gap-2.5">
       <WeekSelector weeks={weeks} activeWeek={activeWeek} onSelectWeek={setActiveWeek} onAddWeek={addNextWeek} label="Week" onDeleteWeek={deleteWeek} />
-      <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3">
+      <div className="rounded-xl border border-emerald-500/35 bg-[#050706] p-3">
         
         <div className="flex flex-wrap gap-2">
         </div>
@@ -525,28 +525,28 @@ export default function WorkoutClient({ userId }: { userId: string }) {
           <button
   type="button"
   onClick={() => { void saveSession(); }}
-  className="group relative inline-flex w-full sm:w-auto items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-emerald-300/45 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600 px-6 py-3.5 text-sm font-bold tracking-wide text-[#05110B] shadow-[0_0_28px_rgba(16,185,129,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition-all duration-150 hover:brightness-110 hover:shadow-[0_0_36px_rgba(16,185,129,0.45),inset_0_1px_0_rgba(255,255,255,0.6)] active:scale-[0.98] cursor-pointer"
+  className="group relative inline-flex w-full sm:w-auto items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-emerald-500/35 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600 px-6 py-3.5 text-sm font-bold tracking-wide text-[#05110B] shadow-[0_0_28px_rgba(16,185,129,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition-all duration-150 hover:brightness-110 hover:shadow-[0_0_36px_rgba(16,185,129,0.45),inset_0_1px_0_rgba(255,255,255,0.6)] active:scale-[0.98] cursor-pointer"
 >
-  <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+  <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent bg-[#050706] to-transparent transition-transform duration-700 group-hover:translate-x-full" />
   <span className="relative">Finish &amp; Save Session</span>
   <span className="relative text-base leading-none transition-transform duration-150 group-hover:translate-x-0.5">⚡</span>
 </button>
         
-        <Link href={`/app/diet?week=${activeWeek}`} className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-[#0d1f1a] px-3.5 py-2.5 text-xs font-semibold text-emerald-200 transition hover:border-emerald-300/50">Diet &amp; Macros →</Link>
+        <Link href={`/app/diet?week=${activeWeek}`} className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-[#0d1f1a] px-3.5 py-2.5 text-xs font-semibold text-[#34d399] transition hover:border-emerald-500/35">Diet &amp; Macros →</Link>
       </div>
       </div>
 
-      {statusMsg && <p className="text-sm text-emerald-400">{statusMsg}</p>}
+      {statusMsg && <p className="text-sm text-[#34d399]">{statusMsg}</p>}
 
       {/* Unified Day + Workout selector */}
-      <div className="flex flex-col gap-2 rounded-xl border border-neutral-800 bg-neutral-950/80 p-3 sm:flex-row sm:items-end sm:gap-3">
-        <label className="flex flex-1 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+      <div className="flex flex-col gap-2 rounded-xl border border-emerald-500/35 bg-[#050706] p-3 sm:flex-row sm:items-end sm:gap-3">
+        <label className="flex flex-1 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#34d399]">
           <span>Day</span>
           <select
             aria-label="Select day"
             value={selectedDayIndex}
             onChange={(e) => setSelectedDayIndex(Number(e.target.value))}
-            className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm font-medium text-white outline-none focus:border-emerald-400"
+            className="w-full rounded-lg border border-emerald-500/35 bg-[#050706] px-3 py-2 text-sm font-medium text-[#34d399] outline-none focus:border-emerald-500/35"
           >
             {activeSchedule?.schedule_days.map((day) => (
               <option key={day.id} value={day.day_index}>
@@ -556,13 +556,13 @@ export default function WorkoutClient({ userId }: { userId: string }) {
           </select>
         </label>
         {currentDay && (
-          <label className="flex flex-1 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+          <label className="flex flex-1 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#34d399]">
             <span>Workout</span>
             <select
               aria-label="Change workout split for selected day"
               value={DAY_SPLIT_OPTIONS.find((opt) => (currentDay.title ?? "").includes(opt)) ?? "Push"}
               onChange={(e) => { void updateDayLabel(currentDay.id, e.target.value); }}
-              className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm font-medium text-white outline-none focus:border-emerald-400"
+              className="w-full rounded-lg border border-emerald-500/35 bg-[#050706] px-3 py-2 text-sm font-medium text-[#34d399] outline-none focus:border-emerald-500/35"
             >
               {DAY_SPLIT_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>{opt}</option>
@@ -578,7 +578,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
           {currentDay?.routine_slots.map((slot) => {
             const ex = exerciseById(slot.exercise_id);
             return (
-              <div key={slot.id} className="p-5 rounded-xl border border-neutral-800 bg-neutral-950/60 text-neutral-200 flex flex-col gap-3">
+              <div key={slot.id} className="p-5 rounded-xl border border-emerald-500/35 bg-[#050706] text-[#34d399] flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                   <input
@@ -597,13 +597,13 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") e.currentTarget.blur();
                     }}
-                    className="bg-neutral-900 text-neutral-100 border border-neutral-700 hover:border-neutral-500 focus:border-white rounded-lg px-3 py-1.5 text-sm font-semibold outline-none w-full max-w-xs"
+                    className="bg-[#050706] text-[#34d399] border border-emerald-500/35 hover:border-emerald-500/35 focus:border-emerald-500/35 rounded-lg px-3 py-1.5 text-sm font-semibold outline-none w-full max-w-xs"
                   />
               <RestTimerControl defaultSeconds={slot.rest_seconds || 150} slotLabel={(slot as { exercise_name?: string; name?: string }).exercise_name || (slot as { name?: string }).name || "Exercise"} />
                   </div>
-                  <button onClick={() => addSetToSlot(slot)} className="px-3 py-1 rounded border border-neutral-700 text-xs">+ Add Set</button>
+                  <button onClick={() => addSetToSlot(slot)} className="px-3 py-1 rounded border border-emerald-500/35 text-xs">+ Add Set</button>
                 </div>
-                {ex?.default_cue && <p className="text-xs text-neutral-400">Cue: {slot.cue_override || ex.default_cue}</p>}
+                {ex?.default_cue && <p className="text-xs text-[#34d399]">Cue: {slot.cue_override || ex.default_cue}</p>}
                 {/* Mobile set cards (< 640px): zero vertical target towers, zero horizontal crush */}
                 <div className="flex flex-col gap-2.5 sm:hidden">
                   {slot.prescribed_sets.map((ps) => {
@@ -617,10 +617,10 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                     const t = String((ps as { set_type?: string }).set_type || "").toUpperCase().replace(/\s+/g, "_");
                     const rirLabel = ps.target_rir !== null && ps.target_rir !== undefined ? ` @ ${ps.target_rir} RIR` : "";
                     return (
-                      <div key={`m-${ps.id}`} className="rounded-xl border border-white/10 bg-neutral-950/90 p-3 flex flex-col gap-2.5">
+                      <div key={`m-${ps.id}`} className="rounded-xl border border-emerald-500/35 bg-[#050706] p-3 flex flex-col gap-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-xs font-semibold text-neutral-400 tabular-nums-ui shrink-0">#{ps.set_number}</span>
+                            <span className="text-xs font-semibold text-[#34d399] tabular-nums-ui shrink-0">#{ps.set_number}</span>
                             <select
                               aria-label="Set type"
                               value={ps.set_type === "N" ? "WK" : (ps.set_type || "WK")}
@@ -635,14 +635,14 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             </select>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-neutral-300 whitespace-nowrap tabular-nums-ui">
+                            <span className="rounded-full border border-emerald-500/35 bg-[#050706]] px-2 py-0.5 text-[11px] font-medium text-[#34d399] whitespace-nowrap tabular-nums-ui">
                               {ps.target_reps_min}–{ps.target_reps_max}{rirLabel}
                             </span>
                             <button
                               type="button"
                               onClick={() => void deleteSetFromSlot(slot, ps.set_number)}
                               title="Delete set"
-                              className="px-2 py-0.5 rounded border border-neutral-700 text-neutral-300 hover:border-red-500/70 hover:text-red-300 text-xs"
+                              className="px-2 py-0.5 rounded border border-emerald-500/35 text-[#34d399] hover:border-red-500/70 hover:text-red-300 text-xs"
                             >
                               ×
                             </button>
@@ -650,7 +650,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                         </div>
 
                         <div className="grid grid-cols-4 gap-2">
-                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
+                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-[#34d399]">
                             <span>{unit}</span>
                             <input
                               type="number"
@@ -658,20 +658,20 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                               step="0.5"
                               value={draft.load}
                               onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))}
-                              className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-400/60"
+                              className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-500/35"
                             />
                           </label>
-                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
+                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-[#34d399]">
                             <span>Reps</span>
                             <input
                               type="number"
                               inputMode="numeric"
                               value={draft.reps}
                               onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))}
-                              className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-400/60"
+                              className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-500/35"
                             />
                           </label>
-                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
+                          <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-[#34d399]">
                             <span>RIR</span>
                             <input
                               type="number"
@@ -679,10 +679,10 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                               step="0.5"
                               value={draft.rir}
                               onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))}
-                              className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-400/60"
+                              className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1.5 text-sm text-[var(--text-primary)] tabular-nums-ui outline-none focus:border-emerald-500/35"
                             />
                           </label>
-                          <label className="flex flex-col items-center justify-between gap-1 text-[10px] uppercase tracking-wider text-neutral-400">
+                          <label className="flex flex-col items-center justify-between gap-1 text-[10px] uppercase tracking-wider text-[#34d399]">
                             <span>Done</span>
                             <input
                               type="checkbox"
@@ -698,7 +698,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                         </div>
 
                         {(t === "D" || t === "DROP" || t === "DROP_SET") && (
-                          <div className="overflow-x-auto rounded-lg border border-white/10 bg-black/40 p-2">
+                          <div className="overflow-x-auto rounded-lg border border-emerald-500/35 bg-black/40 p-2">
                             <table className="w-full text-xs">
                               <tbody>
                                 <DropSetSubRows setKey={`m-${ps.id ?? ps.set_number ?? "set"}`} parentLoad={String(draft.load ?? "")} unit={unit} colSpan={4} />
@@ -707,7 +707,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                           </div>
                         )}
                         {t === "M" && (
-                          <div className="overflow-x-auto rounded-lg border border-white/10 bg-black/40 p-2">
+                          <div className="overflow-x-auto rounded-lg border border-emerald-500/35 bg-black/40 p-2">
                             <table className="w-full text-xs">
                               <tbody>
                                 <MyoRepSubRows setKey={`m-${ps.id ?? ps.set_number ?? "set"}`} parentLoad={String(draft.load ?? "")} parentReps={String(draft.reps ?? "")} unit={unit} colSpan={4} />
@@ -740,7 +740,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                         };
                         return (
                           <>
-                <tr key={ps.id} className="border-b border-white/[0.06] transition-colors hover:bg-white/[0.02]">
+                <tr key={ps.id} className="border-b border-emerald-500/35] transition-colors hover:bg-[#050706]]">
                             <td className="py-2.5 pr-3 text-xs font-medium text-[#9AA4B2] tabular-nums-ui">{ps.set_number}</td>
                             <td className="py-2.5 pr-3"><select
   aria-label="Set type"
@@ -765,7 +765,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             const nextReps = bump ? ps.target_reps_min : prev.reps + 1;
                             return (
                               <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] tracking-tight whitespace-nowrap">
-                                <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[11px] tracking-tight whitespace-nowrap text-[var(--text-secondary)] tabular-nums-ui">Prev: {prev.load}{prev.unit}×{prev.reps}{prev.rir !== null ? ` @ ${prev.rir}` : ""}</span>
+                                <span className="inline-flex items-center rounded-full border border-emerald-500/35 bg-[#050706]] px-2 py-0.5 text-[11px] tracking-tight whitespace-nowrap text-[var(--text-secondary)] tabular-nums-ui">Prev: {prev.load}{prev.unit}×{prev.reps}{prev.rir !== null ? ` @ ${prev.rir}` : ""}</span>
                                 <button
                       type="button"
                       title="Tap to fill target load & reps"
@@ -773,7 +773,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                         ...p,
                         [key]: { ...draft, load: String(nextLoad), reps: String(nextReps) },
                       }))}
-                      className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-500/20 active:scale-95 tabular-nums-ui cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-[#34d399] transition hover:bg-emerald-500/20 active:scale-95 tabular-nums-ui cursor-pointer"
                     >
                       <span>↗ Next: {nextLoad}{unit}×{nextReps}</span>
                     </button>
@@ -781,16 +781,16 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             );
                           })()}
                         </td>
-                            <td><input type="number" inputMode="decimal" step="0.5" value={draft.load} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))} className="w-20 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-400/60 transition-colors" /></td>
-                            <td><input type="number" inputMode="numeric" value={draft.reps} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-400/60 transition-colors" /></td>
-                            <td><input type="number" inputMode="decimal" step="0.5" value={draft.rir} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-400/60 transition-colors" /></td>
-                            <td><input type="number" inputMode="numeric" placeholder="0p" value={draft.partials ?? ""} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, partials: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-400/60 transition-colors" /></td>
+                            <td><input type="number" inputMode="decimal" step="0.5" value={draft.load} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, load: e.target.value } }))} className="w-20 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-500/35 transition-colors" /></td>
+                            <td><input type="number" inputMode="numeric" value={draft.reps} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, reps: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-500/35 transition-colors" /></td>
+                            <td><input type="number" inputMode="decimal" step="0.5" value={draft.rir} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, rir: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-500/35 transition-colors" /></td>
+                            <td><input type="number" inputMode="numeric" placeholder="0p" value={draft.partials ?? ""} onChange={(e) => setLogs((p) => ({ ...p, [key]: { ...draft, partials: e.target.value } }))} className="w-16 bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 tabular-nums-ui focus:outline-none focus:border-emerald-500/35 transition-colors" /></td>
                           <td><input type="checkbox" checked={draft.done} onChange={(e) => {
                               const checked = e.target.checked;
                               setLogs((p) => ({ ...p, [key]: { ...draft, done: checked } }));
                               if (checked) setRestSecondsLeft(slot.rest_seconds || 150);
                             }} /></td>
-                          <td><button type="button" onClick={() => void deleteSetFromSlot(slot, ps.set_number)} title="Delete set" className="px-2 py-0.5 rounded border border-neutral-700 text-neutral-300 hover:border-red-500/70 hover:text-red-300 text-xs">×</button></td>
+                          <td><button type="button" onClick={() => void deleteSetFromSlot(slot, ps.set_number)} title="Delete set" className="px-2 py-0.5 rounded border border-emerald-500/35 text-[#34d399] hover:border-red-500/70 hover:text-red-300 text-xs">×</button></td>
                           </tr>
                 {(() => {
                   const t = String((ps as { set_type?: string }).set_type || "").toUpperCase().replace(/\s+/g, "_");
@@ -809,7 +809,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
               </div>
             );
           })}
-          <button onClick={addSlot} className="p-4 rounded-xl border border-dashed border-neutral-700 text-sm text-neutral-300 hover:border-neutral-500">
+          <button onClick={addSlot} className="p-4 rounded-xl border border-dashed border-emerald-500/35 text-sm text-[#34d399] hover:border-emerald-500/35">
             + Add Exercise Slot
           </button>
 

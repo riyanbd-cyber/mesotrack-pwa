@@ -48,9 +48,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body className="min-h-dvh bg-zinc-950 text-zinc-100 antialiased pb-[env(safe-area-inset-bottom)]">
+      <body className="min-h-dvh bg-[#050706] text-[#34d399] antialiased pb-[env(safe-area-inset-bottom)]">
         {children}
-        <footer className="border-t border-zinc-800/80 px-4 py-6 text-center text-xs text-zinc-400">
+        <footer className="border-t border-emerald-500/35 px-4 py-6 text-center text-xs text-[#34d399]">
           Meso &amp; Diet — Mesocycle Programming Meets Macro Tracking ·
           Methodology built by Ryan Haque
         </footer>
