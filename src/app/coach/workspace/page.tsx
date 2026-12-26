@@ -1,5 +1,5 @@
 'use client';
-import { readStoredDietTargets } from '@/lib/nutritionTargets';
+import { computeNutritionTargets, readStoredDietProfileForClient, readStoredDietTargets, writeStoredDietProfileForClient, type DietGoal, type DietProfileInput, type DietSex } from "@/lib/nutritionTargets";
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -219,6 +219,8 @@ export default function CoachWorkspacePage() {
   const [newExercise, setNewExercise] = useState('');
   const [newMuscle, setNewMuscle] = useState('Delts');
   const [savedMsg, setSavedMsg] = useState('');
+  const [showClientDietCalc, setShowClientDietCalc] = useState(false);
+  const [calcProfilesByClient, setCalcProfilesByClient] = useState<Record<string, DietProfileInput>>({});
 
   useEffect(() => {
     const savedReq = getSavedCoachRequest();
@@ -330,6 +332,36 @@ export default function CoachWorkspacePage() {
       'Coach note saved'
     );
   };
+
+  function getClientCalcProfile(client: ClientSummary): DietProfileInput {
+    if (calcProfilesByClient[client.id]) return calcProfilesByClient[client.id];
+    const inferredGoal: DietGoal = /cut|fat loss/i.test(client.goal)
+      ? 'cut'
+      : /bulk|gain/i.test(client.goal)
+        ? 'bulk'
+        : 'maintain';
+    return readStoredDietProfileForClient(client.id, inferredGoal);
+  }
+
+  function applyClientDietCalculator(nextProfile: DietProfileInput) {
+    setCalcProfilesByClient((prev) => ({ ...prev, [activeClient.id]: nextProfile }));
+    writeStoredDietProfileForClient(activeClient.id, nextProfile);
+    const computed = computeNutritionTargets(nextProfile);
+    setClients((prev) =>
+      prev.map((c) =>
+        c.id === activeClient.id
+          ? {
+              ...c,
+              kcal: computed.calories,
+              protein: computed.protein,
+              carbs: computed.carbs,
+              fat: computed.fat,
+            }
+          : c
+      )
+    );
+    setSavedMsg(`Overrode ${activeClient.name}'s targets from Diet Calculator`);
+  }
 
   const updateMacro = (field: 'kcal' | 'protein' | 'carbs' | 'fat', value: number) => {
     persistClients(
@@ -508,6 +540,96 @@ export default function CoachWorkspacePage() {
                 <span className="text-xs text-[#34d399] font-semibold">{activeClient.daysPerWeek}-day split</span>
               </div>
             </div>
+
+            {isCoach && showClientDietCalc && (() => {
+              const p = getClientCalcProfile(activeClient);
+              const preview = computeNutritionTargets(p);
+              return (
+                <div className="rounded-xl border border-emerald-500/45 bg-[#050706] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-[#34d399]">
+                      Client Intake Calculator · {activeClient.name}
+                    </p>
+                    <p className="text-[11px] text-[#34d399]">
+                      TDEE {preview.tdee} kcal → {preview.calories} kcal
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+                    <label className="text-[11px] text-[#34d399] space-y-1">
+                      <span>Sex</span>
+                      <select
+                        value={p.sex}
+                        onChange={(e) =>
+                          applyClientDietCalculator({ ...p, sex: e.target.value as DietSex })
+                        }
+                        className="w-full rounded bg-[#050706] border border-emerald-500/45 px-2 py-1.5 text-xs text-[#34d399]"
+                      >
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                      </select>
+                    </label>
+                    <label className="text-[11px] text-[#34d399] space-y-1">
+                      <span>Age</span>
+                      <input
+                        type="number"
+                        value={p.age}
+                        onChange={(e) =>
+                          applyClientDietCalculator({ ...p, age: Number(e.target.value) || 0 })
+                        }
+                        className="w-full rounded bg-[#050706] border border-emerald-500/45 px-2 py-1.5 text-xs text-[#34d399]"
+                      />
+                    </label>
+                    <label className="text-[11px] text-[#34d399] space-y-1">
+                      <span>Feet</span>
+                      <input
+                        type="number"
+                        value={p.feet}
+                        onChange={(e) =>
+                          applyClientDietCalculator({ ...p, feet: Number(e.target.value) || 0 })
+                        }
+                        className="w-full rounded bg-[#050706] border border-emerald-500/45 px-2 py-1.5 text-xs text-[#34d399]"
+                      />
+                    </label>
+                    <label className="text-[11px] text-[#34d399] space-y-1">
+                      <span>Inches</span>
+                      <input
+                        type="number"
+                        value={p.inches}
+                        onChange={(e) =>
+                          applyClientDietCalculator({ ...p, inches: Number(e.target.value) || 0 })
+                        }
+                        className="w-full rounded bg-[#050706] border border-emerald-500/45 px-2 py-1.5 text-xs text-[#34d399]"
+                      />
+                    </label>
+                    <label className="text-[11px] text-[#34d399] space-y-1">
+                      <span>Weight (kg)</span>
+                      <input
+                        type="number"
+                        value={p.weightKg}
+                        onChange={(e) =>
+                          applyClientDietCalculator({ ...p, weightKg: Number(e.target.value) || 0 })
+                        }
+                        className="w-full rounded bg-[#050706] border border-emerald-500/45 px-2 py-1.5 text-xs text-[#34d399]"
+                      />
+                    </label>
+                    <label className="text-[11px] text-[#34d399] space-y-1">
+                      <span>Goal</span>
+                      <select
+                        value={p.goal}
+                        onChange={(e) =>
+                          applyClientDietCalculator({ ...p, goal: e.target.value as DietGoal })
+                        }
+                        className="w-full rounded bg-[#050706] border border-emerald-500/45 px-2 py-1.5 text-xs text-[#34d399]"
+                      >
+                        <option value="cut">Cut (-450)</option>
+                        <option value="maintain">Maintain</option>
+                        <option value="bulk">Bulk (+250)</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {(
