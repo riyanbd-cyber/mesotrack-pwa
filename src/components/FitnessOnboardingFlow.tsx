@@ -6,6 +6,7 @@ import Link from 'next/link';
 type ThemeMode = 'dark' | 'light';
 type SexOption = 'Male' | 'Female' | 'Other';
 type ActivityTier = 'Lightly' | 'Moderately' | 'Highly';
+type GoalType = 'Lose' | 'Maintain' | 'Gain';
 type BottomTab = 'Summary' | 'Meso+' | 'Workout' | 'Coach';
 
 interface WheelPickerProps<T extends string | number> {
@@ -123,7 +124,7 @@ export default function FitnessOnboardingFlow() {
   const [neckIn, setNeckIn] = useState<number>(15);
 
   const [activity, setActivity] = useState<ActivityTier>('Moderately');
-  const [goalKcal, setGoalKcal] = useState<number>(420);
+  const [goal, setGoal] = useState<GoalType>('Lose');
   const [bottomTab, setBottomTab] = useState<BottomTab>('Summary');
 
   useEffect(() => {
@@ -165,10 +166,17 @@ export default function FitnessOnboardingFlow() {
               0.15456 * Math.log10(heightIn)) -
           450;
 
+    const round10 = (v: number) => Math.round(v / 10) * 10;
+    const goalCalories: Record<GoalType, number> = {
+      Lose: round10(tdee - 400),
+      Maintain: round10(tdee),
+      Gain: round10(tdee + 250),
+    };
     return {
       bmr,
       tdee,
       bf: Math.max(4, Math.min(45, Number(navyBf.toFixed(1)))),
+      goalCalories,
     };
   }, [activity, heightCm, neckIn, sex, waistIn, weightKg]);
 
@@ -407,15 +415,12 @@ export default function FitnessOnboardingFlow() {
           </div>
         )}
 
-        {/* Step 2: Daily Goal */}
+        {/* Step 2: Your Goal */}
         {step === 2 && (
-          <div className="my-auto py-8 text-center">
-            <h1 className="text-left text-[28px] font-bold tracking-tight">
-              Daily Move Goal
-            </h1>
-            <p className={`mt-2 text-left text-sm ${mutedClass}`}>
-              Tune your daily training burn target alongside your {metrics.tdee} kcal
-              maintenance estimate.
+          <div className="my-auto py-8">
+            <h1 className="text-[28px] font-bold tracking-tight">Your Goal</h1>
+            <p className={`mt-1.5 text-sm ${mutedClass}`}>
+              Choose what you want to focus on right now.
             </p>
 
             <div
@@ -423,46 +428,49 @@ export default function FitnessOnboardingFlow() {
                 isDark ? 'bg-white/10' : 'bg-slate-200/80'
               }`}
             >
-              {(['Lightly', 'Moderately', 'Highly'] as const).map((tier) => (
+              {(['Lose', 'Maintain', 'Gain'] as const).map((option) => (
                 <button
-                  key={tier}
+                  key={option}
                   type="button"
-                  onClick={() => {
-                    setActivity(tier);
-                    setGoalKcal(tier === 'Lightly' ? 280 : tier === 'Moderately' ? 420 : 600);
-                  }}
+                  onClick={() => setGoal(option)}
                   className={`cursor-pointer rounded-lg py-2 transition ${
-                    activity === tier
+                    goal === option
                       ? isDark
                         ? 'bg-white/20 text-white'
                         : 'bg-white text-slate-950 shadow-xs'
                       : mutedClass
                   }`}
                 >
-                  {tier}
+                  {option}
                 </button>
               ))}
             </div>
 
-            <div className="mt-10 flex items-center justify-center gap-7">
-              <button
-                type="button"
-                onClick={() => setGoalKcal((k) => Math.max(100, k - 20))}
-                className={`flex h-12 w-12 cursor-pointer items-center justify-center rounded-full text-2xl font-bold ${ctaClass}`}
-              >
-                −
-              </button>
-              <div className="text-5xl font-bold tabular-nums">{goalKcal}</div>
-              <button
-                type="button"
-                onClick={() => setGoalKcal((k) => Math.min(2000, k + 20))}
-                className={`flex h-12 w-12 cursor-pointer items-center justify-center rounded-full text-2xl font-bold ${ctaClass}`}
-              >
-                +
-              </button>
-            </div>
-            <div className={`mt-3 text-xs font-semibold tracking-widest ${mutedClass}`}>
-              KILOCALORIES / DAY
+            <div className="mt-5 grid grid-cols-3 divide-x text-center">
+              {(['Lose', 'Maintain', 'Gain'] as const).map((option) => {
+                const active = goal === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setGoal(option)}
+                    className={`cursor-pointer px-1 py-1 transition ${
+                      isDark ? 'divide-white/10 border-white/10' : 'divide-slate-200 border-slate-200'
+                    }`}
+                  >
+                    <div
+                      className={`text-xl font-bold tabular-nums transition-opacity ${
+                        active ? 'opacity-100' : 'opacity-45'
+                      }`}
+                    >
+                      {metrics.goalCalories[option].toLocaleString()}
+                    </div>
+                    <div className={`mt-0.5 text-[11px] ${mutedClass}`}>
+                      kcal/day
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -552,9 +560,9 @@ export default function FitnessOnboardingFlow() {
                 <div className="mt-1 text-xl font-bold tabular-nums">175g</div>
               </div>
               <div className={`rounded-2xl border p-3.5 ${cardClass}`}>
-                <div className={`text-xs ${mutedClass}`}>Move Goal</div>
+                <div className={`text-xs ${mutedClass}`}>{goal} Target</div>
                 <div className="mt-1 text-xl font-bold tabular-nums">
-                  {goalKcal} kcal
+                  {metrics.goalCalories[goal].toLocaleString()} kcal
                 </div>
               </div>
             </div>
@@ -576,7 +584,7 @@ export default function FitnessOnboardingFlow() {
             onClick={() => setStep((s) => Math.min(5, s + 1))}
             className={`w-full cursor-pointer rounded-full py-3.5 text-sm font-semibold transition ${ctaClass}`}
           >
-            {step === 2 ? 'Set Goal' : 'Continue'}
+            {'Continue'}
           </button>
         ) : (
           <div
