@@ -559,11 +559,8 @@ export default function CoachWorkspacePage() {
                       <span>Day {day}</span>
                       {isRest ? (
                         <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${
-                            active
-                              ? 'bg-black/20 text-black'
-                              : 'bg-[#050706] text-[#34d399] border border-emerald-500/45'
-                          }`}
+                          style={{ backgroundColor: '#050706', borderColor: 'rgba(52, 211, 153, 0.45)', color: '#34d399' }}
+                          className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-[#050706] text-[#34d399] border border-emerald-500/45"
                         >
                           Rest
                         </span>
@@ -601,7 +598,7 @@ export default function CoachWorkspacePage() {
 
             {/* Active Rest Day Cardio / Walking Card */}
             {currentRest.enabled && (
-              <div className="rounded-2xl border border-emerald-500/45 bg-[#050706] p-4 space-y-4">
+              <div className="rounded-2xl border border-emerald-500/45 bg-[#050706] p-4 space-y-4" style={{ backgroundColor: "#050706", borderColor: "rgba(52, 211, 153, 0.45)" }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-[#34d399]">
