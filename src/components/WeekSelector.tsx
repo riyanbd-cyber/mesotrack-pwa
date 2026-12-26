@@ -90,7 +90,7 @@ export function WeekSelector({
   return (
     <div className="mb-3 flex flex-wrap items-center justify-start gap-2 rounded-xl border border-emerald-500/45 bg-[#050706] px-3 py-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#9AA4B2]">
+        <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#34d399]">
           {label}
         </span>
         {weeks.map((wk) => {
@@ -129,15 +129,6 @@ export function WeekSelector({
       </div>
 
       <div className="flex items-center gap-2">
-        {onDeleteWeek && weeks.length > 1 && (
-          <button
-            type="button"
-            onClick={() => handleDelete(activeWeek)}
-            className="rounded-lg border border-rose-400/35 bg-rose-500/10 px-2.5 py-1 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition cursor-pointer"
-          >
-            Delete Week {activeWeek}
-          </button>
-        )}
         <button
           type="button"
           onClick={onAddWeek}
