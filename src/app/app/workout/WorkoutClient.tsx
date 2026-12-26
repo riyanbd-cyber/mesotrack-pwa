@@ -765,7 +765,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
                             const nextReps = bump ? ps.target_reps_min : prev.reps + 1;
                             return (
                               <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] tracking-tight whitespace-nowrap">
-                                <span className="inline-flex items-center rounded-full border border-emerald-500/35 bg-[#050706] px-2 py-0.5 text-[11px] tracking-tight whitespace-nowrap text-[var(--text-secondary)] tabular-nums-ui">Prev: {prev.load}{prev.unit}×{prev.reps}{prev.rir !== null ? ` @ ${prev.rir}` : ""}</span>
+                                <span className="inline-flex items-center rounded-full border border-emerald-500/35 bg-[#050706] px-2 py-0.5 text-[11px] tracking-tight whitespace-nowrap text-[#34d399] tabular-nums-ui">Prev: {prev.load}{prev.unit}×{prev.reps}{prev.rir !== null ? ` @ ${prev.rir}` : ""}</span>
                                 <button
                       type="button"
                       title="Tap to fill target load & reps"
