@@ -72,7 +72,7 @@ export function DropSetSubRows({
   }, 0);
 
   return (
-    <tr className="bg-[#050706] border-b border-amber-400/20">
+    <tr className="bg-[#050706] border-b border-emerald-500/45">
       <td colSpan={colSpan} className="px-3 py-2 pl-9">
         <div className="flex flex-col gap-1.5 border-l-2 border-emerald-500/45 pl-3">
           <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 flex-wrap text-[11px]">
@@ -81,7 +81,7 @@ export function DropSetSubRows({
             </span>
             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
               {totalVolume > 0 && (
-                <span className="text-[#9AA4B2] tabular-nums-ui">
+                <span className="text-[#34d399] tabular-nums-ui">
                   Drop Vol: <strong className="text-[#34d399]">{totalVolume}</strong> {unit}
                 </span>
               )}
@@ -89,7 +89,7 @@ export function DropSetSubRows({
                 <button
                   type="button"
                   onClick={addDrop}
-                  className="rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-bold text-[#34d399] hover:bg-amber-500/25 cursor-pointer"
+                  className="rounded-md border border-emerald-500/45 bg-[#050706] px-2 py-0.5 font-bold text-[#34d399] hover:bg-[#050706] cursor-pointer"
                 >
                   + Add Drop
                 </button>
@@ -109,7 +109,7 @@ export function DropSetSubRows({
                 value={leg.load}
                 onChange={(e) => updateLeg(idx, "load", e.target.value)}
                 placeholder={"Load (" + unit + ")"}
-                className="w-24 rounded-md border border-emerald-500/35 bg-[#080a0d] px-2 py-1 text-[#34d399] tabular-nums-ui"
+                className="w-24 rounded-md border border-emerald-500/35 bg-[#34d399] px-2 py-1 text-[#34d399] tabular-nums-ui"
               />
               <input
                 type="number"
@@ -117,13 +117,13 @@ export function DropSetSubRows({
                 value={leg.reps}
                 onChange={(e) => updateLeg(idx, "reps", e.target.value)}
                 placeholder="Reps"
-                className="w-20 rounded-md border border-emerald-500/35 bg-[#080a0d] px-2 py-1 text-[#34d399] tabular-nums-ui"
+                className="w-20 rounded-md border border-emerald-500/35 bg-[#34d399] px-2 py-1 text-[#34d399] tabular-nums-ui"
               />
-              <span className="text-[11px] text-[#7E8896]">TO FAIL</span>
+              <span className="text-[11px] text-[#34d399]">TO FAIL</span>
               <button
                 type="button"
                 onClick={() => removeLeg(idx)}
-                className="ml-auto rounded-md border border-emerald-500/35 px-2 py-0.5 text-[11px] text-[#9AA4B2] hover:text-rose-200 cursor-pointer"
+                className="ml-auto rounded-md border border-emerald-500/35 px-2 py-0.5 text-[11px] text-[#34d399] hover:text-[#34d399] cursor-pointer"
                 title="Remove drop"
               >
                 ×
