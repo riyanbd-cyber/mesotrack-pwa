@@ -404,23 +404,19 @@ export default function CoachWorkspacePage() {
           <div className="rounded-2xl border border-emerald-500/35 bg-[#111618] p-4">
             <p className="text-[11px] uppercase tracking-wider text-[#34d399]">Active Clients</p>
             <p className="text-2xl font-bold text-[#34d399] mt-1">{activeCount}</p>
-            <p className="text-[11px] text-[#34d399] mt-1">All synced to workspace</p>
-          </div>
+            </div>
           <div className="rounded-2xl border border-emerald-500/35 bg-[#111618] p-4">
             <p className="text-[11px] uppercase tracking-wider text-[#34d399]">Pending Requests</p>
             <p className="text-2xl font-bold text-[#34d399] mt-1">{pendingCount}</p>
-            <p className="text-[11px] text-[#34d399] mt-1">From /coaching leads</p>
-          </div>
+            </div>
           <div className="rounded-2xl border border-emerald-500/35 bg-[#111618] p-4">
             <p className="text-[11px] uppercase tracking-wider text-[#34d399]">Avg. Compliance</p>
             <p className="text-2xl font-bold text-[#34d399] mt-1">{avgCompliance}%</p>
-            <p className="text-[11px] text-[#34d399] mt-1">Last 7 days</p>
-          </div>
+            </div>
           <div className="rounded-2xl border border-emerald-500/35 bg-[#111618] p-4">
             <p className="text-[11px] uppercase tracking-wider text-[#34d399]">Est. Monthly Revenue</p>
             <p className="text-2xl font-bold text-[#34d399] mt-1">${activeCount * 120}</p>
-            <p className="text-[11px] text-[#34d399] mt-1">At $120 / athlete</p>
-          </div>
+            </div>
         </section>
       )}
 
