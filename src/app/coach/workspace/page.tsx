@@ -1,4 +1,5 @@
 'use client';
+import { readStoredDietTargets } from '@/lib/nutritionTargets';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -486,7 +487,26 @@ export default function CoachWorkspacePage() {
                   {isCoach ? 'Edit prescribed targets — client sees them locked' : 'Prescribed by your coach'}
                 </p>
               </div>
-              <span className="text-xs text-[#34d399] font-semibold">{activeClient.daysPerWeek}-day split</span>
+              <div className="flex items-center gap-2">
+                {isCoach && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const synced = readStoredDietTargets();
+                      if (!synced) return;
+                      updateMacro('kcal', synced.calories);
+                      updateMacro('protein', synced.protein);
+                      updateMacro('carbs', synced.carbs);
+                      updateMacro('fat', synced.fat);
+                      setSavedMsg(`Synced ${activeClient.name}'s targets from Diet Calculator`);
+                    }}
+                    className="rounded-lg border border-emerald-500/45 bg-[#050706] px-2.5 py-1 text-[11px] font-semibold text-[#34d399] hover:bg-emerald-500/10 transition"
+                  >
+                    Sync Diet
+                  </button>
+                )}
+                <span className="text-xs text-[#34d399] font-semibold">{activeClient.daysPerWeek}-day split</span>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
