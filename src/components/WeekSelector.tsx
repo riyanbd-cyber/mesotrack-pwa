@@ -54,7 +54,7 @@ export function useWeekState(storagePrefix = "mesotrack") {
       const keysToRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith(storagePrefix) && k.endsWith(suffix)) {
+        if (k && k.startsWith(storagePrefix) && (k.endsWith(suffix) || k.endsWith(`_week_${targetWeek}`))) {
           keysToRemove.push(k);
         }
       }
@@ -83,60 +83,49 @@ export function WeekSelector({
   function handleDelete(wk: number) {
     if (!onDeleteWeek) return;
     if (weeks.length <= 1) return;
-    const ok = window.confirm(`Delete Week ${wk}? Any local draft data for Week ${wk} will be removed.`);
+    const ok = window.confirm(`Delete Week ${wk}? Everything logged in it will be removed.`);
     if (ok) onDeleteWeek(wk);
   }
 
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-start gap-2 rounded-xl border border-emerald-500/45 bg-[#050706] px-3 py-2">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#34d399]">
-          {label}
-        </span>
-        {weeks.map((wk) => {
-          const active = wk === activeWeek;
-          const canDelete = Boolean(onDeleteWeek) && weeks.length > 1;
-          return (
-            <div
-              key={wk}
-              className={`inline-flex items-center rounded-lg border transition ${
-                active
-                  ? "border-emerald-500/35 bg-emerald-500/20 text-[#34d399] shadow-[0_0_12px_rgba(16,185,129,0.2)]"
-                  : "border-emerald-500/35 bg-[#080a0d] text-[#9AA4B2] hover:border-emerald-500/35 hover:text-[#34d399]"
-              }`}
+    <div role="group" aria-label={label} className="mb-3 flex flex-wrap items-center gap-1.5">
+      {weeks.map((wk) => {
+        const active = wk === activeWeek;
+        return (
+          <div
+            key={wk}
+            className={`inline-flex items-center rounded-full text-sm font-medium transition ${
+              active ? "bg-field text-fg" : "text-muted hover:text-fg"
+            }`}
+          >
+            <button
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelectWeek(wk)}
+              className="cursor-pointer px-3 py-1.5 tabular-nums-ui"
             >
+              Week {wk}
+            </button>
+            {active && onDeleteWeek && weeks.length > 1 && (
               <button
                 type="button"
-                onClick={() => onSelectWeek(wk)}
-                className="px-2.5 py-1 text-xs font-bold tabular-nums-ui cursor-pointer"
+                onClick={() => handleDelete(wk)}
+                aria-label={`Delete Week ${wk}`}
+                className="cursor-pointer py-1.5 pl-0.5 pr-3 text-muted hover:text-rose-300"
               >
-                Week {wk}
+                ×
               </button>
-              {canDelete && (
-                <button
-                  type="button"
-                  onClick={() => handleDelete(wk)}
-                  title={`Delete Week ${wk}`}
-                  aria-label={`Delete Week ${wk}`}
-                  className="pr-2 pl-0.5 py-1 text-[11px] font-bold opacity-65 hover:opacity-100 hover:text-rose-300 cursor-pointer"
-                >
-                  ×
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onAddWeek}
-          className="rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-[#34d399] hover:bg-emerald-500/25 transition cursor-pointer"
-        >
-          + Add Week {((weeks[weeks.length - 1] || 1) + 1)}
-        </button>
-      </div>
+            )}
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        onClick={onAddWeek}
+        className="cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium text-muted transition hover:text-fg"
+      >
+        + Add week
+      </button>
     </div>
   );
 }

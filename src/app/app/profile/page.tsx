@@ -1,0 +1,54 @@
+import { Suspense } from 'react';
+import Link from 'next/link';
+import { connection } from 'next/server';
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+
+const LINKS = [
+  { href: '/app/profile/body', title: 'Body stats & goal', desc: 'Weight, measurements and calorie target' },
+  { href: '/coach', title: 'For coaches', desc: 'Clients, plans and revenue' },
+  { href: '/app/profile/password', title: 'Change password', desc: 'Pick a new one' },
+];
+
+async function Profile() {
+  await connection();
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth');
+
+  return (
+    <>
+      <p className="mt-1 text-sm text-muted">{user.email}</p>
+      <div className="mt-6 divide-y divide-line rounded-2xl bg-panel">
+        {LINKS.map((item) => (
+          <Link key={item.href} href={item.href} className="flex items-center justify-between gap-4 px-5 py-4">
+            <span>
+              <span className="block text-sm font-medium text-fg">{item.title}</span>
+              <span className="mt-0.5 block text-xs text-muted">{item.desc}</span>
+            </span>
+            <span aria-hidden="true" className="text-muted">›</span>
+          </Link>
+        ))}
+      </div>
+      <a href="/api/account/export" download className="mt-6 block rounded-2xl bg-panel px-5 py-4 text-sm font-medium">
+        Download my data
+      </a>
+      <form action="/auth/signout" method="POST" className="mt-6">
+        <button type="submit" className="w-full cursor-pointer rounded-2xl bg-panel px-5 py-4 text-left text-sm font-medium text-rose-300">
+          Sign out
+        </button>
+      </form>
+    </>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <main className="mx-auto max-w-xl px-4 py-8">
+      <h1 className="text-2xl font-bold tracking-tight">Profile</h1>
+      <Suspense fallback={<p className="mt-1 text-sm text-muted">Loading...</p>}>
+        <Profile />
+      </Suspense>
+    </main>
+  );
+}

@@ -1,0 +1,103 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+const TABS = [
+  {
+    label: 'Workout',
+    href: '/app/workout',
+    match: ['/app/workout'],
+    icon: <path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12" />,
+  },
+  {
+    label: 'Diet',
+    href: '/app/diet',
+    match: ['/app/diet'],
+    icon: <path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2 1.5-3 4-3 7v3h3" />,
+  },
+  {
+    label: 'Coach',
+    href: '/coaching',
+    match: ['/coaching', '/coach'],
+    icon: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6M18.5 14.5a6.5 6.5 0 0 1 3 5.5" />,
+  },
+  {
+    label: 'Profile',
+    href: '/app/profile',
+    match: ['/app/profile'],
+    icon: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5a7.5 7.5 0 0 1 15 0" />,
+  },
+];
+
+/** Shared frame for every app page: menu on top (desktop) or at the bottom (phone). */
+export default function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const isActive = (match: string[]) =>
+    match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
+
+  return (
+    <div className="pb-20 sm:pb-0">
+      <header className="sticky top-0 z-40 hidden border-b border-line bg-ink/90 backdrop-blur-xl sm:block">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
+          <Link href="/app/workout" className="text-sm font-semibold tracking-tight text-fg">
+            Meso &amp; Diet
+          </Link>
+          <nav aria-label="Main" className="flex items-center gap-1">
+            {TABS.map((tab) => {
+              const active = isActive(tab.match);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${
+                    active ? 'bg-field text-fg' : 'text-muted hover:text-fg'
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+
+      {children}
+
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
+      >
+        {TABS.map((tab) => {
+          const active = isActive(tab.match);
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={active ? 'page' : undefined}
+              className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+                active ? 'text-accent' : 'text-muted'
+              }`}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {tab.icon}
+              </svg>
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

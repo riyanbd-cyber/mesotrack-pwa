@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 
-const PRESETS = [45, 60, 90, 120, 150, 180, 240, 300];
 const STORAGE_KEY = "mesotrack_rest_prefs_v1";
 
 type AlarmStyle = "rack_call" | "iron_bell" | "war_horn";
@@ -83,13 +82,9 @@ function loadPrefs(): { duration?: number; alarmStyle?: AlarmStyle; repeatRing?:
   }
 }
 
-export function RestTimerControl({
-  defaultSeconds = 150,
-  slotLabel = "Exercise",
-}: {
-  defaultSeconds?: number;
-  slotLabel?: string;
-}) {
+export type RestTimerHandle = { start: () => void };
+
+export function RestTimerControl({ ref, defaultSeconds = 150 }: { ref?: Ref<RestTimerHandle>; defaultSeconds?: number }) {
   const [duration, setDuration] = useState<number>(() => {
     const p = loadPrefs();
     return typeof p.duration === "number" && p.duration >= 1 ? p.duration : defaultSeconds;
@@ -99,7 +94,6 @@ export function RestTimerControl({
     return p.alarmStyle === "iron_bell" || p.alarmStyle === "war_horn" ? p.alarmStyle : "rack_call";
   });
   const [repeatRing, setRepeatRing] = useState<boolean>(() => Boolean(loadPrefs().repeatRing));
-  const [customSec, setCustomSec] = useState<string>(() => String(duration));
   const [customMinInput, setCustomMinInput] = useState<string>(() => String(Math.floor(duration / 60)));
   const [customSecPart, setCustomSecPart] = useState<string>(() => String(duration % 60));
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -138,9 +132,7 @@ export function RestTimerControl({
         navigator.vibrate?.([300, 90, 300, 90, 550]);
 
         if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-          new Notification("NEXT SET - GIVE EVERYTHING", {
-            body: slotLabel + ": rest is over. Attack the next set.",
-          });
+          new Notification("Rest is over", { body: "Time for your next set." });
         }
 
         if (repeatRing) {
@@ -154,7 +146,7 @@ export function RestTimerControl({
     }, 200);
 
     return () => window.clearInterval(id);
-  }, [remaining, alarmStyle, repeatRing, slotLabel]);
+  }, [remaining, alarmStyle, repeatRing]);
 
   function silenceAlert() {
     setFinishedAlert(false);
@@ -166,24 +158,21 @@ export function RestTimerControl({
 
   function syncInputs(sec: number) {
     setDuration(sec);
-    setCustomSec(String(sec));
     setCustomMinInput(String(Math.floor(sec / 60)));
     setCustomSecPart(String(sec % 60));
   }
 
-  async function startTimer(seconds: number) {
+  function startTimer(seconds: number) {
     silenceAlert();
     const safe = Math.max(1, Math.min(3599, Math.round(seconds)));
-    if (typeof Notification !== "undefined" && Notification.permission === "default") {
-      try {
-        await Notification.requestPermission();
-      } catch {}
-    }
     syncInputs(safe);
     endTimeRef.current = Date.now() + safe * 1000;
     setRemaining(safe);
     setOpen(false);
   }
+
+  // Ticking a set starts the timer with the last used length.
+  useImperativeHandle(ref, () => ({ start: () => startTimer(duration) }));
 
   function stopTimer() {
     silenceAlert();
@@ -193,47 +182,36 @@ export function RestTimerControl({
 
   const mmss = formatMmSs(remaining !== null ? remaining : duration);
 
+  const running = remaining !== null || finishedAlert;
+
   return (
-    <div className="relative inline-block">
+    <>
       <button
         type="button"
-        onClick={() => {
-          if (finishedAlert) {
-            silenceAlert();
-            return;
-          }
-          setOpen((v) => !v);
-        }}
-        className={
-          "flex min-w-[108px] flex-col items-center justify-center rounded-xl border px-3 py-2 text-center transition cursor-pointer tabular-nums-ui " +
-          (finishedAlert
-            ? "animate-bounce border-emerald-500/35 bg-emerald-500/35 text-[#34d399] shadow-[0_0_32px_rgba(16,185,129,0.75)]"
-            : remaining !== null
-            ? "border-emerald-500/35 bg-emerald-500/20 text-[#34d399]"
-            : "border-emerald-500/35 bg-[#11171f] text-[#34d399] hover:border-emerald-500/35")
-        }
+        onClick={() => (finishedAlert ? silenceAlert() : setOpen((v) => !v))}
+        className={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold tabular-nums-ui ${
+          running
+            ? "fixed bottom-20 left-4 z-40 bg-accent text-ink shadow-xl sm:bottom-6"
+            : "bg-panel text-muted hover:text-fg"
+        }`}
       >
-        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#34d399]">
-          {finishedAlert ? "CRUSH NEXT SET!" : remaining !== null ? "RESTING" : "EDIT TIMER"}
-        </span>
-        <span className="text-sm font-extrabold">{mmss}</span>
+        {finishedAlert ? "Rest over. Go!" : `Rest ${mmss}`}
       </button>
 
       {open && (
-        <div className="fixed left-1/2 top-1/2 z-50 w-80 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-emerald-500/35 bg-[#0c1116] p-4 shadow-2xl">
+        <div className="fixed left-1/2 top-1/2 z-50 w-80 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line bg-panel p-4 shadow-2xl">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-extrabold uppercase tracking-wider text-[#34d399]">
-                Rest Timer &amp; Call
+              <div className="text-xs font-extrabold text-fg">
+                Rest timer
               </div>
-              <div className="text-[11px] text-[#9AA4B2]">{slotLabel}</div>
             </div>
             <button
               type="button"
               onClick={() => playAlarm(alarmStyle)}
-              className="rounded-lg border border-emerald-500/35 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-[#34d399] cursor-pointer"
+              className="rounded-lg border border-transparent bg-accent/20 px-2.5 py-1 text-[11px] font-bold text-accent cursor-pointer"
             >
-              Test Ring
+              Test sound
             </button>
           </div>
 
@@ -255,8 +233,8 @@ export function RestTimerControl({
                 className={
                   "rounded-lg border py-1.5 font-bold cursor-pointer " +
                   (alarmStyle === id
-                    ? "border-emerald-500/35 bg-emerald-500/25 text-[#34d399]"
-                    : "border-emerald-500/35 bg-[#141b22] text-[#9AA4B2]")
+                    ? "border-transparent bg-accent/25 text-accent"
+                    : "border-line bg-field text-muted")
                 }
               >
                 {text}
@@ -264,8 +242,8 @@ export function RestTimerControl({
             ))}
           </div>
 
-          <label className="mt-2.5 flex items-center justify-between rounded-lg border border-emerald-500/35 bg-[#121820] px-3 py-2 text-xs text-[#34d399] cursor-pointer">
-            <span>Repeat ring until I tap</span>
+          <label className="mt-2.5 flex items-center justify-between rounded-lg border border-line bg-field px-3 py-2 text-xs text-muted cursor-pointer">
+            <span>Keep ringing until I tap</span>
             <button
               type="button"
               role="checkbox"
@@ -273,8 +251,8 @@ export function RestTimerControl({
               onClick={() => setRepeatRing(!repeatRing)}
               className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                 repeatRing
-                  ? "border-[#34d399] bg-[#10b981] text-[#050706]"
-                  : "border-emerald-500/45 bg-white text-transparent"
+                  ? "border-accent bg-accent text-ink"
+                  : "border-white/30 bg-transparent text-transparent"
               }`}
             >
               <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -293,7 +271,10 @@ export function RestTimerControl({
               const mins = Math.max(0, Number(customMinInput) || 0);
               const secs = Math.max(0, Number(customSecPart) || 0);
               const total = mins * 60 + secs;
-              void startTimer(total > 0 ? total : duration);
+              if (typeof Notification !== "undefined" && Notification.permission === "default") {
+                void Notification.requestPermission().catch(() => {});
+              }
+              startTimer(total > 0 ? total : duration);
             }}
             className="mt-3 grid grid-cols-[1fr_auto_1fr_auto] items-center gap-1.5"
           >
@@ -305,9 +286,9 @@ export function RestTimerControl({
               onChange={(e) => setCustomMinInput(e.target.value)}
               aria-label="Minutes"
               placeholder="Min"
-              className="w-full rounded-lg border border-emerald-500/35 bg-[#080a0d] px-2 py-2 text-center text-xs font-bold text-[#34d399] tabular-nums-ui"
+              className="w-full rounded-lg border border-line bg-field px-2 py-2 text-center text-xs font-bold text-fg tabular-nums-ui"
             />
-            <span className="text-xs font-bold text-[#9AA4B2]">:</span>
+            <span className="text-xs font-bold text-muted">:</span>
             <input
               type="number"
               min={0}
@@ -316,11 +297,11 @@ export function RestTimerControl({
               onChange={(e) => setCustomSecPart(e.target.value)}
               aria-label="Seconds"
               placeholder="Sec"
-              className="w-full rounded-lg border border-emerald-500/35 bg-[#080a0d] px-2 py-2 text-center text-xs font-bold text-[#34d399] tabular-nums-ui"
+              className="w-full rounded-lg border border-line bg-field px-2 py-2 text-center text-xs font-bold text-fg tabular-nums-ui"
             />
             <button
               type="submit"
-              className="rounded-lg bg-[#34d399] px-3 py-2 text-xs font-extrabold text-[#05110B] cursor-pointer"
+              className="rounded-lg bg-accent px-3 py-2 text-xs font-extrabold text-ink cursor-pointer"
             >
               {remaining !== null ? "Stop" : "Start"}
             </button>
@@ -328,25 +309,16 @@ export function RestTimerControl({
 
 
           <div className="mt-2.5 flex gap-2">
-            {remaining !== null && (
-              <button
-                type="button"
-                onClick={stopTimer}
-                className="flex-1 rounded-lg border border-rose-400/35 bg-rose-500/15 py-1.5 text-xs font-bold text-rose-200 cursor-pointer"
-              >
-                Stop
-              </button>
-            )}
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="flex-1 rounded-lg border border-emerald-500/35 bg-[#050706] py-1.5 text-xs font-semibold text-[#C6CED8] cursor-pointer"
+              className="flex-1 rounded-lg border border-line bg-field py-1.5 text-xs font-semibold text-muted cursor-pointer"
             >
               Close
             </button>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

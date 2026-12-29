@@ -267,16 +267,16 @@ export function SacredCalmBanner({
     <div
       className={`rounded-2xl border p-4 transition ${
         calm
-          ? "border-emerald-500/35 bg-[#0c1412] text-[#34d399]"
-          : "border-emerald-500/35 bg-[#050706] text-[#C6CED8]"
+          ? "border-line bg-[#0c1412] text-fg"
+          : "border-line bg-field text-muted"
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#34d399]">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted">
             Sacred Calm · Masjid &amp; Iron
           </p>
-          <p className="text-xs text-[#B8C2CE]">
+          <p className="text-xs text-muted">
             {lockedPeace
               ? "Day locked in gratitude and stillness. Rest deeply—tomorrow’s work is earned."
               : "Alhamdulillah for health, strength, and discipline—show up honest, leave no ego."}
@@ -286,7 +286,7 @@ export function SacredCalmBanner({
           <button
             type="button"
             onClick={() => setLockedPeace((v) => !v)}
-            className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-semibold text-[#34d399] hover:bg-emerald-500/20 cursor-pointer"
+            className="rounded-xl border border-transparent bg-accent/10 px-3 py-1.5 text-[11px] font-semibold text-accent hover:bg-accent/20 cursor-pointer"
           >
             {lockedPeace ? "✓ Locked" : "Lock Day in Peace"}
           </button>
@@ -295,8 +295,8 @@ export function SacredCalmBanner({
             onClick={onToggle}
             className={`rounded-xl border px-3 py-1.5 text-[11px] font-bold transition cursor-pointer ${
               calm
-                ? "border-amber-300/40 bg-amber-500/15 text-[#34d399]"
-                : "border-emerald-500/35 bg-[#050706]] text-[#34d399] hover:border-emerald-500/35"
+                ? "border-amber-300/40 bg-amber-500/15 text-fg"
+                : "border-line bg-field text-fg hover:border-white/20"
             }`}
           >
             {calm ? "Candlelight: ON" : "Calm Mode"}
@@ -339,14 +339,11 @@ export function RhythmAdaptationCard() {
   const activeDetail = activeRule ? GUARDRAIL_DEEP_DIVE[mode][activeRule] : null;
 
   return (
-    <div className="rounded-2xl border border-emerald-500/35 bg-[#11151B] p-5 space-y-3">
+    <div className="rounded-2xl border border-line bg-panel p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#34d399]">
-            Adaptive Schedule Engine
-          </p>
-          <h3 className="text-base font-bold text-[#34d399]">
-            Eid · Ramadan · Travel Shift
+          <h3 className="text-base font-bold text-fg">
+            Ramadan, Eid &amp; travel
           </h3>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -357,8 +354,8 @@ export function RhythmAdaptationCard() {
               onClick={() => selectMode(key)}
               className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                 mode === key
-                  ? "border-emerald-500/35 bg-emerald-500/20 text-[#34d399]"
-                  : "border-emerald-500/35 bg-[#090b0e] text-[#9AA4B2] hover:text-[#34d399]"
+                  ? "border-transparent bg-accent/20 text-accent"
+                  : "border-line bg-field text-muted hover:text-fg"
               }`}
             >
               {RHYTHM_META[key].label}
@@ -370,29 +367,29 @@ export function RhythmAdaptationCard() {
         <button
           type="button"
           onClick={() => setActiveRule("window")}
-          className="group rounded-xl border border-emerald-500/35 bg-[#090b0e] p-3 text-left transition hover:border-emerald-500/35 active:scale-[0.99] cursor-pointer"
+          className="group rounded-xl border border-line bg-field p-3 text-left transition hover:border-white/20 active:scale-[0.99] cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] uppercase tracking-wider text-[#9AA4B2]">Meal Window</p>
-            <span className="text-[10px] font-semibold text-[#34d399] transition group-hover:text-[#34d399]">
+            <p className="text-[10px] uppercase tracking-wider text-muted">Meal Window</p>
+            <span className="text-[10px] font-semibold text-fg transition group-hover:text-fg">
               ⓘ
             </span>
           </div>
-          <p className="mt-1 font-medium text-[#34d399]">{meta.window}</p>
+          <p className="mt-1 font-medium text-fg">{meta.window}</p>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveRule("carbNote")}
-          className="group rounded-xl border border-emerald-500/35 bg-[#090b0e] p-3 text-left transition hover:border-emerald-500/35 active:scale-[0.99] cursor-pointer"
+          className="group rounded-xl border border-line bg-field p-3 text-left transition hover:border-white/20 active:scale-[0.99] cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] uppercase tracking-wider text-[#9AA4B2]">Carb &amp; Protein Rule</p>
-            <span className="text-[10px] font-semibold text-[#34d399] transition group-hover:text-[#34d399]">
+            <p className="text-[10px] uppercase tracking-wider text-muted">Carb &amp; Protein Rule</p>
+            <span className="text-[10px] font-semibold text-fg transition group-hover:text-fg">
               ⓘ
             </span>
           </div>
-          <p className="mt-1 text-[#C6CED8]">{meta.carbNote}</p>
+          <p className="mt-1 text-muted">{meta.carbNote}</p>
         </button>
 
         <button
@@ -401,12 +398,12 @@ export function RhythmAdaptationCard() {
           className="group rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-3 text-left transition hover:border-amber-300/60 active:scale-[0.99] cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] uppercase tracking-wider text-[#34d399]">Hydration Anchor</p>
-            <span className="text-[10px] font-semibold text-[#34d399] transition group-hover:text-[#34d399]">
+            <p className="text-[10px] uppercase tracking-wider text-muted">Hydration Anchor</p>
+            <span className="text-[10px] font-semibold text-fg transition group-hover:text-fg">
               ⓘ
             </span>
           </div>
-          <p className="mt-1 text-[#34d399]">{meta.hydrationNote}</p>
+          <p className="mt-1 text-fg">{meta.hydrationNote}</p>
         </button>
       </div>
 
@@ -419,40 +416,40 @@ export function RhythmAdaptationCard() {
           aria-label={activeDetail.title}
         >
           <div
-            className="w-full max-w-md rounded-t-3xl border border-emerald-500/35 bg-[#11151B] p-5 pb-7 shadow-2xl sm:rounded-2xl sm:pb-5"
+            className="w-full max-w-md rounded-t-3xl border border-line bg-panel p-5 pb-7 shadow-2xl sm:rounded-2xl sm:pb-5"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#050706] sm:hidden" />
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-field sm:hidden" />
 
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p
                   className={`text-[10px] font-bold uppercase tracking-widest ${
-                    activeRule === "hydrationNote" ? "text-[#34d399]" : "text-[#34d399]"
+                    activeRule === "hydrationNote" ? "text-fg" : "text-fg"
                   }`}
                 >
                   {activeDetail.eyebrow}
                 </p>
-                <h4 className="mt-1 text-lg font-bold text-[#34d399]">{activeDetail.title}</h4>
+                <h4 className="mt-1 text-lg font-bold text-fg">{activeDetail.title}</h4>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveRule(null)}
                 aria-label="Close"
-                className="rounded-full border border-emerald-500/35 bg-[#050706] px-2.5 py-1 text-xs font-semibold text-[#C6CED8] transition hover:bg-[#050706] hover:text-[#34d399] cursor-pointer"
+                className="rounded-full border border-line bg-field px-2.5 py-1 text-xs font-semibold text-muted transition hover:bg-white/5 hover:text-fg cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <p className="mt-2.5 text-sm leading-relaxed text-[#C6CED8]">{activeDetail.summary}</p>
+            <p className="mt-2.5 text-sm leading-relaxed text-muted">{activeDetail.summary}</p>
 
-            <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#D8E0EA]">
+            <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-muted">
               {activeDetail.points.map((pt, idx) => (
                 <li key={idx} className="flex items-start gap-2">
                   <span
                     className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
-                      activeRule === "hydrationNote" ? "bg-amber-300" : "bg-[#34d399]"
+                      activeRule === "hydrationNote" ? "bg-amber-300" : "bg-accent"
                     }`}
                   />
                   <span>{pt}</span>
@@ -463,8 +460,8 @@ export function RhythmAdaptationCard() {
             <div
               className={`mt-4 rounded-xl border p-3 text-xs font-medium ${
                 activeRule === "hydrationNote"
-                  ? "border-amber-400/25 bg-amber-500/[0.08] text-[#34d399]"
-                  : "border-emerald-500/35 bg-emerald-500/[0.08] text-[#34d399]"
+                  ? "border-amber-400/25 bg-amber-500/[0.08] text-fg"
+                  : "border-transparent bg-accent/[0.08] text-accent"
               }`}
             >
               <span className="font-bold">Takeaway:</span> {activeDetail.takeaway}
@@ -509,15 +506,15 @@ export function MesocycleChapterTimeline() {
   ];
 
   return (
-    <div className="rounded-2xl border border-emerald-500/35 bg-[#11151B] p-5 space-y-3">
+    <div className="rounded-2xl border border-line bg-panel p-5 space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#34d399]">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted">
             Expedition Map
           </p>
-          <h3 className="text-base font-bold text-[#34d399]">Mesocycle Chapters</h3>
+          <h3 className="text-base font-bold text-fg">Mesocycle Chapters</h3>
         </div>
-        <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#34d399] tabular-nums-ui">
+        <span className="rounded-full border border-transparent bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent tabular-nums-ui">
           RIR-Earned Badges
         </span>
       </div>
@@ -527,18 +524,18 @@ export function MesocycleChapterTimeline() {
             key={ch.weeks}
             className={`rounded-xl border p-3.5 transition ${
               ch.status === "active"
-                ? "border-emerald-500/35 bg-emerald-500/12"
+                ? "border-transparent bg-accent/12"
                 : ch.status === "done"
-                ? "border-emerald-500/35 bg-[#090b0e]"
-                : "border-emerald-500/35 bg-[#050706]"
+                ? "border-line bg-field"
+                : "border-line bg-field"
             }`}
           >
             <div className="flex items-center justify-between text-[11px] tabular-nums-ui">
-              <span className="font-bold text-[#34d399]">{ch.weeks}</span>
-              <span className="text-[#9AA4B2]">{ch.rir}</span>
+              <span className="font-bold text-fg">{ch.weeks}</span>
+              <span className="text-muted">{ch.rir}</span>
             </div>
-            <p className="mt-1.5 text-sm font-bold text-[#34d399]">{ch.name}</p>
-            <p className="mt-1 text-[11px] text-[#9AA4B2]">🏅 {ch.badge}</p>
+            <p className="mt-1.5 text-sm font-bold text-fg">{ch.name}</p>
+            <p className="mt-1 text-[11px] text-muted">🏅 {ch.badge}</p>
           </div>
         ))}
       </div>
@@ -580,29 +577,29 @@ export function MuscleMapHeatOverlay() {
   }
 
   return (
-    <div className="rounded-2xl border border-emerald-500/35 bg-[#11151B] p-5 space-y-4">
+    <div className="rounded-2xl border border-line bg-panel p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#34d399]">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted">
             Weekly Dosage Telemetry
           </p>
-          <h3 className="text-base font-bold text-[#34d399]">Muscle-Map Heat Overlay</h3>
+          <h3 className="text-base font-bold text-fg">Muscle-Map Heat Overlay</h3>
         </div>
         <div className="flex items-center gap-3 text-[11px]">
-          <span className="inline-flex items-center gap-1 text-[#34d399]">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Trained
+          <span className="inline-flex items-center gap-1 text-fg">
+            <span className="h-2.5 w-2.5 rounded-full bg-accent" /> Trained
           </span>
-          <span className="inline-flex items-center gap-1 text-[#34d399]">
+          <span className="inline-flex items-center gap-1 text-fg">
             <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Lagging
           </span>
-          <span className="inline-flex items-center gap-1 text-[#34d399]">
+          <span className="inline-flex items-center gap-1 text-fg">
             <span className="h-2.5 w-2.5 rounded-full bg-slate-600" /> Ready
           </span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 items-center">
-        <div className="flex items-center justify-around rounded-xl border border-emerald-500/35 bg-[#090b0e] p-4">
+        <div className="flex items-center justify-around rounded-xl border border-line bg-field p-4">
           {/* Front Silhouette */}
           <svg viewBox="0 0 120 210" className="h-44 w-28" aria-label="Front muscle map">
             <circle cx="60" cy="20" r="11" fill="#1e293b" />
@@ -757,9 +754,9 @@ export function MuscleMapHeatOverlay() {
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs text-[#9AA4B2]">
+          <p className="text-xs text-muted">
             Tap any muscle on the silhouette—or pill below—to cycle{" "}
-            <span className="text-[#34d399] font-semibold">Trained → Lagging → Ready</span>.
+            <span className="text-fg font-semibold">Trained → Lagging → Ready</span>.
           </p>
           <div className="flex flex-wrap gap-1.5">
             {Object.keys(MUSCLE_LABELS).map((k) => {
@@ -770,13 +767,13 @@ export function MuscleMapHeatOverlay() {
                   type="button"
                   onClick={() => cycleMuscle(k)}
                   className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                    selected === k ? "ring-1 border-emerald-500/35 " : ""
+                    selected === k ? "ring-1 border-line " : ""
                   }${
                     st === "trained"
-                      ? "border-emerald-500/35 bg-emerald-500/15 text-[#34d399]"
+                      ? "border-transparent bg-accent/15 text-accent"
                       : st === "lagging"
-                      ? "border-amber-400/50 bg-amber-500/15 text-[#34d399]"
-                      : "border-emerald-500/35 bg-[#090b0e] text-[#9AA4B2]"
+                      ? "border-amber-400/50 bg-amber-500/15 text-fg"
+                      : "border-line bg-field text-muted"
                   }`}
                 >
                   {MUSCLE_LABELS[k]}
@@ -812,13 +809,13 @@ export function PlateBarLoaderVisualizer() {
   const presets = unit === "kg" ? [60, 100, 140, 180] : [135, 225, 315, 405];
 
   return (
-    <div className="rounded-2xl border border-emerald-500/35 bg-[#11151B] p-5 space-y-4">
+    <div className="rounded-2xl border border-line bg-panel p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#34d399]">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted">
             Zero Mental Math
           </p>
-          <h3 className="text-base font-bold text-[#34d399]">Plate &amp; Bar-Loader</h3>
+          <h3 className="text-base font-bold text-fg">Plate &amp; Bar-Loader</h3>
         </div>
         <div className="flex items-center gap-1.5">
           {(["kg", "lb"] as const).map((u) => (
@@ -831,8 +828,8 @@ export function PlateBarLoaderVisualizer() {
               }}
               className={`rounded-lg border px-2.5 py-1 text-xs font-bold uppercase cursor-pointer ${
                 unit === u
-                  ? "border-emerald-500/35 bg-emerald-500/20 text-[#34d399]"
-                  : "border-emerald-500/35 bg-[#090b0e] text-[#9AA4B2]"
+                  ? "border-transparent bg-accent/20 text-accent"
+                  : "border-line bg-field text-muted"
               }`}
             >
               {u}
@@ -847,14 +844,14 @@ export function PlateBarLoaderVisualizer() {
           step={unit === "kg" ? 2.5 : 5}
           value={totalWeight}
           onChange={(e) => setTotalWeight(Number(e.target.value) || 0)}
-          className="w-28 rounded-xl border border-emerald-500/35 bg-[#090b0e] px-3 py-2 text-sm font-bold text-[#34d399] tabular-nums-ui"
+          className="w-28 rounded-xl border border-line bg-field px-3 py-2 text-sm font-bold text-fg tabular-nums-ui"
         />
         {presets.map((p) => (
           <button
             key={p}
             type="button"
             onClick={() => setTotalWeight(p)}
-            className="rounded-lg border border-emerald-500/35 bg-[#090b0e] px-2.5 py-1.5 text-xs font-semibold text-[#C6CED8] hover:border-emerald-500/35 cursor-pointer tabular-nums-ui"
+            className="rounded-lg border border-line bg-field px-2.5 py-1.5 text-xs font-semibold text-muted hover:border-white/20 cursor-pointer tabular-nums-ui"
           >
             {p} {unit}
           </button>
@@ -862,21 +859,21 @@ export function PlateBarLoaderVisualizer() {
       </div>
 
       {/* Sleeve Visual */}
-      <div className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-emerald-500/35 bg-[#090b0e] px-4 py-4">
+      <div className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-line bg-field px-4 py-4">
         <div className="h-4 w-10 shrink-0 rounded-l bg-slate-500" />
         <div className="h-7 w-2 shrink-0 rounded bg-slate-300" />
         {plates.loaded.length === 0 ? (
-          <span className="px-2 text-xs text-[#9AA4B2]">Empty bar ({plates.bar} {unit})</span>
+          <span className="px-2 text-xs text-muted">Empty bar ({plates.bar} {unit})</span>
         ) : (
           plates.loaded.map((plate, idx) => (
             <div
               key={`${plate}-${idx}`}
               className={`flex shrink-0 items-center justify-center rounded border text-[10px] font-extrabold tabular-nums-ui ${
                 plate >= 20 || plate >= 45
-                  ? "h-16 w-5 border-emerald-500/35 bg-emerald-500/30 text-[#34d399]"
+                  ? "h-16 w-5 border-transparent bg-accent/30 text-accent"
                   : plate >= 10 || plate >= 25
-                  ? "h-14 w-4 border-amber-300/60 bg-amber-500/25 text-[#34d399]"
-                  : "h-11 w-3.5 border-emerald-500/35 bg-[#050706] text-[#34d399]"
+                  ? "h-14 w-4 border-amber-300/60 bg-amber-500/25 text-fg"
+                  : "h-11 w-3.5 border-line bg-field text-fg"
               }`}
               title={`${plate} ${unit}`}
             >
@@ -887,12 +884,12 @@ export function PlateBarLoaderVisualizer() {
         <div className="h-3 flex-1 min-w-[24px] rounded-r bg-slate-600" />
       </div>
 
-      <p className="text-xs text-[#9AA4B2] tabular-nums-ui">
+      <p className="text-xs text-muted tabular-nums-ui">
         Per side:{" "}
-        <span className="text-[#34d399] font-semibold">
+        <span className="text-fg font-semibold">
           {plates.loaded.length ? plates.loaded.join(" + ") + ` ${unit}` : "None"}
         </span>{" "}
-        · Loaded total: <span className="text-[#34d399] font-semibold">{plates.achieved} {unit}</span>
+        · Loaded total: <span className="text-fg font-semibold">{plates.achieved} {unit}</span>
       </p>
     </div>
   );

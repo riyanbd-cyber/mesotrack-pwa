@@ -3,11 +3,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Meso & Diet — Training Blocks & Precision Diet",
+    default: "Meso & Diet: workouts and diet in one place",
     template: "%s | Meso & Diet",
   },
   description:
-    "Mesocycle programming meets macro tracking. Methodology built by Ryan Haque.",
+    "Log your workouts, follow your meals and work with a coach, all in one simple app.",
   applicationName: "Meso & Diet",
   appleWebApp: {
     capable: true,
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Meso & Diet",
     description:
-      "Mesocycle programming meets macro tracking. Methodology built by Ryan Haque.",
+      "Log your workouts, follow your meals and work with a coach, all in one simple app.",
     url: "https://www.mesoanddiet.com",
     siteName: "Meso & Diet",
     type: "website",
@@ -26,16 +26,16 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Meso & Diet",
     description:
-      "Mesocycle programming meets macro tracking. Methodology built by Ryan Haque.",
+      "Log your workouts, follow your meals and work with a coach, all in one simple app.",
   },
   icons: {
-    icon: "/icon-192.png",
+    icon: ["/icon.svg", "/icon-192.png"],
     apple: "/apple-touch-icon.png",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#09090b",
+  themeColor: "#0a0a0b",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -48,12 +48,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body className="min-h-dvh bg-[#050706] text-[#34d399] antialiased pb-[env(safe-area-inset-bottom)]">
+      <body className="min-h-dvh bg-ink text-fg antialiased pb-[env(safe-area-inset-bottom)]">
         {children}
-        <footer className="border-t border-emerald-500/35 px-4 py-6 text-center text-xs text-[#34d399]">
-          Meso &amp; Diet — Mesocycle Programming Meets Macro Tracking ·
-          Methodology built by Ryan Haque
-        </footer>
       </body>
     </html>
   );

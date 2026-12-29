@@ -1,171 +1,249 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { saveCoachRequest } from '@/lib/coaching';
-
-type Coach = {
-  id: string;
-  name: string;
-  title: string;
-  specialty: string;
-  bio: string;
-  credentials: string[];
-  monthlyFeeBdt: number;
-  monthlyFeeUsd: number;
-  spotsAvailable: number;
-  checkInCadence: string;
-  bestFor: string;
-};
-
-const COACHES: Coach[] = [
-  { id: 'coach-1', name: 'Coach One', title: 'Hypertrophy & Contest Prep', specialty: 'WNBF / Classic Physique Prep', bio: 'High-precision weekly volume, RIR targeting, and peaking protocols for natural athletes.', credentials: ['Natural Bodybuilding Prep', 'Biomechanics Specialist'], monthlyFeeBdt: 8000, monthlyFeeUsd: 65, spotsAvailable: 4, checkInCadence: 'Weekly audit · <24h reply', bestFor: 'Natural prep & stage peaking' },
-  { id: 'coach-2', name: 'Coach Two', title: 'Head Coach · Recomposition', specialty: 'Fat Loss & Strength Retention', bio: 'Structured progressive overload paired with simple, macro-tracked meal plans tailored to your routine.', credentials: ['Macro & Nutrition Strategist', 'Recomp Specialist'], monthlyFeeBdt: 10000, monthlyFeeUsd: 85, spotsAvailable: 3, checkInCadence: 'Bi-weekly calls · Daily chat', bestFor: 'Fat loss while keeping strength' },
-  { id: 'coach-3', name: 'Coach Three', title: 'Strength & Hypertrophy', specialty: 'Upper/Lower & PPL Splits', bio: 'Joint-friendly programming focused on bringing up lagging muscle groups without junk volume.', credentials: ['Strength & Conditioning', 'Lagging-Part Focus'], monthlyFeeBdt: 7500, monthlyFeeUsd: 60, spotsAvailable: 5, checkInCadence: 'Weekly video form review', bestFor: 'Lagging parts & joint health' },
-];
+import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { CARD, Field, INPUT, LoadError, PRIMARY, SECONDARY } from "@/components/ui";
+import {
+  endCoaching, getCoach, getMyCoachLink, getMyCoachPage, getUserId, listCoaches, money, requestCoach,
+  type CoachLink, type CoachPage,
+} from "@/lib/coach";
+import { useLoad } from "@/lib/useLoad";
 
 export default function CoachingPage() {
-  const [selected, setSelected] = useState<Coach | null>(COACHES[0]);
-  const [goal, setGoal] = useState('Hypertrophy & Lean Bulk');
-  const [days, setDays] = useState(5);
-  const [clientName, setClientName] = useState('');
-  const [contact, setContact] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-6">
+      <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
+        <Coaching />
+      </Suspense>
+    </main>
+  );
+}
+
+function Coaching() {
+  const invite = useSearchParams().get("c");
+  const load = useCallback(async () => {
+    const uid = await getUserId();
+    const [link, myPage] = uid ? await Promise.all([getMyCoachLink(uid), getMyCoachPage(uid)]) : [null, null];
+    if (link) return { uid, link, myPage, coach: await getCoach(link.coach_id), coaches: [] };
+    if (invite) return { uid, link, myPage, coach: await getCoach(invite), coaches: [] };
+    return { uid, link, myPage, coach: null, coaches: await listCoaches() };
+  }, [invite]);
+  const { data, error, reload } = useLoad(load);
+  const [picked, setPicked] = useState<CoachPage | null>(null);
+  const router = useRouter();
+  // Coaches tapping "Coach" want their clients, not a list of coaches.
+  const isCoach = Boolean(data?.myPage && !data.link && !invite);
+  useEffect(() => {
+    if (isCoach) router.replace("/coach");
+  }, [isCoach, router]);
+
+  if (!data || isCoach) {
+    return (
+      <>
+        <h1 className="mb-4 text-2xl font-bold tracking-tight">Coaching</h1>
+        {error ? <LoadError message={error} onRetry={() => void reload()} /> : <p className="text-sm text-muted">Loading...</p>}
+      </>
+    );
+  }
+
+  const footer = (
+    <Link href="/coach" className="mt-10 flex items-center justify-between gap-4 rounded-2xl bg-panel px-5 py-4">
+      <span>
+        <span className="block text-sm font-medium">{data.myPage ? "Manage your clients" : "Are you a coach?"}</span>
+        <span className="mt-0.5 block text-xs text-muted">
+          {data.myPage ? "Clients, plans and revenue" : "Set up your page, manage clients and track your income"}
+        </span>
+      </span>
+      <span aria-hidden="true" className="text-muted">›</span>
+    </Link>
+  );
+
+  if (data.link) {
+    return (
+      <>
+        <MyCoach link={data.link} coach={data.coach} onChanged={reload} />
+        {footer}
+      </>
+    );
+  }
+
+  const coach = data.coach ?? picked;
+  if (coach) {
+    return (
+      <>
+        {!data.coach && (
+          <button type="button" onClick={() => setPicked(null)} className="mb-2 cursor-pointer text-sm text-muted hover:text-fg">
+            ‹ All coaches
+          </button>
+        )}
+        <AskCoach coach={coach} uid={data.uid} onSent={reload} />
+        {footer}
+      </>
+    );
+  }
 
   return (
-    <main className="min-h-screen bg-[#0a0d0e] text-[#34d399] px-4 py-10 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#34d399]">Meso & Diet Coaching</p>
-          <h1 className="text-3xl font-bold tracking-tight mt-1">Choose Your Coach</h1>
-          <p className="text-sm text-[#34d399] mt-1">Tap any coach in the frame below to view their bio, specialty, and monthly fee.</p>
+    <>
+      <h1 className="text-2xl font-bold tracking-tight">Find a coach</h1>
+      <p className="mb-6 mt-1 text-sm text-muted">
+        {invite ? "That invite link doesn't work. Ask your coach for a new one." : "A coach can adjust your workouts and diet as you go."}
+      </p>
+      {data.coaches.length === 0 ? (
+        <div className={CARD}>
+          <p className="font-medium">No coaches are listed yet</p>
+          <p className="mt-1 text-sm text-muted">Already have a coach? Ask them for their invite link and open it here.</p>
         </div>
-        <Link href="/coach/workspace" className="text-xs px-3 py-2 rounded-lg border border-emerald-500/35 text-[#34d399] hover:border-emerald-500/35">
-          Coach / My Plan →
-        </Link>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-        <div className="rounded-xl border border-emerald-500/35 bg-[#111618] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#34d399]">01 · Zero Guesswork</p>
-          <p className="text-sm font-medium text-[#34d399] mt-1">Custom Split, Reps & RIR</p>
-          <p className="text-xs text-[#34d399] mt-1">Weekly load targets adjusted to break plateaus without junk volume.</p>
-        </div>
-        <div className="rounded-xl border border-emerald-500/35 bg-[#111618] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#34d399]">02 · Live Sync</p>
-          <p className="text-sm font-medium text-[#34d399] mt-1">Macro & Refeed Adjustments</p>
-          <p className="text-xs text-[#34d399] mt-1">Protein, carb, and waist-trend adjustments synced directly to your tracker.</p>
-        </div>
-        <div className="rounded-xl border border-emerald-500/35 bg-[#111618] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#34d399]">03 · Accountability</p>
-          <p className="text-sm font-medium text-[#34d399] mt-1">Weekly Muscle-Map Audit</p>
-          <p className="text-xs text-[#34d399] mt-1">Color-coded compliance review so lagging groups never get skipped.</p>
-        </div>
-      </div>
-
-      <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden border border-emerald-500/35 bg-[#050706]">
-        <img src="/images/coaches-trio.jpg" alt="Three coaches standing together" className="w-full h-full object-cover" />
-        <div className="absolute inset-0 grid grid-cols-3">
-          {COACHES.map((coach) => {
-            const isActive = selected?.id === coach.id;
-            return (
-              <button key={coach.id} type="button" onClick={() => { setSelected(coach); setSubmitted(false); }} className={`group relative flex flex-col justify-end p-4 text-left transition-all border-r last:border-r-0 border-emerald-500/35 ${isActive ? 'bg-emerald-500/15 ring-2 ring-inset border-emerald-500/35' : 'bg-gradient-to-t from-black/80 via-black/10 to-transparent hover:bg-emerald-500/10'}`}>
-                <span className="text-[11px] uppercase tracking-wider text-[#34d399] font-semibold">{coach.specialty}</span>
-                <span className="text-lg font-bold text-[#34d399] leading-tight">{coach.name}</span>
-                <span className="text-xs text-[#34d399] mt-0.5">৳{coach.monthlyFeeBdt.toLocaleString()}/mo · Tap for details</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      {selected ? (
-        <section className="mt-6 rounded-2xl border border-emerald-500/35 bg-[#111618] p-6 grid md:grid-cols-2 gap-6">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#34d399]">{selected.title}</p>
-            <h2 className="text-2xl font-bold mt-1">{selected.name}</h2>
-            <p className="text-sm text-[#34d399] mt-3 leading-relaxed">{selected.bio}</p>
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-lg border border-emerald-500/35 bg-[#050706] px-3 py-2">
-                <span className="block text-[#34d399]">Best for</span>
-                <span className="font-medium text-[#34d399]">{selected.bestFor}</span>
-              </div>
-              <div className="rounded-lg border border-emerald-500/35 bg-[#050706] px-3 py-2">
-                <span className="block text-[#34d399]">Check-in cadence</span>
-                <span className="font-medium text-[#34d399]">{selected.checkInCadence}</span>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 mt-4">
-              {selected.credentials.map((c) => (<span key={c} className="text-xs px-2.5 py-1 rounded-full bg-[#050706] border border-emerald-500/35 text-[#34d399]">{c}</span>))}
-            </div>
-            <div className="mt-6 pt-4 border-t border-emerald-500/35 flex items-baseline gap-3">
-              <span className="text-3xl font-bold text-[#34d399]">৳{selected.monthlyFeeBdt.toLocaleString()}</span>
-              <span className="text-sm text-[#34d399]">/ month (≈ ${selected.monthlyFeeUsd} USD)</span>
-              <span className="ml-auto text-xs text-[#34d399]">{selected.spotsAvailable} spots left</span>
-            </div>
-          </div>
-          <div className="bg-[#050706] border border-emerald-500/35 rounded-xl p-5">
-            {submitted ? (
-              <div className="h-full flex flex-col justify-center items-start gap-2">
-                <p className="text-[#34d399] font-semibold">Request Sent to {selected.name}</p>
-                <p className="text-sm text-[#34d399]">Once confirmed, your side-by-side Coach Plan & Muscle-Map Compliance Tracker will unlock under <strong>My Coach</strong>.</p>
-              </div>
-            ) : (
-              <form onSubmit={(e) => { e.preventDefault(); saveCoachRequest({ coachId: selected.id, coachName: selected.name, clientName: clientName.trim(), contact: contact.trim(), goal, daysPerWeek: days, status: 'active', createdAt: new Date().toISOString() }); setSubmitted(true); }} className="space-y-4">
-                <h3 className="font-semibold text-base">Hire {selected.name}</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-[#34d399] mb-1">Your Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={clientName}
-                      onChange={(e) => setClientName(e.target.value)}
-                      placeholder="Your name"
-                      className="w-full rounded-lg bg-[#050706] border border-emerald-500/35 px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-[#34d399] mb-1">WhatsApp / Email</label>
-                    <input
-                      type="text"
-                      required
-                      value={contact}
-                      onChange={(e) => setContact(e.target.value)}
-                      placeholder="+880... or email"
-                      className="w-full rounded-lg bg-[#050706] border border-emerald-500/35 px-3 py-2 text-sm"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs text-[#34d399] mb-1">Primary Goal</label>
-                  <select value={goal} onChange={(e) => setGoal(e.target.value)} className="w-full rounded-lg bg-[#050706] border border-emerald-500/35 px-3 py-2 text-sm">
-                    <option>Hypertrophy & Lean Bulk</option>
-                    <option>Fat Loss / Cutting</option>
-                    <option>WNBF / Contest Prep</option>
-                    <option>Body Recomposition</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-[#34d399] mb-1">Days per week</label>
-                  <input type="number" min={3} max={6} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full rounded-lg bg-[#050706] border border-emerald-500/35 px-3 py-2 text-sm" />
-                </div>
-                <ul className="text-xs text-[#34d399] space-y-1">
-                  <li>• Custom weekly split, target sets, reps & RIR</li>
-                  <li>• Macro-tracked meal plan synced with Diet Tracker</li>
-                  <li>• Weekly Muscle-Map compliance audit (faded / green / red)</li>
-                </ul>
-                <button type="submit" className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-[#34d399] text-black font-semibold text-sm transition">
-                  Confirm & Hire {selected.name}
-                </button>
-                <p className="text-[11px] text-center text-[#34d399]">No lock-in contract · Cancel or switch coaches anytime.</p>
-              </form>
-            )}
-          </div>
-        </section>
       ) : (
-        <div className="mt-6 rounded-xl border border-dashed border-emerald-500/35 p-6 text-center text-sm text-[#34d399]">
-          Select one of the three coaches above to see their bio, credentials, and fees.
-        </div>
+        <ul className="flex flex-col gap-3">
+          {data.coaches.map((c) => (
+            <li key={c.user_id}>
+              <button type="button" onClick={() => setPicked(c)} className={`${CARD} flex w-full cursor-pointer items-center gap-4 text-left hover:bg-field`}>
+                <Initial name={c.name} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{c.name}</span>
+                  <span className="block truncate text-sm text-muted">{c.headline}</span>
+                </span>
+                <span className="shrink-0 text-right text-sm font-semibold">
+                  {money(c.monthly_fee, c.currency)}
+                  <span className="block text-xs font-normal text-muted">a month</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
-    </main>
+      {footer}
+    </>
+  );
+}
+
+function Initial({ name }: { name: string }) {
+  return (
+    <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent/15 text-lg font-bold text-accent">
+      {name.trim().charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+function AskCoach({ coach, uid, onSent }: { coach: CoachPage; uid: string | null; onSent: () => Promise<void> }) {
+  const [name, setName] = useState("");
+  const [contact, setContact] = useState("");
+  const [goal, setGoal] = useState("");
+  const [status, setStatus] = useState("");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setStatus("saving");
+    try {
+      await requestCoach(coach.user_id, name, contact, goal);
+      await onSent();
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Couldn't send your request.");
+    }
+  }
+
+  return (
+    <>
+      <div className="flex items-center gap-4">
+        <Initial name={coach.name} />
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">{coach.name}</h1>
+          <p className="text-sm text-muted">{coach.headline}</p>
+        </div>
+      </div>
+      {coach.bio && <p className="mt-5 whitespace-pre-line text-sm leading-relaxed">{coach.bio}</p>}
+      <p className="mt-5 text-3xl font-bold tracking-tight">
+        {money(coach.monthly_fee, coach.currency)} <span className="text-base font-normal text-muted">a month</span>
+      </p>
+      <p className="mt-1 text-sm text-muted">You pay your coach directly. Nothing is charged here.</p>
+
+      <div className={`${CARD} mt-6`}>
+        {uid === coach.user_id ? (
+          <p className="text-sm text-muted">This is your own page, the way clients see it.</p>
+        ) : !coach.accepting ? (
+          <p className="text-sm">{coach.name} isn&apos;t taking new clients right now.</p>
+        ) : !uid ? (
+          <>
+            <p className="mb-4 text-sm">Create a free account or sign in to ask {coach.name} to coach you.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Link href={`/auth?mode=signup&next=${encodeURIComponent(`/coaching?c=${coach.user_id}`)}`} className={PRIMARY}>Sign up</Link>
+              <Link href={`/auth?mode=login&next=${encodeURIComponent(`/coaching?c=${coach.user_id}`)}`} className={SECONDARY}>Sign in</Link>
+            </div>
+          </>
+        ) : (
+          <form onSubmit={submit} className="flex flex-col gap-4">
+            <Field label="Your name">
+              <input required maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
+            </Field>
+            <Field label="WhatsApp or email">
+              <input required maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} className={INPUT} />
+            </Field>
+            <Field label="What do you want to achieve?">
+              <textarea required rows={3} maxLength={300} value={goal} onChange={(e) => setGoal(e.target.value)} className={INPUT} />
+            </Field>
+            <p className="text-xs leading-relaxed text-muted">
+              If {coach.name} accepts, they can see your workouts, meals, weight and body stats, and change your workout plan and
+              calorie target. You can stop at any time, and their access ends straight away.
+            </p>
+            <button type="submit" disabled={status === "saving"} className={PRIMARY}>
+              {status === "saving" ? "Sending..." : "Ask to join"}
+            </button>
+            {status && status !== "saving" && <p role="alert" className="text-sm text-rose-300">{status}</p>}
+          </form>
+        )}
+      </div>
+    </>
+  );
+}
+
+function MyCoach({ link, coach, onChanged }: { link: CoachLink; coach: CoachPage | null; onChanged: () => Promise<void> }) {
+  const [error, setError] = useState("");
+  const name = coach?.name ?? "Your coach";
+  const waiting = link.status === "requested";
+
+  async function end() {
+    if (!waiting && !window.confirm(`Stop working with ${name}? They'll lose access to your workouts and diet straight away.`)) return;
+    setError("");
+    try {
+      await endCoaching(link.id);
+      await onChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't work.");
+    }
+  }
+
+  return (
+    <>
+      <h1 className="mb-5 text-2xl font-bold tracking-tight">{waiting ? "Request sent" : "Your coach"}</h1>
+      <div className={`${CARD} flex items-center gap-4`}>
+        <Initial name={name} />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{name}</p>
+          <p className="truncate text-sm text-muted">{waiting ? "Waiting for them to accept" : coach?.headline}</p>
+        </div>
+        {coach && (
+          <p className="shrink-0 text-right text-sm font-semibold">
+            {money(link.monthly_fee, coach.currency)}
+            <span className="block text-xs font-normal text-muted">a month</span>
+          </p>
+        )}
+      </div>
+      {link.message && (
+        <section className={`${CARD} mt-3`}>
+          <h2 className="text-xs text-muted">Message from {name}</h2>
+          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{link.message}</p>
+        </section>
+      )}
+      {!waiting && (
+        <p className="mt-4 text-sm text-muted">
+          Changes from {name} show up in your Workout and Diet pages. They can see your workouts, meals, weight and body stats.
+        </p>
+      )}
+      <button type="button" onClick={() => void end()} className="mt-4 cursor-pointer py-2 text-sm font-medium text-rose-300">
+        {waiting ? "Cancel request" : "Stop coaching"}
+      </button>
+      {error && <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
+    </>
   );
 }

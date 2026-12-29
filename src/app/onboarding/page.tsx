@@ -1,5 +1,6 @@
-import FitnessOnboardingFlow from '@/components/FitnessOnboardingFlow';
+import { redirect } from 'next/navigation';
 
+/** Old address. Setting up now happens on the Diet page. */
 export default function OnboardingPage() {
-  return <FitnessOnboardingFlow />;
+  redirect('/app/diet');
 }

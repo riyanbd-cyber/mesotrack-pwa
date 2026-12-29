@@ -1,13 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 
-import {
-  type DietPlanSnapshot,
-  type MacroTargets,
-  type WeightBasis,
-  sumMeals,
-} from "@/lib/dietPlanEngine";
+import type { DietPlanSnapshot, MacroTargets } from "@/lib/dietPlanEngine";
+import { getDietValue, setDietValue, type DietDay, type DietSnapshot } from "@/lib/dietStore";
 
 type LocalFoodItem = {
   id: string;
@@ -19,7 +16,7 @@ type LocalFoodItem = {
 };
 
 const BD_FOOD_DB: LocalFoodItem[] = [
-  { id: "chicken-breast", name: "Chicken breast (boneless, skinless)", kcal: 165, p: 31, c: 0, f: 3.6 },
+  { id: "chicken-breast", name: "Chicken breast (boneless, skinless)", kcal: 120, p: 23, c: 0, f: 2.6 },
   { id: "rui-fish", name: "Rui fish (lean fillet)", kcal: 112, p: 19, c: 0, f: 3.2 },
   { id: "whole-egg", name: "Whole eggs", kcal: 143, p: 12.6, c: 0.7, f: 9.5 },
   { id: "white-rice", name: "Cooked white rice", kcal: 130, p: 2.7, c: 28, f: 0.3 },
@@ -30,62 +27,6 @@ const BD_FOOD_DB: LocalFoodItem[] = [
   { id: "peanut-butter", name: "Peanut butter", kcal: 588, p: 25, c: 20, f: 50 },
   { id: "cucumber", name: "Cucumber & salad greens", kcal: 16, p: 0.7, c: 3.6, f: 0.1 },
   { id: "mustard-oil", name: "Mustard / cooking oil", kcal: 884, p: 0, c: 0, f: 100 },
-];
-
-function calcMacros(food: LocalFoodItem, grams: number) {
-  const factor = grams / 100;
-  return {
-    kcal: food.kcal * factor,
-    p: food.p * factor,
-    c: food.c * factor,
-    f: food.f * factor,
-  };
-}
-
-const STARTER_MEALS = [
-  {
-    id: "m1",
-    title: "Meal 1 — Breakfast",
-    subtitle: "Morning eggs, oats, banana & almonds",
-    items: [
-      { id: "m1-1", foodId: "whole-egg", grams: 150 },
-      { id: "m1-2", foodId: "oats", grams: 60 },
-      { id: "m1-3", foodId: "banana", grams: 120 },
-      { id: "m1-4", foodId: "almonds", grams: 15 },
-    ],
-  },
-  {
-    id: "m2",
-    title: "Meal 2 — Lunch",
-    subtitle: "Midday protein, rice & greens",
-    items: [
-      { id: "m2-1", foodId: "chicken-breast", grams: 200 },
-      { id: "m2-2", foodId: "white-rice", grams: 250 },
-      { id: "m2-3", foodId: "cucumber", grams: 100 },
-      { id: "m2-4", foodId: "mustard-oil", grams: 5 },
-    ],
-  },
-  {
-    id: "m3",
-    title: "Meal 3 — Pre-Workout",
-    subtitle: "Fast fuel before lifting",
-    items: [
-      { id: "m3-1", foodId: "brown-bread", grams: 70 },
-      { id: "m3-2", foodId: "peanut-butter", grams: 16 },
-      { id: "m3-3", foodId: "banana", grams: 110 },
-    ],
-  },
-  {
-    id: "m4",
-    title: "Meal 4 — Dinner",
-    subtitle: "Evening recovery plate",
-    items: [
-      { id: "m4-1", foodId: "rui-fish", grams: 180 },
-      { id: "m4-2", foodId: "white-rice", grams: 200 },
-      { id: "m4-3", foodId: "cucumber", grams: 100 },
-      { id: "m4-4", foodId: "mustard-oil", grams: 5 },
-    ],
-  },
 ];
 
 const ALIASES: Record<string, string> = {
@@ -160,144 +101,34 @@ function computeSwappedGrams(
   return baseGrams;
 }
 
-// --- SWAP COMPENSATION & +100 KCAL LIMITER ---
-const DAILY_OIL_FLOOR_GRAMS = 8;
 const SWAP_CALORIE_LIMIT_OVER = 100;
-const EGG_BLEND_SWAP_ID = "egg-blend";
 
-type MacroTotals = { kcal: number; p: number; c: number; f: number };
-
-function applyDailyOilFloor(
-  meals: ReadonlyArray<{
-    readonly items?: ReadonlyArray<{
-      readonly id: string;
-      readonly foodId?: string;
-      readonly grams: number;
-      readonly macros?: Partial<MacroTotals>;
-    }>;
-  }>,
-  floorGrams: number = DAILY_OIL_FLOOR_GRAMS
-) {
-  const oilRows: Array<{ mealIdx: number; itemIdx: number; grams: number }> = [];
-  let totalOil = 0;
-
-  meals.forEach((meal, mealIdx) => {
-    (meal.items ?? []).forEach((item, itemIdx) => {
-      const isOil =
-        item.foodId === "cooking-oil" ||
-        item.foodId === "mustard-oil" ||
-        item.id.includes("oil");
-      if (isOil) {
-        oilRows.push({ mealIdx, itemIdx, grams: item.grams });
-        totalOil += item.grams;
-      }
-    });
-  });
-
-  if (totalOil <= floorGrams || oilRows.length === 0) {
-    return { meals, oilTrimmed: 0, totalOil };
-  }
-
-  const maxTrim = Math.min(2, totalOil - floorGrams);
-  let remainingTrim = maxTrim;
-
-  const nextMeals = meals.map((m) => ({ ...m, items: (m.items ?? []).map((it) => ({ ...it, macros: { kcal: Number(it.macros?.kcal ?? 0), p: Number(it.macros?.p ?? 0), c: Number(it.macros?.c ?? 0), f: Number(it.macros?.f ?? 0) } })) }));
-  for (let i = oilRows.length - 1; i >= 0 && remainingTrim > 0; i--) {
-    const ref = oilRows[i];
-    const targetItem = nextMeals[ref.mealIdx].items[ref.itemIdx];
-    const trimHere = Math.min(remainingTrim, targetItem.grams);
-    const nextGrams = Math.max(0, targetItem.grams - trimHere);
-    const ratio = targetItem.grams > 0 ? nextGrams / targetItem.grams : 1;
-    targetItem.grams = nextGrams;
-    targetItem.macros = {
-      kcal: Number(targetItem.macros?.kcal ?? 0) * ratio,
-      p: Number(targetItem.macros?.p ?? 0) * ratio,
-      c: Number(targetItem.macros?.c ?? 0) * ratio,
-      f: Number(targetItem.macros?.f ?? 0) * ratio,
-    };
-    remainingTrim -= trimHere;
-  }
-
-  return {
-    meals: nextMeals,
-    oilTrimmed: maxTrim - remainingTrim,
-    totalOil: totalOil - (maxTrim - remainingTrim),
-  };
-}
-
-function computeEggBlendForProtein(targetProtein: number) {
-  // 1 whole egg (~6.3g P, ~4.8g F, ~72 kcal) + egg whites (~11g P, ~0g F, ~52 kcal per 100g)
-  const wholeEggs = 1;
-  const wholeEggProtein = 6.3;
-  const remainingProtein = Math.max(0, targetProtein - wholeEggProtein);
-  const whiteGrams = Math.max(0, Math.round((remainingProtein / 11) * 100 / 5) * 5);
-  const wholeEggGrams = wholeEggs * 55;
-  const totalGrams = wholeEggGrams + whiteGrams;
-
-  return {
-    grams: totalGrams,
-    label: `Egg-white blend (${wholeEggs} whole egg + ${whiteGrams}g whites)`,
-    macros: {
-      kcal: wholeEggs * 72 + whiteGrams * 0.52,
-      p: wholeEggProtein + whiteGrams * 0.11,
-      c: 0.4 + whiteGrams * 0.007,
-      f: wholeEggs * 4.8,
-    },
-  };
-}
-
-if (typeof SWAP_GROUPS !== "undefined") {
-  for (const key of ["chicken-breast", "rui-fish", "whole-egg"]) {
-    if (SWAP_GROUPS[key] && !SWAP_GROUPS[key].includes(EGG_BLEND_SWAP_ID)) {
-      SWAP_GROUPS[key] = [...SWAP_GROUPS[key], EGG_BLEND_SWAP_ID];
-    }
-  }
-}
-const DAYS = [1, 2, 3, 4, 5, 6, 7];
-type WeekLog = Record<number, Record<string, boolean>>;
-type SwapMap = Record<string, string>;
-type CheckInEntry = { weightKg?: string; waistIn?: string };
-type CheckInMap = Record<number, CheckInEntry>;
+// Day 1 is Sunday, the same week start as the workout tracker.
+const DAYS = [
+  { day: 1, label: "Sun" },
+  { day: 2, label: "Mon" },
+  { day: 3, label: "Tue" },
+  { day: 4, label: "Wed" },
+  { day: 5, label: "Thu" },
+  { day: 6, label: "Fri" },
+  { day: 7, label: "Sat" },
+];
+const NO_SWAPS: Record<string, string> = {};
 
 const FOOD_MAP = new Map<string, LocalFoodItem>(BD_FOOD_DB.map((f) => [f.id, f]));
 
-function MacroBar({
-  label,
-  current,
-  goal,
-  tolerance,
-  barClass,
-}: {
-  label: string;
-  current: number;
-  goal: number;
-  tolerance: number;
-  barClass: string;
-}) {
-  const pct = goal > 0 ? Math.min(100, Math.round((current / goal) * 100)) : 0;
-  const inZone = Math.abs(current - goal) <= tolerance;
+function Bar({ label, value, goal }: { label: string; value: number; goal: number }) {
+  const pct = goal > 0 ? Math.min(100, Math.round((value / goal) * 100)) : 0;
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-[11px]">
-        <span className="font-semibold uppercase tracking-wider text-[#34d399]">
-          {label}
-        </span>
-        <span className="tabular-nums text-[#34d399]">
-          <strong className="text-[#34d399]">{Math.round(current)}g</strong>
-          <span className="text-[#34d399]"> / {Math.round(goal)}g</span>
-          {inZone && (
-            <span className="ml-1.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#34d399]">
-              In Zone
-            </span>
-          )}
-        </span>
-      </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-[#050706]]">
-        <div
-          className={`h-full rounded-full transition-all duration-500 ${barClass}`}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className="h-1.5 w-full overflow-hidden rounded-full bg-field"
+    >
+      <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -315,551 +146,248 @@ function formatFoodAmount(foodId: string, displayName: string, grams: number): s
   return `${grams}g ${displayName}`;
 }
 
+function sumMacros(items: { macros: MacroTargets }[]): MacroTargets {
+  return items.reduce(
+    (acc, { macros }) => ({
+      kcal: acc.kcal + macros.kcal,
+      p: acc.p + macros.p,
+      c: acc.c + macros.c,
+      f: acc.f + macros.f,
+    }),
+    { kcal: 0, p: 0, c: 0, f: 0 }
+  );
+}
+
 export function DailyDietTracker({
-  week = 1,
-  targetMacros,
+  week,
   plan,
+  waterL,
+  data,
 }: {
-  week?: number;
-  targetMacros?: MacroTargets;
-  plan?: DietPlanSnapshot;
+  week: number;
+  plan: DietPlanSnapshot;
+  waterL: string;
+  data: DietSnapshot["data"];
 }) {
-  const logKey = `mesotrack_diet_log_week_${week}`;
-  const swapKey = `mesotrack_diet_swaps_week_${week}`;
-  const checkInKey = `mesotrack_diet_checkin_week_${week}`;
+  const [selectedDay, setSelectedDay] = useState(() => new Date().getDay() + 1);
+  const swaps = getDietValue(data, `swaps:${week}`) ?? NO_SWAPS;
+  const dayData = (day: number): DietDay => getDietValue(data, `day:${week}:${day}`) ?? {};
+  const today = dayData(selectedDay);
 
-  const [selectedDay, setSelectedDay] = useState<number>(1);
-  const [basis, setBasis] = useState<WeightBasis>(plan?.basis ?? "raw");
-  const [weekLog, setWeekLog] = useState<WeekLog>({});
-  const [swaps, setSwaps] = useState<SwapMap>({});
-  const [checkIns, setCheckIns] = useState<CheckInMap>({});
-  const [showCheckIn, setShowCheckIn] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
+  const setSwaps = (next: Record<string, string>) => setDietValue(`swaps:${week}`, next);
+  const updateDay = (patch: DietDay) =>
+    setDietValue(`day:${week}:${selectedDay}`, { ...today, ...patch });
 
-  useEffect(() => {
-    try {
-      const rawLog = window.localStorage.getItem(logKey);
-      const rawSwaps = window.localStorage.getItem(swapKey);
-      const rawCheck = window.localStorage.getItem(checkInKey);
-      setWeekLog(rawLog ? (JSON.parse(rawLog) as WeekLog) : {});
-      setSwaps(rawSwaps ? (JSON.parse(rawSwaps) as SwapMap) : {});
-      setCheckIns(rawCheck ? (JSON.parse(rawCheck) as CheckInMap) : {});
-    } catch {
-      setWeekLog({});
-      setSwaps({});
-      setCheckIns({});
-    }
-    setHydrated(true);
-  }, [logKey, swapKey, checkInKey]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(logKey, JSON.stringify(weekLog));
-      window.localStorage.setItem(swapKey, JSON.stringify(swaps));
-      window.localStorage.setItem(checkInKey, JSON.stringify(checkIns));
-    } catch {}
-  }, [weekLog, swaps, checkIns, logKey, swapKey, checkInKey, hydrated]);
-
-  const activeMeals = plan?.meals ?? STARTER_MEALS;
-  const activeGoal: MacroTargets =
-    plan?.targets ??
-    targetMacros ??
-    sumMeals(activeMeals as unknown as Parameters<typeof sumMeals>[0]);
-
-  const basisFactor = basis === "cooked" ? 0.78 : 1;
-
-  const resolvedMeals = useMemo(
+  const meals = useMemo(
     () =>
-      activeMeals.map((meal) => ({
-        ...meal,
-        resolved: meal.items.map((it, idx) => {
-          const rec = it as unknown as {
-            id?: string;
-            foodId?: string;
-            name?: string;
-            label?: string;
-            grams?: number;
-            p?: number;
-            c?: number;
-            f?: number;
-            kcal?: number;
-            macros?: { kcal?: number; p?: number; c?: number; f?: number };
-          };
-          const itemId = rec.id ?? `${meal.id}-${idx}`;
-          const rawLabel = rec.label ?? rec.name ?? rec.foodId ?? "Meal item";
-          const detectedFood = resolveFood(rec.foodId, rawLabel);
-          const baseFoodId = detectedFood?.id ?? rec.foodId ?? "";
-          const swappedId = swaps[itemId];
-          const swappedFood = swappedId ? FOOD_MAP.get(swappedId) ?? null : null;
-
-          const baseGrams = rec.grams ?? 100;
-          const baseMacros = {
-            kcal: rec.kcal ?? rec.macros?.kcal ?? 0,
-            p: rec.p ?? rec.macros?.p ?? 0,
-            c: rec.c ?? rec.macros?.c ?? 0,
-            f: rec.f ?? rec.macros?.f ?? 0,
-          };
-
-          const effectiveBaseGrams = swappedFood
-            ? computeSwappedGrams(baseFoodId, swappedId!, baseGrams, baseMacros)
-            : baseGrams;
-
-          const grams = Math.round(effectiveBaseGrams * basisFactor);
-          const scale = baseGrams > 0 ? (baseGrams * basisFactor) / baseGrams : 1;
-
-          const macros = swappedFood
-            ? {
-                kcal: swappedFood.kcal * (grams / 100),
-                p: swappedFood.p * (grams / 100),
-                c: swappedFood.c * (grams / 100),
-                f: swappedFood.f * (grams / 100),
-              }
-            : {
-                kcal: baseMacros.kcal * scale,
-                p: baseMacros.p * scale,
-                c: baseMacros.c * scale,
-                f: baseMacros.f * scale,
-              };
-
-          const displayName = swappedFood ? swappedFood.name : rawLabel;
-          const canSwap = Boolean(baseFoodId && SWAP_GROUPS[baseFoodId]);
-          const swapNote = swappedFood
-            ? CARB_SWAP_IDS.has(baseFoodId) && CARB_SWAP_IDS.has(swappedId!)
-              ? `Matched ~${Math.round(baseMacros.c)}C`
-              : PROTEIN_SWAP_IDS.has(baseFoodId) && PROTEIN_SWAP_IDS.has(swappedId!)
-              ? `Matched ~${Math.round(baseMacros.p)}P`
-              : null
-            : null;
-
+      plan.meals.map((meal) => ({
+        id: meal.id,
+        title: meal.title.replace(/^Meal \d+ — /, ""),
+        items: meal.items.map((item) => {
+          const baseFoodId = resolveFood(undefined, item.label)?.id ?? "";
+          const base: MacroTargets = { kcal: item.kcal, p: item.p, c: item.c, f: item.f };
+          const swappedFood = FOOD_MAP.get(swaps[item.id] ?? "");
+          const canSwap = Boolean(SWAP_GROUPS[baseFoodId]);
+          if (!swappedFood || swappedFood.id === baseFoodId) {
+            return { id: item.id, baseFoodId, foodId: baseFoodId, canSwap, name: item.label, grams: item.grams, macros: base };
+          }
+          const grams = computeSwappedGrams(baseFoodId, swappedFood.id, item.grams, base);
           return {
-            id: itemId,
-            foodId: swappedId ?? baseFoodId,
+            id: item.id,
             baseFoodId,
+            foodId: swappedFood.id,
             canSwap,
+            name: swappedFood.name,
             grams,
-            displayName,
-            macros,
-            swapNote,
+            macros: {
+              kcal: swappedFood.kcal * (grams / 100),
+              p: swappedFood.p * (grams / 100),
+              c: swappedFood.c * (grams / 100),
+              f: swappedFood.f * (grams / 100),
+            },
           };
         }),
       })),
-    [activeMeals, swaps, basisFactor]
+    [plan.meals, swaps]
   );
 
-  const allItems = useMemo(
-    () => resolvedMeals.flatMap((m) => m.resolved),
-    [resolvedMeals]
-  );
-
-  function getDayStats(day: number) {
-    const map = weekLog[day] || {};
-    const consumed = { kcal: 0, p: 0, c: 0, f: 0 };
-    let checked = 0;
-    for (const it of allItems) {
-      if (map[it.id]) {
-        checked += 1;
-        consumed.kcal += it.macros.kcal;
-        consumed.p += it.macros.p;
-        consumed.c += it.macros.c;
-        consumed.f += it.macros.f;
-      }
-    }
-    const adherencePct = allItems.length
-      ? Math.round((checked / allItems.length) * 100)
-      : 0;
-    const kcalInZone =
-      goal.kcal > 0 && Math.abs(consumed.kcal - goal.kcal) <= goal.kcal * 0.05;
-    const proteinInZone = Math.abs(consumed.p - goal.p) <= 10;
-    const zoneScore =
-      adherencePct === 100 || (kcalInZone && proteinInZone)
-        ? Math.max(adherencePct, 95)
-        : adherencePct;
-    return { consumed, adherencePct, zoneScore, kcalInZone, proteinInZone };
-  }
-
-  const goal = activeGoal;
-  const current = getDayStats(selectedDay);
-  const weeklyAvg = Math.round(
-    DAYS.reduce((acc, d) => acc + getDayStats(d).zoneScore, 0) / DAYS.length
-  );
-
-  const proteinGap = Math.max(0, Math.round(goal.p - current.consumed.p));
-  const kcalGap = Math.max(0, Math.round(goal.kcal - current.consumed.kcal));
-
-  const radius = 46;
-  const circumference = 2 * Math.PI * radius;
-  const ringOffset =
-    circumference - (current.zoneScore / 100) * circumference;
+  const allItems = meals.flatMap((m) => m.items);
+  const goal = plan.targets;
+  const dayLog = today.eaten ?? {};
+  const eaten = sumMacros(allItems.filter((it) => dayLog[it.id]));
+  const allDone = allItems.every((it) => dayLog[it.id]);
+  const overTarget = Math.round(sumMacros(allItems).kcal - goal.kcal);
+  const hasSwaps = allItems.some((it) => it.foodId !== it.baseFoodId);
 
   function toggleItem(itemId: string) {
-    setWeekLog((prev) => ({
-      ...prev,
-      [selectedDay]: {
-        ...(prev[selectedDay] || {}),
-        [itemId]: !prev[selectedDay]?.[itemId],
-      },
-    }));
+    updateDay({ eaten: { ...dayLog, [itemId]: !dayLog[itemId] } });
   }
 
   function cycleSwap(itemId: string, baseFoodId: string, currentFoodId: string) {
     const group = SWAP_GROUPS[baseFoodId];
-    if (!group || group.length < 2) return;
-    const idx = group.indexOf(currentFoodId);
-    const nextFoodId = group[(idx + 1) % group.length];
-    setSwaps((prev) => ({ ...prev, [itemId]: nextFoodId }));
+    if (!group) return;
+    setSwaps({ ...swaps, [itemId]: group[(group.indexOf(currentFoodId) + 1) % group.length] });
   }
 
   function setWholeDay(done: boolean) {
-    const nextDay: Record<string, boolean> = {};
-    if (done) {
-      for (const it of allItems) nextDay[it.id] = true;
-    }
-    setWeekLog((prev) => ({ ...prev, [selectedDay]: nextDay }));
+    updateDay({ eaten: done ? Object.fromEntries(allItems.map((it) => [it.id, true])) : {} });
   }
 
-  const activeCheckIn = checkIns[selectedDay] || {};
-
-  const plannedDayStats = useMemo(() => {
-    const baseList = Array.isArray(resolvedMeals) ? resolvedMeals : [];
-    const totals = baseList.reduce(
-      (acc: { kcal: number; p: number; c: number; f: number }, meal: any) => {
-        const items = Array.isArray(meal?.resolved)
-          ? meal.resolved
-          : Array.isArray(meal?.items)
-          ? meal.items
-          : [];
-        for (const it of items) {
-          const m = it?.macros ?? it ?? {};
-          const pVal = Number(m.p ?? m.protein ?? it?.p ?? 0);
-          const cVal = Number(m.c ?? m.carbs ?? it?.c ?? 0);
-          const fVal = Number(m.f ?? m.fat ?? it?.f ?? 0);
-          const kVal = Number(m.kcal ?? it?.kcal ?? pVal * 4 + cVal * 4 + fVal * 9);
-          acc.kcal += kVal;
-          acc.p += pVal;
-          acc.c += cVal;
-          acc.f += fVal;
-        }
-        return acc;
-      },
-      { kcal: 0, p: 0, c: 0, f: 0 }
-    );
-    const oilRes = applyDailyOilFloor(baseList, DAILY_OIL_FLOOR_GRAMS);
-    const targetKcal = Math.round(goal?.kcal ?? 2167);
-    const deltaKcal = Math.round(totals.kcal - targetKcal);
-    const swapKeys =
-      typeof swaps !== "undefined" && swaps !== null ? Object.keys(swaps) : [];
-    const hasAnySwap = swapKeys.length > 0;
-    const exceedsLimiter = deltaKcal > SWAP_CALORIE_LIMIT_OVER;
-    return {
-      oilTrimmed: oilRes?.oilTrimmed ?? 0,
-      totalOil: oilRes?.totalOil ?? 0,
-      targetKcal,
-      deltaKcal,
-      exceedsLimiter,
-      hasAnySwap,
-      kcal: totals.kcal,
-      p: totals.p,
-      c: totals.c,
-      f: totals.f,
-    };
-  }, [resolvedMeals, 2167, typeof swaps === "undefined" ? null : swaps]);
-
   return (
-    <div className="space-y-5">
-      {/* HERO ACCOUNTABILITY */}
-      <div className="relative overflow-hidden rounded-3xl border border-emerald-500/35 bg-gradient-to-br from-[#0c1d17] via-[#070e0c] to-[#050707] p-6 shadow-[0_24px_70px_-28px_rgba(16,185,129,0.45)]">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-[#34d399]/15 blur-3xl" />
-
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-5">
-            <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
-              <svg className="h-28 w-28 -rotate-90" viewBox="0 0 112 112">
-                <circle
-                  cx="56"
-                  cy="56"
-                  r={radius}
-                  fill="none"
-                  stroke="rgba(255,255,255,0.08)"
-                  strokeWidth="8"
-                />
-                <circle
-                  cx="56"
-                  cy="56"
-                  r={radius}
-                  fill="none"
-                  stroke="#34d399"
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={ringOffset}
-                  className="transition-all duration-700 ease-out"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-bold tabular-nums text-[#34d399]">
-                  {current.zoneScore}%
-                </span>
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-[#34d399]">
-                  Zone Score
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#34d399]">
-                  Week {week} · {weeklyAvg}% 7-Day Trend
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBasis((b) => (b === "raw" ? "cooked" : "raw"))
-                  }
-                  className="rounded-full border border-emerald-500/35 bg-[#050706]] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#34d399] transition hover:border-emerald-500/35 cursor-pointer"
-                >
-                  Basis: {basis}
-                </button>
-              </div>
-              <h2 className="text-2xl font-bold tracking-tight text-[#34d399]">
-                {Math.round(current.consumed.kcal)}{" "}
-                <span className="text-sm font-normal text-[#34d399]">
-                  / {Math.round(goal.kcal)} kcal (±5% zone) · Swapped plan: {Math.round(plannedDayStats.kcal).toLocaleString()} kcal ({plannedDayStats.deltaKcal >= 0 ? "+" : ""}{plannedDayStats.deltaKcal} kcal)
-                </span>
-              </h2>
-            </div>
-          </div>
-
-          <div className="grid w-full gap-2.5 lg:max-w-xs">
-            <MacroBar
-              label="Protein"
-              current={current.consumed.p}
-              goal={goal.p}
-              tolerance={10}
-              barClass="bg-gradient-to-r from-emerald-400 to-teal-300"
-            />
-            <MacroBar
-              label="Carbs"
-              current={current.consumed.c}
-              goal={goal.c}
-              tolerance={goal.c * 0.1}
-              barClass="bg-gradient-to-r from-sky-400 to-cyan-300"
-            />
-            <MacroBar
-              label="Fats"
-              current={current.consumed.f}
-              goal={goal.f}
-              tolerance={8}
-              barClass="bg-gradient-to-r from-amber-400 to-yellow-300"
-            />
-          </div>
-        </div>
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-7 gap-1">
+        {DAYS.map(({ day, label }) => {
+          const active = day === selectedDay;
+          const log = dayData(day).eaten ?? {};
+          const done = allItems.filter((it) => log[it.id]).length;
+          return (
+            <button
+              key={day}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setSelectedDay(day)}
+              className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl px-1.5 py-2.5 text-xs font-medium transition ${
+                active ? "bg-panel text-fg" : "text-muted hover:text-fg"
+              }`}
+            >
+              {label}
+              <Bar label={`${label} meals eaten`} value={done} goal={allItems.length} />
+            </button>
+          );
+        })}
       </div>
 
-      {/* DAYS + CHECK-IN TOGGLE */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="grid grid-cols-7 gap-1.5">
-          {DAYS.map((day) => {
-            const st = getDayStats(day);
-            const active = day === selectedDay;
-            return (
-              <button
-                key={day}
-                type="button"
-                onClick={() => setSelectedDay(day)}
-                className={`rounded-2xl border px-2.5 py-2 text-center transition cursor-pointer ${
-                  active
-                    ? "border-emerald-500/35 bg-emerald-500/20 text-[#34d399] shadow-[0_0_20px_-8px_rgba(52,211,153,0.7)]"
-                    : "border-emerald-500/35 bg-[#050706]] text-[#34d399] hover:border-emerald-500/35"
-                }`}
-              >
-                <div className="text-[10px] font-bold uppercase">D{day}</div>
-                <div className="text-xs font-semibold tabular-nums text-[#34d399]">
-                  {st.zoneScore}%
-                </div>
-              </button>
-            );
-          })}
+      <section aria-label="Eaten today" className="rounded-2xl bg-panel p-5">
+        <p className="text-4xl font-bold tracking-tight tabular-nums-ui">
+          {Math.round(eaten.kcal).toLocaleString()}
+          <span className="ml-2 text-base font-normal tracking-normal text-muted">
+            of {goal.kcal.toLocaleString()} kcal
+          </span>
+        </p>
+        <div className="mt-5 grid grid-cols-3 gap-4">
+          {(
+            [
+              ["Protein", eaten.p, goal.p],
+              ["Carbs", eaten.c, goal.c],
+              ["Fat", eaten.f, goal.f],
+            ] as const
+          ).map(([label, value, target]) => (
+            <div key={label}>
+              <p className="text-xs text-muted">{label}</p>
+              <p className="mb-2 mt-0.5 text-sm font-semibold tabular-nums-ui">
+                {Math.round(value)}
+                <span className="font-normal text-muted"> / {target}g</span>
+              </p>
+              <Bar label={label} value={value} goal={target} />
+            </div>
+          ))}
         </div>
+      </section>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setShowCheckIn((v) => !v)}
-            className="rounded-xl border border-emerald-500/35 bg-[#050706]] px-3 py-2 text-xs font-semibold text-[#34d399] transition hover:border-emerald-500/35 cursor-pointer"
-          >
-            {showCheckIn ? "Hide Scale & Waist" : "Scale & Waist"}
+      {hasSwaps && (
+        <div className="flex items-center justify-between gap-3 text-sm text-muted">
+          <span className={overTarget > SWAP_CALORIE_LIMIT_OVER ? "text-amber-300" : ""}>
+            {overTarget > SWAP_CALORIE_LIMIT_OVER
+              ? `Your swaps put the day ${overTarget} kcal over target.`
+              : "Swaps apply to the whole week."}
+          </span>
+          <button type="button" onClick={() => setSwaps({})} className="shrink-0 cursor-pointer font-medium text-fg">
+            Undo swaps
           </button>
-          <button
-            type="button"
-            onClick={() => setWholeDay(true)}
-            className="rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-[#34d399] transition hover:bg-emerald-500/25 cursor-pointer"
-          >
-            Mark Full Day ✓
-          </button>
-          <button
-            type="button"
-            onClick={() => setWholeDay(false)}
-            className="rounded-xl border border-emerald-500/35 bg-[#050706]] px-3 py-2 text-xs font-semibold text-[#34d399] transition hover:text-rose-300 cursor-pointer"
-          >
-            Clear
-          </button>
-        </div>
-      </div>
-
-      {/* COLLAPSIBLE SCALE + WAIST LINK */}
-      {showCheckIn && (
-        <div className="grid gap-3 rounded-2xl border border-emerald-500/35 bg-[#050706]] p-4 sm:grid-cols-2">
-          <label className="space-y-1 text-xs text-[#34d399]">
-            <span>Morning Weight (kg) — Day {selectedDay}</span>
-            <input
-              type="number"
-              step="0.1"
-              placeholder="e.g. 84.6"
-              value={activeCheckIn.weightKg ?? ""}
-              onChange={(e) =>
-                setCheckIns((prev) => ({
-                  ...prev,
-                  [selectedDay]: { ...prev[selectedDay], weightKg: e.target.value },
-                }))
-              }
-              className="w-full rounded-xl border border-emerald-500/35 bg-black/40 px-3 py-2 text-sm text-[#34d399] outline-none focus:border-emerald-500/35"
-            />
-          </label>
-          <label className="space-y-1 text-xs text-[#34d399]">
-            <span>Waist / Navel Tape (in) — Day {selectedDay}</span>
-            <input
-              type="number"
-              step="0.1"
-              placeholder="e.g. 39.5"
-              value={activeCheckIn.waistIn ?? ""}
-              onChange={(e) =>
-                setCheckIns((prev) => ({
-                  ...prev,
-                  [selectedDay]: { ...prev[selectedDay], waistIn: e.target.value },
-                }))
-              }
-              className="w-full rounded-xl border border-emerald-500/35 bg-black/40 px-3 py-2 text-sm text-[#34d399] outline-none focus:border-emerald-500/35"
-            />
-          </label>
         </div>
       )}
 
-      {/* MEAL CHECKLIST WITH FAST SWAPS */}
-      <div className="space-y-3.5">
-        {/* SWAP_100_KCAL_LIMITER_BANNER */}
-      <div className="mb-3 rounded-xl border border-emerald-500/35 bg-[#050706] px-3.5 py-2.5 text-xs text-[#34d399]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>
-            Planned total after swaps: 
-            <strong className="tabular-nums text-[#34d399]">
-              {Math.round(plannedDayStats.kcal).toLocaleString()} kcal
-            </strong> 
-            <span className="tabular-nums text-[#34d399]">
-              ({plannedDayStats.deltaKcal >= 0 ? "+" : ""}{plannedDayStats.deltaKcal} vs {plannedDayStats.targetKcal.toLocaleString()} target)
+      {meals.map((meal) => (
+        <section key={meal.id}>
+          <div className="mb-2 flex items-baseline justify-between px-1">
+            <h2 className="text-base font-semibold">{meal.title}</h2>
+            <span className="text-xs text-muted tabular-nums-ui">
+              {Math.round(sumMacros(meal.items).kcal)} kcal
             </span>
-          </span>
-          {plannedDayStats.hasAnySwap && (
-            <button
-              type="button"
-              onClick={() => setSwaps({})}
-              className="rounded-md border border-emerald-500/35 bg-[#050706] px-2 py-0.5 text-[11px] font-medium text-[#34d399] hover:bg-[#050706]"
-            >
-              Revert swaps
-            </button>
-          )}
-        </div>
-        {plannedDayStats.exceedsLimiter && (
-          <div className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[#34d399]">
-            <strong>Over +100 kcal limiter:</strong> Your swaps put today at 
-            <span className="tabular-nums">{Math.round(plannedDayStats.kcal).toLocaleString()} kcal</span> 
-            (+{plannedDayStats.deltaKcal} kcal over target). Consider reverting a swap or choosing an egg-white blend to stay on track.
           </div>
-        )}
-      </div>
-      {resolvedMeals.map((meal) => {
-          const dayMap = weekLog[selectedDay] || {};
-          const doneCount = meal.resolved.filter((it) => dayMap[it.id]).length;
-          return (
-            <div
-              key={meal.id}
-              className="rounded-2xl border border-emerald-500/35 bg-[#050706]] p-4 sm:p-5"
-            >
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold text-[#34d399] sm:text-base">
-                    {meal.title}
-                  </h3>
-                  {"subtitle" in meal && meal.subtitle && (
-                    <p className="text-xs text-[#34d399]">{meal.subtitle}</p>
-                  )}
-                </div>
-                <span className="rounded-full border border-emerald-500/35 bg-[#050706]] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#34d399]">
-                  {doneCount}/{meal.resolved.length} ticked
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                {meal.resolved.map((it) => {
-                  const checked = !!dayMap[it.id];
-                  return (
-                    <div
-                      key={it.id}
-                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
-                        checked
-                          ? "border-emerald-500/35 bg-emerald-500/10"
-                          : "border-emerald-500/35] bg-black/25 hover:border-emerald-500/35"
+          <ul className="divide-y divide-line rounded-2xl bg-panel">
+            {meal.items.map((it) => {
+              const checked = Boolean(dayLog[it.id]);
+              return (
+                <li key={it.id} className="flex items-center gap-3 pr-4">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={checked}
+                    onClick={() => toggleItem(it.id)}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-3.5 pl-4 text-left"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
+                        checked ? "border-accent bg-accent text-ink" : "border-white/30 text-transparent"
                       }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => toggleItem(it.id)}
-                        className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
-                      >
-                        <span
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs font-bold ${
-                            checked
-                              ? "border-emerald-500/35 bg-[#34d399] text-black"
-                              : "border-emerald-500/35 text-transparent"
-                          }`}
-                        >
-                          ✓
-                        </span>
-                        <span
-                          className={`truncate text-sm ${
-                            checked
-                              ? "text-[#34d399] line-through"
-                              : "text-[#34d399]"
-                          }`}
-                        >
-                          {formatFoodAmount(it.foodId, it.displayName, it.grams)}
-                        </span>
-                      </button>
+                      ✓
+                    </span>
+                    <span className="min-w-0">
+                      <span className={`block text-sm ${checked ? "text-muted line-through" : "text-fg"}`}>
+                        {formatFoodAmount(it.foodId, it.name, it.grams)}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted tabular-nums-ui">
+                        {Math.round(it.macros.p)}P · {Math.round(it.macros.c)}C · {Math.round(it.macros.f)}F
+                      </span>
+                    </span>
+                  </button>
+                  {it.canSwap && (
+                    <button
+                      type="button"
+                      aria-label={`Swap ${it.name}`}
+                      onClick={() => cycleSwap(it.id, it.baseFoodId, it.foodId)}
+                      className="shrink-0 cursor-pointer py-2 text-xs font-medium text-muted transition hover:text-fg"
+                    >
+                      Swap
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
 
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="hidden text-[11px] tabular-nums text-[#34d399] sm:inline">
-                          {Math.round(it.macros.p)}P · {Math.round(it.macros.c)}C ·{" "}
-                          {Math.round(it.macros.f)}F
-                        </span>
-                        {it.canSwap && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              cycleSwap(it.id, it.baseFoodId, it.foodId)
-                            }
-                            className="rounded-lg border border-emerald-500/35 bg-[#050706]] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#34d399] transition hover:border-emerald-500/35 cursor-pointer"
-                          >
-                            Swap
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
+      <button
+        type="button"
+        onClick={() => setWholeDay(!allDone)}
+        className={`cursor-pointer rounded-xl px-5 py-3.5 text-sm font-semibold transition ${
+          allDone ? "bg-panel text-muted hover:text-fg" : "bg-accent text-ink hover:brightness-110"
+        }`}
+      >
+        {allDone ? "Clear this day" : "Mark all eaten"}
+      </button>
+
+      <details className="rounded-2xl bg-panel px-5 py-4">
+        <summary className="cursor-pointer text-sm font-medium">Log weight &amp; waist</summary>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {(
+            [
+              ["weightKg", "Weight (kg)"],
+              ["waistIn", "Waist (in)"],
+            ] as const
+          ).map(([field, label]) => (
+            <label key={field} className="flex flex-col gap-1.5 text-xs text-muted">
+              {label}
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                value={today[field] ?? ""}
+                onChange={(e) => updateDay({ [field]: e.target.value })}
+                className="w-full rounded-xl border border-line bg-field px-3 py-2.5 text-base text-fg outline-none focus:border-accent sm:text-sm"
+              />
+            </label>
+          ))}
+        </div>
+      </details>
+
+      <div className="flex items-start justify-between gap-4 text-xs text-muted">
+        <p>Weigh meat and fish raw, rice cooked. Aim for {waterL}L of water.</p>
+        <Link href="/app/diet/tools" className="shrink-0 font-medium text-fg">Tools ›</Link>
       </div>
     </div>
   );

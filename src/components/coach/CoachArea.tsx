@@ -1,0 +1,109 @@
+"use client";
+
+import { createContext, useContext, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import CoachPageForm from "@/components/coach/CoachPageForm";
+import { LoadError, PRIMARY } from "@/components/ui";
+import { getLastWorkouts, getMyCoachPage, getUserId, listClients, listPayments, type CoachLink, type CoachPage, type Payment } from "@/lib/coach";
+import { useLoad } from "@/lib/useLoad";
+
+type CoachData = {
+  uid: string;
+  page: CoachPage;
+  clients: CoachLink[];
+  payments: Payment[];
+  lastWorkouts: Record<string, string>;
+  reload: () => Promise<void>;
+};
+const CoachContext = createContext<CoachData | null>(null);
+
+export function useCoach(): CoachData {
+  const value = useContext(CoachContext);
+  if (!value) throw new Error("useCoach must be used inside CoachArea");
+  return value;
+}
+
+async function loadCoach() {
+  const uid = await getUserId();
+  if (!uid) return { uid: null, page: null, clients: [], payments: [], lastWorkouts: {} };
+  const page = await getMyCoachPage(uid);
+  if (!page) return { uid, page, clients: [], payments: [], lastWorkouts: {} };
+  const [clients, payments] = await Promise.all([listClients(uid), listPayments(uid)]);
+  // Only a hint in the client list, so the page still opens without it.
+  const active = clients.filter((c) => c.status === "active").map((c) => c.client_id);
+  const lastWorkouts = await getLastWorkouts(active).catch((): Record<string, string> => ({}));
+  return { uid, page, clients, payments, lastWorkouts };
+}
+
+const TABS = [
+  { href: "/coach", label: "Clients" },
+  { href: "/coach/revenue", label: "Revenue" },
+  { href: "/coach/settings", label: "My page" },
+];
+
+/** Loads the coach's own data once and shares it with every coach screen. */
+export default function CoachArea({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const { data, error, reload } = useLoad(loadCoach);
+
+  if (!data) {
+    return (
+      <Frame title="Coach">
+        {error ? <LoadError message={error} onRetry={() => void reload()} /> : <p className="text-sm text-muted">Loading...</p>}
+      </Frame>
+    );
+  }
+  if (!data.uid) {
+    return (
+      <Frame title="Coach on Meso & Diet">
+        <p className="mb-6 text-sm text-muted">Sign in to manage your clients, their plans and your income.</p>
+        <Link href="/auth?mode=login&next=/coach" className={`${PRIMARY} block`}>Sign in</Link>
+      </Frame>
+    );
+  }
+  if (!data.page) {
+    return (
+      <Frame title="Set up your coach page">
+        <p className="mb-6 text-sm text-muted">This is what clients see. You can change it later.</p>
+        <CoachPageForm uid={data.uid} onSaved={reload} />
+      </Frame>
+    );
+  }
+
+  return (
+    <CoachContext value={{ uid: data.uid, page: data.page, clients: data.clients, payments: data.payments, lastWorkouts: data.lastWorkouts, reload }}>
+      <main className="mx-auto max-w-2xl px-4 py-6">
+        {!pathname.startsWith("/coach/clients/") && (
+          <>
+            <h1 className="text-2xl font-bold tracking-tight">Coach</h1>
+            <nav aria-label="Coach" className="mb-6 mt-4 flex gap-1">
+              {TABS.map((tab) => (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  aria-current={pathname === tab.href ? "page" : undefined}
+                  className={`rounded-full px-3.5 py-2 text-sm font-medium ${
+                    pathname === tab.href ? "bg-field text-fg" : "text-muted hover:text-fg"
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              ))}
+            </nav>
+          </>
+        )}
+        {children}
+      </main>
+    </CoachContext>
+  );
+}
+
+function Frame({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-6">
+      <h1 className="mb-2 text-2xl font-bold tracking-tight">{title}</h1>
+      {children}
+    </main>
+  );
+}

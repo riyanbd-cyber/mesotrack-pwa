@@ -1,26 +1,28 @@
 import { NextResponse } from "next/server";
-import { checkRateLimit, requireSessionUser } from "@/lib/security";
+import { checkRateLimit } from "@/lib/security";
+import { createClient } from "@/lib/supabase/server";
 
+/** Everything the app stores about the signed-in person, as a file. */
 export async function GET(req: Request) {
   const ip = req.headers.get("x-forwarded-for") ?? "unknown";
   if (!checkRateLimit(`export:${ip}`, 10, 60_000)) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { supabase, user } = await requireSessionUser();
-  if (!supabase || !user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const [diet, workouts, coaching] = await Promise.all([
+    supabase.from("diet_data").select("key, value, updated_at").eq("user_id", user.id),
+    supabase.from("workout_sessions").select("*, logged_sets(*)").eq("user_id", user.id),
+    supabase.from("coach_clients").select("*").eq("client_id", user.id),
+  ]);
+  if (diet.error || workouts.error || coaching.error) {
+    return NextResponse.json({ error: "Couldn't collect all of your data. Please try again." }, { status: 502 });
   }
 
-  const [weights, workouts] = await Promise.all([
-    supabase.from("weight_logs").select("*").eq("user_id", user.id),
-    supabase.from("workout_logs").select("*").eq("user_id", user.id),
-  ]);
-
-  return NextResponse.json({
-    exported_at: new Date().toISOString(),
-    user_id: user.id,
-    weight_logs: weights.data ?? [],
-    workout_logs: workouts.data ?? [],
-  });
+  return NextResponse.json(
+    { exported_at: new Date().toISOString(), email: user.email, diet: diet.data, workouts: workouts.data, coaching: coaching.data },
+    { headers: { "Content-Disposition": 'attachment; filename="meso-and-diet.json"' } }
+  );
 }

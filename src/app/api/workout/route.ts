@@ -14,25 +14,44 @@ const FETCH_SELECT = `
   )
 `;
 
-export async function GET() {
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** Whose plan to work on: your own, or a current client's. Null when that person isn't your client. */
+async function planOwner(supabase: Supabase, userId: string, clientId: unknown): Promise<string | null> {
+  if (!clientId || clientId === userId) return userId;
+  const { data } = await supabase
+    .from('coach_clients').select('client_id')
+    .eq('coach_id', userId).eq('client_id', String(clientId)).eq('status', 'active').maybeSingle();
+  return data?.client_id ?? null;
+}
+
+export async function GET(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { data: exercises, error: exErr } = await supabase.from('exercises').select('*').order('name');
-  if (exErr) return NextResponse.json({ error: exErr.message }, { status: 400 });
+  const owner = await planOwner(supabase, user.id, new URL(req.url).searchParams.get('client'));
+  if (!owner) return NextResponse.json({ error: 'Not your client' }, { status: 403 });
 
-  let { data: schedules, error: scErr } = await supabase
+  const { data: allExercises, error: exErr } = await supabase.from('exercises').select('*').order('name');
+  if (exErr) return NextResponse.json({ error: exErr.message }, { status: 400 });
+  // Coaches can also read their clients' own exercises: leave out everyone's but this person's.
+  const { data: clients } = await supabase.from('coach_clients').select('client_id').eq('coach_id', user.id);
+  const others = new Set([user.id, ...(clients ?? []).map((c) => c.client_id)].filter((id) => id !== owner));
+  const exercises = (allExercises ?? []).filter((e) => !others.has(e.user_id));
+
+  const { data: found, error: scErr } = await supabase
     .from('workout_schedules')
     .select(FETCH_SELECT)
-    .eq('user_id', user.id)
+    .eq('user_id', owner)
     .order('created_at', { ascending: false });
   if (scErr) return NextResponse.json({ error: scErr.message }, { status: 400 });
 
+  let schedules = found;
   if (!schedules || schedules.length === 0) {
     const { data: sched } = await supabase
       .from('workout_schedules')
-      .insert({ user_id: user.id, name: '7-Day Custom Mesocycle', is_active: true })
+      .insert({ user_id: owner, name: '7-Day Custom Mesocycle', is_active: true })
       .select()
       .single();
 
@@ -69,7 +88,7 @@ export async function GET() {
       const refreshed = await supabase
         .from('workout_schedules')
         .select(FETCH_SELECT)
-        .eq('user_id', user.id)
+        .eq('user_id', owner)
         .order('created_at', { ascending: false });
       schedules = refreshed.data ?? [];
     }
@@ -151,6 +170,13 @@ export async function POST(req: Request) {
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
+  if (body.action === 'delete_slot') {
+    const { error: setsErr } = await supabase.from('prescribed_sets').delete().eq('routine_slot_id', body.slotId);
+    if (setsErr) return NextResponse.json({ error: setsErr.message }, { status: 400 });
+    const { error } = await supabase.from('routine_slots').delete().eq('id', body.slotId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ ok: true });
+  }
   if (body.action === 'delete_set') {
 
     const { error: delErr } = await supabase
@@ -207,7 +233,8 @@ export async function POST(req: Request) {
 
   if (body.action === 'add_set') {
     const { error } = await supabase.from('prescribed_sets').insert({
-      routine_slot_id: body.slotId, set_number: body.setNumber, set_type: 'WK',
+      routine_slot_id: body.slotId, set_number: body.setNumber,
+      set_type: ['W', 'WK', 'D', 'M', 'P'].includes(body.setType) ? body.setType : 'WK',
       target_reps_min: 8, target_reps_max: 12, target_rir: 1,
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
@@ -219,12 +246,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
   if (body.action === 'create_exercise') {
-    const { error } = await supabase.from('exercises').insert({
-      user_id: user.id, name: body.name, muscle_group: body.muscleGroup,
+    const owner = await planOwner(supabase, user.id, body.clientId);
+    if (!owner) return NextResponse.json({ error: 'Not your client' }, { status: 403 });
+    const { data: created, error } = await supabase.from('exercises').insert({
+      user_id: owner, name: body.name, muscle_group: body.muscleGroup,
       equipment: 'Custom', default_cue: 'Control eccentric, log RIR honestly.',
-    });
+    }).select('id').single();
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, id: created.id });
   }
   if (body.action === 'save_session') {
     const { data: session, error: sErr } = await supabase
@@ -233,9 +262,19 @@ export async function POST(req: Request) {
       .select().single();
     if (sErr || !session) return NextResponse.json({ error: sErr?.message || 'Session failed' }, { status: 400 });
     const rows = (body.sets as Array<Record<string, unknown>>).map((r) => ({ ...r, session_id: session.id }));
-    const { error: lErr } = await supabase.from('logged_sets').insert(rows);
-    if (lErr) return NextResponse.json({ error: lErr.message }, { status: 400 });
-    return NextResponse.json({ ok: true });
+    let { error: lErr } = await supabase.from('logged_sets').insert(rows);
+    // PGRST204: the sub_sets column hasn't been added yet, so save the main sets without drops.
+    const dropsSkipped = lErr?.code === 'PGRST204' && rows.some((r) => 'sub_sets' in r);
+    if (dropsSkipped) {
+      const mainSets = rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'sub_sets')));
+      ({ error: lErr } = await supabase.from('logged_sets').insert(mainSets));
+    }
+    if (lErr) {
+      // Don't leave an empty workout behind: the app keeps the sets and will try again.
+      await supabase.from('workout_sessions').delete().eq('id', session.id);
+      return NextResponse.json({ error: lErr.message }, { status: 400 });
+    }
+    return NextResponse.json({ ok: true, dropsSkipped });
   }
 
   return NextResponse.json({ error: 'Unknown action' }, { status: 400 });

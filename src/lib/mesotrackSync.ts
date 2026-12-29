@@ -1,18 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
 
-export interface DietProfileCloud {
-  sex?: "male" | "female";
-  age?: number;
-  feet?: number;
-  inches?: number;
-  weightKg?: number;
-  activity?: number;
-  waistIn?: number;
-  neckIn?: number;
-  hipIn?: number;
-  goal?: "cut" | "maintain" | "bulk";
-}
-
 export interface FastedCheckInCloud {
   date: string;
   weightKg: number;
@@ -39,42 +26,6 @@ export async function getAuthedUserId(): Promise<string | null> {
     if (!sb) return null;
     const { data } = await sb.auth.getUser();
     return data.user?.id ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export async function syncDietProfileToCloud(profile: DietProfileCloud): Promise<boolean> {
-  try {
-    const sb = getBrowserSupabase();
-    const userId = await getAuthedUserId();
-    if (!sb || !userId) return false;
-    const { error } = await sb.from("diet_profiles").upsert(
-      {
-        user_id: userId,
-        profile,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id" }
-    );
-    return !error;
-  } catch {
-    return false;
-  }
-}
-
-export async function pullDietProfileFromCloud(): Promise<DietProfileCloud | null> {
-  try {
-    const sb = getBrowserSupabase();
-    const userId = await getAuthedUserId();
-    if (!sb || !userId) return null;
-    const { data, error } = await sb
-      .from("diet_profiles")
-      .select("profile")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (error || !data?.profile) return null;
-    return data.profile as DietProfileCloud;
   } catch {
     return null;
   }
