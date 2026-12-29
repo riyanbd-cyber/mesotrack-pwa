@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CONTACT_EMAIL } from '@/lib/contact';
 import { PRIMARY, SECONDARY } from '@/components/ui';
 
 const FEATURES = [
@@ -61,8 +62,9 @@ export default function LandingPage() {
 
       <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line py-8 text-xs text-muted">
         <span>Meso &amp; Diet · Built by Ryan Haque</span>
-        <nav aria-label="More" className="flex gap-6">
+        <nav aria-label="More" className="flex flex-wrap gap-x-6 gap-y-2">
           <Link href="/coaching" className="py-1 hover:text-fg">Find a coach</Link>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="py-1 hover:text-fg">Contact us</a>
           <Link href="/privacy" className="py-1 hover:text-fg">Privacy</Link>
           <Link href="/terms" className="py-1 hover:text-fg">Terms</Link>
         </nav>

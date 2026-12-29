@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
+import { CONTACT_EMAIL } from '@/lib/contact';
 import { createClient } from '@/lib/supabase/server';
 
 const OWNER_LINK = { href: '/app/coaches', title: 'Manage coaches', desc: 'Add coaches and choose who is public' };
@@ -43,6 +44,7 @@ async function Profile() {
         </button>
       </form>
       <nav aria-label="More" className="mt-8 flex flex-wrap gap-x-6 gap-y-2 px-1 text-sm text-muted">
+        <a href={`mailto:${CONTACT_EMAIL}`} className="py-1 hover:text-fg">Contact us</a>
         <Link href="/privacy" className="py-1 hover:text-fg">Privacy</Link>
         <Link href="/terms" className="py-1 hover:text-fg">Terms</Link>
         <Link href="/app/profile/delete" className="py-1 hover:text-rose-300">Delete my account</Link>

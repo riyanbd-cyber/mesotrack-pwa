@@ -1,6 +1,5 @@
 import Link from 'next/link';
-
-const CONTACT_EMAIL = 'hello@mesoanddiet.com';
+import { CONTACT_EMAIL } from '@/lib/contact';
 
 export type Part = { title: string; text: string[] };
 
