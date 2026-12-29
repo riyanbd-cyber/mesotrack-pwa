@@ -42,6 +42,7 @@ function sortSchedule(schedule: Schedule): Schedule {
 export function useWorkoutPlan(clientId?: string) {
   const [plan, setPlan] = useState<{ exercises: Exercise[]; days: ScheduleDay[] } | null>(null);
   const [error, setError] = useState("");
+  const [pending, setPending] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -65,6 +66,7 @@ export function useWorkoutPlan(clientId?: string) {
 
   /** Sends a plan change, then reloads the plan. Returns the response body, or null if it failed. */
   async function change(payload: WorkoutPayload): Promise<{ id?: string } | null> {
+    setPending((n) => n + 1);
     try {
       const res = await postWorkout(payload);
       if (!res.ok) throw new Error();
@@ -74,6 +76,8 @@ export function useWorkoutPlan(clientId?: string) {
     } catch {
       setError("That change didn't save. Check your connection and try again.");
       return null;
+    } finally {
+      setPending((n) => n - 1);
     }
   }
 
@@ -123,5 +127,5 @@ export function useWorkoutPlan(clientId?: string) {
     applyProgram: async (programId) => Boolean(await change({ action: "apply_program", programId, clientId })),
   };
 
-  return { plan, error, load, actions };
+  return { plan, error, load, actions, saving: pending > 0 };
 }

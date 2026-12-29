@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ExerciseNameInput from "@/components/workout/ExerciseNameInput";
+import SavingNote from "@/components/workout/SavingNote";
 import Programs from "@/components/workout/Programs";
 import { LoadError } from "@/components/ui";
 import { useWorkoutPlan } from "@/lib/useWorkoutPlan";
@@ -14,7 +15,7 @@ const CELL =
 
 /** A coach's view of one client's weekly plan. Every change saves straight away. */
 export default function PlanEditor({ clientId }: { clientId: string }) {
-  const { plan, error, load, actions } = useWorkoutPlan(clientId);
+  const { plan, error, load, saving, actions } = useWorkoutPlan(clientId);
   const [dayIndex, setDayIndex] = useState(() => new Date().getDay());
   const [adding, setAdding] = useState(false);
 
@@ -24,6 +25,7 @@ export default function PlanEditor({ clientId }: { clientId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <SavingNote show={saving} />
       {error && <LoadError message={error} onRetry={() => void load()} />}
       <div className="grid grid-cols-7 gap-1">
         {DAY_LABELS.map((label, i) => {

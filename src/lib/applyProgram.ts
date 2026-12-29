@@ -65,13 +65,12 @@ export async function applyProgram(supabase: Supabase, owner: string, program: P
     const { error: delErr } = await supabase.from("routine_slots").delete().in("id", old.map((s) => s.id));
     if (delErr) return undo(delErr.message);
   }
-  for (const day of days) {
+  const titles = await Promise.all(days.map((day) => {
     const split = program.days[day.day_index]?.split;
-    const { error: titleErr } = await supabase.from("schedule_days").update({
+    return supabase.from("schedule_days").update({
       title: split ? `Day ${day.day_index + 1} — ${split}` : "Rest & Recovery",
       day_type: split ? "workout" : "rest",
     }).eq("id", day.id);
-    if (titleErr) return titleErr.message;
-  }
-  return null;
+  }));
+  return titles.find((t) => t.error)?.error?.message ?? null;
 }

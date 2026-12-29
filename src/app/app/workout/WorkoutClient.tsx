@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { RestTimerControl, type RestTimerHandle } from "@/components/RestTimerControl";
 import { WeekSelector, useWeekState } from "@/components/WeekSelector";
 import WorkoutDay, { type SaveResult, type WorkoutActions } from "@/components/workout/WorkoutDay";
+import SavingNote from "@/components/workout/SavingNote";
 import { postWorkout, useWorkoutPlan, type WorkoutPayload } from "@/lib/useWorkoutPlan";
 import { readJson, writeJson } from "@/lib/workoutLog";
 
@@ -15,7 +16,7 @@ type Queued = WorkoutPayload & { userId?: string };
 
 export default function WorkoutClient({ userId }: { userId: string }) {
   const { weeks, activeWeek, setActiveWeek, addNextWeek, deleteWeek, hydrated } = useWeekState("mesotrack_workout");
-  const { plan, error, load, actions: planActions } = useWorkoutPlan();
+  const { plan, error, load, saving, actions: planActions } = useWorkoutPlan();
   const timer = useRef<RestTimerHandle>(null);
 
   const sendQueued = useCallback(async () => {
@@ -71,6 +72,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
         <h1 className="text-2xl font-bold tracking-tight">Workout</h1>
         <RestTimerControl ref={timer} />
       </div>
+      <SavingNote show={saving} />
       {error && (
         <div role="alert" className="mb-4 flex items-center justify-between gap-4 rounded-xl bg-panel px-4 py-3 text-sm">
           {error}

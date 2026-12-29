@@ -32,21 +32,20 @@ export async function GET(req: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const owner = await planOwner(supabase, user.id, new URL(req.url).searchParams.get('client'));
+  // All at once: each trip to the database adds a noticeable wait.
+  const wanted = new URL(req.url).searchParams.get('client') || user.id;
+  const [owner, { data: allExercises, error: exErr }, { data: clients }, { data: found, error: scErr }] = await Promise.all([
+    planOwner(supabase, user.id, wanted),
+    supabase.from('exercises').select('*').order('name'),
+    supabase.from('coach_clients').select('client_id').eq('coach_id', user.id),
+    supabase.from('workout_schedules').select(FETCH_SELECT).eq('user_id', wanted).order('created_at', { ascending: false }),
+  ]);
   if (!owner) return NextResponse.json({ error: 'Not your client' }, { status: 403 });
-
-  const { data: allExercises, error: exErr } = await supabase.from('exercises').select('*').order('name');
   if (exErr) return NextResponse.json({ error: exErr.message }, { status: 400 });
   // Coaches can also read their clients' own exercises: leave out everyone's but this person's.
-  const { data: clients } = await supabase.from('coach_clients').select('client_id').eq('coach_id', user.id);
   const others = new Set([user.id, ...(clients ?? []).map((c) => c.client_id)].filter((id) => id !== owner));
   const exercises = (allExercises ?? []).filter((e) => !others.has(e.user_id));
 
-  const { data: found, error: scErr } = await supabase
-    .from('workout_schedules')
-    .select(FETCH_SELECT)
-    .eq('user_id', owner)
-    .order('created_at', { ascending: false });
   if (scErr) return NextResponse.json({ error: scErr.message }, { status: 400 });
 
   let schedules = found;
