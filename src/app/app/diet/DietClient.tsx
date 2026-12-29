@@ -6,11 +6,10 @@ import { DailyDietTracker } from "@/components/DailyDietTracker";
 import DietLoadState from "@/components/DietLoadState";
 import DietSetup from "@/components/DietSetup";
 import { WeekSelector } from "@/components/WeekSelector";
-import { buildDietPlanSnapshot } from "@/lib/dietPlanEngine";
-import { DEFAULT_DIET_PROFILE, computeBodyStats } from "@/lib/dietProfile";
-import { deleteDietWeek, getDietValue, setDietValues, useDietStore, type SyncStatus } from "@/lib/dietStore";
-
-const ACTIVE_WEEK_KEY = "mesotrack_diet_active_week_v1";
+import { ACTIVE_WEEK_KEY, activeDietWeek, dietPlan } from "@/lib/dietDay";
+import { DEFAULT_DIET_PROFILE } from "@/lib/dietProfile";
+import { readGoal } from "@/lib/starter";
+import { deleteDietWeek, setDietValues, useDietStore, type SyncStatus } from "@/lib/dietStore";
 
 const SYNC_TEXT: Record<SyncStatus, string> = {
   guest: "Saved on this device only.",
@@ -32,20 +31,17 @@ export default function DietClient() {
     );
   }
 
-  const stored = getDietValue(data, "profile");
-  if (!stored) {
+  const { weeks, week } = activeDietWeek(data, chosenWeek);
+  const diet = dietPlan(data, week);
+  if (!diet) {
     return (
       <main className="mx-auto max-w-2xl px-4 py-6">
         <h1 className="text-2xl font-bold tracking-tight">Set up your diet</h1>
         <p className="mb-6 mt-1 text-sm text-muted">Do this once and we&apos;ll build your daily meals.</p>
-        <DietSetup initial={DEFAULT_DIET_PROFILE} />
+        <DietSetup initial={{ ...DEFAULT_DIET_PROFILE, goal: readGoal() ?? DEFAULT_DIET_PROFILE.goal }} />
       </main>
     );
   }
-
-  const weeks = getDietValue(data, "weeks") ?? [1];
-  const wanted = chosenWeek ?? Number(localStorage.getItem(ACTIVE_WEEK_KEY));
-  const week = weeks.includes(wanted) ? wanted : weeks[weeks.length - 1];
 
   function selectWeek(next: number) {
     setChosenWeek(next);
@@ -60,14 +56,6 @@ export default function DietClient() {
     selectWeek(next);
   }
 
-  const stats = computeBodyStats({ ...DEFAULT_DIET_PROFILE, ...stored });
-  const plan = buildDietPlanSnapshot(week, "raw", {
-    kcal: stats.calories,
-    p: stats.protein,
-    c: stats.carbs,
-    f: stats.fat,
-  });
-
   return (
     <main className="mx-auto max-w-2xl px-4 py-6">
       <div className="mb-4 flex items-center justify-between gap-4">
@@ -81,7 +69,7 @@ export default function DietClient() {
         onAddWeek={addWeek}
         onDeleteWeek={(wk) => deleteDietWeek(wk, weeks.filter((w) => w !== wk))}
       />
-      <DailyDietTracker week={week} plan={plan} waterL={stats.waterL} data={data} />
+      <DailyDietTracker week={week} plan={diet.plan} waterL={diet.stats.waterL} data={data} />
       <p role="status" className="mt-4 text-xs text-muted">
         {SYNC_TEXT[sync]}
         {sync === "guest" && (

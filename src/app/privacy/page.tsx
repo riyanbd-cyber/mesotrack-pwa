@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: 'Privacy' };
 
 const PARTS: Part[] = [
   { title: 'What we keep', text: [
-    'Your email address, and what you enter: workouts, meals, weight, measurements and goals. If you use coaching, also your name, contact details, messages and the payments your coach writes down.',
+    'Your email address, and what you enter: workouts, meals, weight, measurements and goals. If you use coaching, also your name, contact details, messages and the payments your coach writes down. If you send feedback, we keep your message.',
     'If you sign in with Google, we also receive your name and profile picture from Google. We never see your Google password.',
     'Some of it is also kept in your browser, so the app works with a weak connection. If you use the diet planner without an account, it stays only on your device.',
   ] },

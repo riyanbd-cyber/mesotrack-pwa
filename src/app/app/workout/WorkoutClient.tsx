@@ -5,12 +5,20 @@ import { RestTimerControl, type RestTimerHandle } from "@/components/RestTimerCo
 import { WeekSelector, useWeekState } from "@/components/WeekSelector";
 import WorkoutDay, { type SaveResult, type WorkoutActions } from "@/components/workout/WorkoutDay";
 import SavingNote from "@/components/workout/SavingNote";
+import { getBests, getWorkoutDates } from "@/lib/coach";
+import { weekStreak } from "@/lib/stats";
 import { postWorkout, useWorkoutPlan, type WorkoutPayload } from "@/lib/useWorkoutPlan";
 import { readJson, writeJson } from "@/lib/workoutLog";
 
 const QUEUE_KEY = "mesotrack_offline_queue_v1";
 // One send at a time, so a queued workout is never saved twice.
 let sendingQueue = false;
+
+/** The value, or `fallback` if it fails or takes over 3 seconds. */
+async function withLimit<T>(value: Promise<T>, fallback: T): Promise<T> {
+  const late = new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 3000));
+  return Promise.race([value.catch(() => fallback), navigator.onLine ? late : fallback]);
+}
 
 type Queued = WorkoutPayload & { userId?: string };
 
@@ -62,6 +70,9 @@ export default function WorkoutClient({ userId }: { userId: string }) {
         return "queued";
       }
     },
+    // Extras for the summary. Finishing a workout never waits long for them, or fails because of them.
+    bests: (ids) => withLimit(getBests(userId, ids), {}),
+    streak: () => withLimit(getWorkoutDates(userId).then((dates) => weekStreak(dates)), 0),
   };
 
   const storageKey = `mesotrack_workout_log_${userId}_w${activeWeek}`;

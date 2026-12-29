@@ -3,7 +3,9 @@
 import { useState } from "react";
 import ExerciseNameInput from "@/components/workout/ExerciseNameInput";
 import Programs from "@/components/workout/Programs";
+import WorkoutSummary from "@/components/workout/WorkoutSummary";
 import SetRow, { SET_GRID } from "@/components/workout/SetRow";
+import { newBests, type NewBest } from "@/lib/stats";
 import type { PlanActions } from "@/lib/useWorkoutPlan";
 import {
   DAY_LABELS,
@@ -28,6 +30,10 @@ const EXERCISE_LIST_ID = "exercise-names";
 export type SaveResult = "saved" | "saved-without-drops" | "queued" | "failed";
 export type WorkoutActions = PlanActions & {
   save: (dayId: string, sets: Record<string, unknown>[]) => Promise<SaveResult>;
+  /** Best estimated one-rep max so far, by exercise. Empty when it can't be loaded. */
+  bests: (exerciseIds: string[]) => Promise<Record<string, number>>;
+  /** Weeks in a row with a workout, or 0 when it can't be loaded. */
+  streak: () => Promise<number>;
 };
 
 /** Client-only. Give it `key={storageKey}` so each week keeps its own log. */
@@ -52,6 +58,7 @@ export default function WorkoutDay({
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [summary, setSummary] = useState<{ dayId: string; bests: NewBest[]; streak: number } | null>(null);
 
   const day = days.find((d) => d.day_index === dayIndex);
 
@@ -100,6 +107,8 @@ export default function WorkoutDay({
       };
     });
 
+    // Looked up first, so today's own sets aren't part of "before".
+    const before = await actions.bests(rows.map((r) => r.exercise_id));
     const result = await actions.save(day.id, rows);
     setSaving(false);
     if (result === "failed") {
@@ -124,6 +133,15 @@ export default function WorkoutDay({
     }
     setPrev(nextPrev);
     writeJson(prevKey, nextPrev);
+    const bests = newBests(
+      rows.map((r) => ({
+        exerciseId: r.exercise_id, name: exercises.find((e) => e.id === r.exercise_id)?.name ?? "Exercise",
+        type: r.set_type, load: r.load, reps: r.reps,
+      })),
+      before
+    );
+    setSummary({ dayId: day.id, bests, streak: 0 });
+    void actions.streak().then((streak) => setSummary((r) => (r?.dayId === day.id ? { ...r, streak } : r)));
     if (result === "queued") setNotice("Saved on this device. It goes to your account once you're back online.");
     if (result === "saved-without-drops") {
       setNotice("Workout saved. Your drops are only on this device until the database is updated.");
@@ -134,6 +152,7 @@ export default function WorkoutDay({
     const ids = new Set(sets.map((s) => s.set.id));
     changeLogs((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id))));
     setNotice("");
+    setSummary(null);
   }
 
   return (
@@ -298,15 +317,14 @@ export default function WorkoutDay({
           )}
 
           {lastSaved && !unsaved.length ? (
-            <div className="rounded-2xl bg-panel p-5 text-center">
-              <p className="text-base font-semibold text-accent">Workout done ✓</p>
-              <p className="mt-1 text-sm text-muted">
-                {new Date(lastSaved).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}
-              </p>
-              <button type="button" onClick={logAgain} className="mt-3 cursor-pointer text-sm font-medium text-fg">
-                Start this workout again
-              </button>
-            </div>
+            <WorkoutSummary
+              savedAt={lastSaved}
+              sets={done.length}
+              volume={volume}
+              bests={summary?.dayId === day.id ? summary.bests : []}
+              streak={summary?.dayId === day.id ? summary.streak : 0}
+              onAgain={logAgain}
+            />
           ) : sets.length > 0 && (
             <button
               type="button"

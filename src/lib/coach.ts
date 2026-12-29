@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import type { DietProfile } from "@/lib/dietProfile";
+import { oneRepMax } from "@/lib/stats";
 import type { Exercise } from "@/lib/workoutLog";
 
 export type CoachPage = {
@@ -176,6 +177,27 @@ async function getSessions(userId: string): Promise<Session[]> {
     .map(({ logged_sets, ...row }) => ({ ...row, sets: logged_sets!.sort((a, b) => a.set_number - b.set_number) }));
 }
 
+/** When you finished your workouts, newest first. */
+export async function getWorkoutDates(userId: string): Promise<string[]> {
+  const rows = check<{ created_at: string }[]>(
+    await db().from("workout_sessions").select("created_at").eq("user_id", userId)
+      .not("created_at", "is", null).order("created_at", { ascending: false }).limit(1000)
+  );
+  return rows.map((r) => r.created_at);
+}
+
+/** The best estimated one-rep max so far for each of these exercises. */
+export async function getBests(userId: string, exerciseIds: string[]): Promise<Record<string, number>> {
+  const rows = check<Pick<LoggedSet, "exercise_id" | "load" | "reps">[]>(
+    await db().from("logged_sets").select("exercise_id, load, reps, workout_sessions!inner(user_id)")
+      .eq("workout_sessions.user_id", userId).in("exercise_id", [...new Set(exerciseIds)]).neq("set_type", "W")
+      .gt("load", 0).order("load", { ascending: false }).limit(1000)
+  );
+  const bests: Record<string, number> = {};
+  for (const r of rows) bests[r.exercise_id] = Math.max(bests[r.exercise_id] ?? 0, oneRepMax(Number(r.load), r.reps));
+  return bests;
+}
+
 export type ProgressData = {
   sessions: Session[];
   diet: Record<string, unknown>;
@@ -296,4 +318,15 @@ export function daysAgo(iso: string | null | undefined) {
   const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((start(new Date()) - start(new Date(iso))) / 86_400_000);
   return days <= 0 ? "Trained today" : days === 1 ? "Trained yesterday" : `Trained ${days} days ago`;
+}
+
+export type Feedback = { id: string; email: string; body: string; created_at: string };
+export async function sendFeedback(body: string) {
+  check(await db().from("feedback").insert({ body }));
+}
+/** For the site owner: the latest messages. */
+export async function listFeedback(): Promise<Feedback[]> {
+  return check(
+    await db().from("feedback").select("id, email, body, created_at").order("created_at", { ascending: false }).limit(200)
+  );
 }

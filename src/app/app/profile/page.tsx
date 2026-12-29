@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
+import InstallApp from '@/components/InstallApp';
 import { CONTACT_EMAIL } from '@/lib/contact';
 import { createClient } from '@/lib/supabase/server';
 
@@ -11,6 +12,7 @@ const LINKS = [
   { href: '/app/profile/body', title: 'Body stats & goal', desc: 'Weight, measurements and calorie target' },
   { href: '/coach', title: 'For coaches', desc: 'Clients, plans and revenue' },
   { href: '/app/profile/password', title: 'Change password', desc: 'Pick a new one' },
+  { href: '/app/feedback', title: 'Send feedback', desc: "Tell us what's wrong or missing" },
 ];
 
 async function Profile() {
@@ -35,6 +37,7 @@ async function Profile() {
           </Link>
         ))}
       </div>
+      <InstallApp className="mt-6" />
       <a href="/api/account/export" download className="mt-6 block rounded-2xl bg-panel px-5 py-4 text-sm font-medium">
         Download my data
       </a>

@@ -5,6 +5,7 @@ import LineChart, { type Point } from "@/components/LineChart";
 import { CARD } from "@/components/ui";
 import type { ProgressData, Session } from "@/lib/coach";
 import type { DietDay } from "@/lib/dietStore";
+import { oneRepMax } from "@/lib/stats";
 import { DAY_LABELS, splitOf } from "@/lib/workoutLog";
 
 const RECENT = 12;
@@ -35,15 +36,13 @@ function dietWeeks(days: ReturnType<typeof dietDays>) {
 
 type Lift = { id: string; name: string; best: { load: number; reps: number; max: number }; points: Point[] };
 
-/** Estimated one-rep max (Epley). Only sets of 12 reps or fewer, where the estimate is fair. */
 function bestLifts({ sessions, exercises }: ProgressData): Lift[] {
   const lifts = new Map<string, Lift>();
   for (const session of [...sessions].reverse()) {
     const top = new Map<string, Lift["best"]>();
     for (const s of session.sets) {
       const load = Number(s.load);
-      if (s.set_type === "W" || load <= 0 || s.reps < 1 || s.reps > 12) continue;
-      const max = s.reps === 1 ? load : load * (1 + s.reps / 30);
+      const max = s.set_type === "W" ? 0 : oneRepMax(load, s.reps);
       if (max > (top.get(s.exercise_id)?.max ?? 0)) top.set(s.exercise_id, { load, reps: s.reps, max });
     }
     for (const [id, best] of top) {

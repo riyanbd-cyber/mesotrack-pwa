@@ -36,3 +36,20 @@ body {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* A small celebration for a new best lift. */
+.pop {
+  animation: pop 500ms ease-out both;
+}
+.confetti {
+  opacity: 0;
+  animation: confetti 1800ms ease-in both;
+}
+@keyframes pop {
+  from { transform: scale(0.85); opacity: 0; }
+  60% { transform: scale(1.04); opacity: 1; }
+}
+@keyframes confetti {
+  from { transform: translateY(-1rem); opacity: 1; }
+  to { transform: translateY(18rem) rotate(540deg); opacity: 0; }
+}

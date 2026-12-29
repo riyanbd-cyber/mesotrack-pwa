@@ -5,8 +5,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Logo from '@/components/Logo';
 import { hasCoachNews } from '@/lib/coach';
+import '@/lib/install';
 
 const TABS = [
+  {
+    label: 'Today',
+    href: '/app/today',
+    match: ['/app/today'],
+    icon: <path d="M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z" />,
+  },
   {
     label: 'Workout',
     href: '/app/workout',
@@ -57,7 +64,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <div className="pb-20 sm:pb-0">
       <header className="sticky top-0 z-40 hidden border-b border-line bg-ink/90 backdrop-blur-xl sm:block">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <Link href="/app/workout"><Logo /></Link>
+          <Link href="/app/today"><Logo /></Link>
           <nav aria-label="Main" className="flex items-center gap-1">
             {TABS.map((tab) => {
               const active = isActive(tab.match);
@@ -83,7 +90,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
       >
         {TABS.map((tab) => {
           const active = isActive(tab.match);
