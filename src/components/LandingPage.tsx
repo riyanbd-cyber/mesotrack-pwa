@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Logo from '@/components/Logo';
 import { CONTACT_EMAIL } from '@/lib/contact';
 import { PRIMARY, SECONDARY } from '@/components/ui';
 
@@ -17,7 +18,7 @@ export default function LandingPage() {
   return (
     <div className="isolate mx-auto max-w-5xl overflow-x-clip px-5">
       <header className="flex h-16 items-center justify-between">
-        <span className="text-sm font-semibold tracking-tight">Meso &amp; Diet</span>
+        <Logo />
         <Link href="/auth?mode=login" className="py-2 text-sm font-medium text-muted hover:text-fg">Sign in</Link>
       </header>
 

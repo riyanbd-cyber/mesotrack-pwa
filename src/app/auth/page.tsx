@@ -3,6 +3,7 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Logo from '@/components/Logo';
 import { Field, INPUT, PRIMARY } from '@/components/ui';
 import { safeNext } from '@/lib/safeNext';
 import { createClient } from '@/lib/supabase/client';
@@ -153,7 +154,7 @@ function GoogleLogo() {
 export default function AuthPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col px-5 py-6">
-      <Link href="/" className="text-sm font-semibold tracking-tight">Meso &amp; Diet</Link>
+      <Link href="/" className="self-start"><Logo /></Link>
       <div className="flex flex-1 flex-col justify-center pb-16">
         <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
           <AuthForm />

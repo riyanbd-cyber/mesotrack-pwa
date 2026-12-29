@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import Logo from '@/components/Logo';
 import { hasCoachNews } from '@/lib/coach';
 
 const TABS = [
@@ -56,9 +57,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <div className="pb-20 sm:pb-0">
       <header className="sticky top-0 z-40 hidden border-b border-line bg-ink/90 backdrop-blur-xl sm:block">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <Link href="/app/workout" className="text-sm font-semibold tracking-tight text-fg">
-            Meso &amp; Diet
-          </Link>
+          <Link href="/app/workout"><Logo /></Link>
           <nav aria-label="Main" className="flex items-center gap-1">
             {TABS.map((tab) => {
               const active = isActive(tab.match);

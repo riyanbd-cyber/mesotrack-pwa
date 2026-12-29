@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Logo from '@/components/Logo';
 import { CONTACT_EMAIL } from '@/lib/contact';
 
 export type Part = { title: string; text: string[] };
@@ -7,7 +8,7 @@ export type Part = { title: string; text: string[] };
 export default function TextPage({ title, updated, parts }: { title: string; updated: string; parts: Part[] }) {
   return (
     <main className="mx-auto max-w-2xl px-5 py-6">
-      <Link href="/" className="text-sm font-semibold tracking-tight">Meso &amp; Diet</Link>
+      <Link href="/" className="inline-block"><Logo /></Link>
       <h1 className="mt-12 text-3xl font-bold tracking-tight">{title}</h1>
       <p className="mt-2 text-sm text-muted">Last updated {updated}</p>
       {parts.map((part) => (
