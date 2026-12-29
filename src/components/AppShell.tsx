@@ -1,8 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { hasCoachNews } from '@/lib/coach';
 
 const TABS = [
   {
@@ -16,6 +17,12 @@ const TABS = [
     href: '/app/diet',
     match: ['/app/diet'],
     icon: <path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2 1.5-3 4-3 7v3h3" />,
+  },
+  {
+    label: 'Progress',
+    href: '/app/progress',
+    match: ['/app/progress'],
+    icon: <path d="M4 4v16h16M8 15l4-5 3 3 5-7" />,
   },
   {
     label: 'Coach',
@@ -34,6 +41,14 @@ const TABS = [
 /** Shared frame for every app page: menu on top (desktop) or at the bottom (phone). */
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const [news, setNews] = useState(false);
+  useEffect(() => {
+    let current = true;
+    hasCoachNews().then((yes) => current && setNews(yes), () => {});
+    return () => {
+      current = false;
+    };
+  }, [pathname]);
   const isActive = (match: string[]) =>
     match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
 
@@ -52,11 +67,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
                   key={tab.href}
                   href={tab.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${
+                  className={`relative rounded-full px-3.5 py-1.5 text-sm font-medium ${
                     active ? 'bg-field text-fg' : 'text-muted hover:text-fg'
                   }`}
                 >
                   {tab.label}
+                  {news && !active && tab.label === 'Coach' && <Dot />}
                 </Link>
               );
             })}
@@ -68,7 +84,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
       >
         {TABS.map((tab) => {
           const active = isActive(tab.match);
@@ -77,7 +93,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               key={tab.href}
               href={tab.href}
               aria-current={active ? 'page' : undefined}
-              className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+              className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium ${
                 active ? 'text-accent' : 'text-muted'
               }`}
             >
@@ -94,10 +110,19 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 {tab.icon}
               </svg>
               {tab.label}
+              {news && !active && tab.label === 'Coach' && <Dot />}
             </Link>
           );
         })}
       </nav>
     </div>
+  );
+}
+
+function Dot() {
+  return (
+    <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent sm:right-1.5 max-sm:right-[calc(50%-1.1rem)] max-sm:top-2.5">
+      <span className="sr-only">Something new</span>
+    </span>
   );
 }

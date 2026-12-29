@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ExerciseNameInput from "@/components/workout/ExerciseNameInput";
+import Programs from "@/components/workout/Programs";
 import SetRow, { SET_GRID } from "@/components/workout/SetRow";
 import type { PlanActions } from "@/lib/useWorkoutPlan";
 import {
@@ -250,13 +251,22 @@ export default function WorkoutDay({
                   <button type="button" onClick={() => actions.addSet(slot, "D")} className="cursor-pointer py-3 text-accent">
                     + Drop set
                   </button>
+                  <a
+                    href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`how to do ${name}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`How to do ${name}, on YouTube`}
+                    className="ml-auto py-3 font-normal text-muted hover:text-fg"
+                  >
+                    How to
+                  </a>
                   <button
                     type="button"
                     aria-label={`Remove ${name}`}
                     onClick={() => {
                       if (window.confirm(`Remove ${name || "this exercise"} from this day?`)) actions.deleteExercise(slot);
                     }}
-                    className="ml-auto cursor-pointer py-3 font-normal text-muted hover:text-rose-300"
+                    className="cursor-pointer py-3 font-normal text-muted hover:text-rose-300"
                   >
                     Remove
                   </button>
@@ -309,6 +319,9 @@ export default function WorkoutDay({
           )}
           {notice && <p role="status" className="-mt-2 text-center text-sm text-muted">{notice}</p>}
         </>
+      )}
+      {days.length > 0 && (
+        <Programs isNew={days.reduce((n, d) => n + d.routine_slots.length, 0) <= 1} onPick={actions.applyProgram} />
       )}
     </div>
   );

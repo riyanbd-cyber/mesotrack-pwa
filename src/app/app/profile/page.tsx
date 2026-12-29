@@ -4,6 +4,8 @@ import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 
+const OWNER_LINK = { href: '/app/coaches', title: 'Manage coaches', desc: 'Add coaches and choose who is public' };
+
 const LINKS = [
   { href: '/app/profile/body', title: 'Body stats & goal', desc: 'Weight, measurements and calorie target' },
   { href: '/coach', title: 'For coaches', desc: 'Clients, plans and revenue' },
@@ -16,11 +18,13 @@ async function Profile() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/auth');
 
+  const { data: isOwner } = await supabase.rpc('is_site_admin');
+
   return (
     <>
       <p className="mt-1 text-sm text-muted">{user.email}</p>
       <div className="mt-6 divide-y divide-line rounded-2xl bg-panel">
-        {LINKS.map((item) => (
+        {(isOwner ? [OWNER_LINK, ...LINKS] : LINKS).map((item) => (
           <Link key={item.href} href={item.href} className="flex items-center justify-between gap-4 px-5 py-4">
             <span>
               <span className="block text-sm font-medium text-fg">{item.title}</span>
@@ -38,6 +42,11 @@ async function Profile() {
           Sign out
         </button>
       </form>
+      <nav aria-label="More" className="mt-8 flex flex-wrap gap-x-6 gap-y-2 px-1 text-sm text-muted">
+        <Link href="/privacy" className="py-1 hover:text-fg">Privacy</Link>
+        <Link href="/terms" className="py-1 hover:text-fg">Terms</Link>
+        <Link href="/app/profile/delete" className="py-1 hover:text-rose-300">Delete my account</Link>
+      </nav>
     </>
   );
 }

@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import Chat from "@/components/Chat";
 import { CARD, Field, INPUT, LoadError, PRIMARY, SECONDARY } from "@/components/ui";
 import {
   endCoaching, getCoach, getMyCoachLink, getMyCoachPage, getUserId, listCoaches, money, requestCoach,
@@ -62,7 +63,7 @@ function Coaching() {
   if (data.link) {
     return (
       <>
-        <MyCoach link={data.link} coach={data.coach} onChanged={reload} />
+        <MyCoach uid={data.uid} link={data.link} coach={data.coach} onChanged={reload} />
         {footer}
       </>
     );
@@ -197,7 +198,7 @@ function AskCoach({ coach, uid, onSent }: { coach: CoachPage; uid: string | null
   );
 }
 
-function MyCoach({ link, coach, onChanged }: { link: CoachLink; coach: CoachPage | null; onChanged: () => Promise<void> }) {
+function MyCoach({ uid, link, coach, onChanged }: { uid: string | null; link: CoachLink; coach: CoachPage | null; onChanged: () => Promise<void> }) {
   const [error, setError] = useState("");
   const name = coach?.name ?? "Your coach";
   const waiting = link.status === "requested";
@@ -234,6 +235,11 @@ function MyCoach({ link, coach, onChanged }: { link: CoachLink; coach: CoachPage
           <h2 className="text-xs text-muted">Message from {name}</h2>
           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{link.message}</p>
         </section>
+      )}
+      {!waiting && uid && (
+        <div className="mt-3">
+          <Chat linkId={link.id} uid={uid} name={name} />
+        </div>
       )}
       {!waiting && (
         <p className="mt-4 text-sm text-muted">

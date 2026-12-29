@@ -92,7 +92,7 @@ function AuthForm() {
           </span>
         </Field>
       )}
-      {mode === 'signup' && <p className="-mt-2 text-xs text-muted">At least 8 characters.</p>}
+      {mode === 'signup' && <p className="-mt-2 text-xs text-muted">At least 8 characters. By signing up you agree to our <Link href="/terms" className="underline">terms</Link> and <Link href="/privacy" className="underline">privacy policy</Link>.</p>}
       <button type="submit" disabled={loading} className={`${PRIMARY} mt-1`}>
         {loading ? 'One moment...' : TEXT[mode].button}
       </button>

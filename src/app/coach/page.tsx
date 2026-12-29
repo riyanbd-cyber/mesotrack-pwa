@@ -8,7 +8,7 @@ import { CARD, INPUT, PRIMARY, SECONDARY } from "@/components/ui";
 import { answerRequest, daysAgo, isoDate, money, owedThisMonth, sum } from "@/lib/coach";
 
 export default function CoachClientsPage() {
-  const { uid, page, clients, payments, lastWorkouts, reload } = useCoach();
+  const { uid, page, clients, payments, lastWorkouts, unread, reload } = useCoach();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -95,7 +95,10 @@ export default function CoachClientsPage() {
                   <Link href={`/coach/clients/${c.id}`} className="flex items-center justify-between gap-4 px-5 py-4">
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{c.client_name}</span>
-                      <span className="mt-0.5 block text-xs text-muted">{daysAgo(lastWorkouts[c.client_id])}</span>
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {unread[c.id] > 0 && <span className="font-semibold text-accent">{unread[c.id]} new · </span>}
+                        {daysAgo(lastWorkouts[c.client_id])}
+                      </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-3 text-xs">
                       {Number(c.monthly_fee) > 0 && (

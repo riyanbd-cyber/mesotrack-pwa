@@ -1,0 +1,22 @@
+import type { Metadata } from 'next';
+import TextPage, { type Part } from '@/components/TextPage';
+
+export const metadata: Metadata = { title: 'Privacy' };
+
+const PARTS: Part[] = [
+  { title: 'What we keep', text: [
+    'Your email address, and what you enter: workouts, meals, weight, measurements and goals. If you use coaching, also your name, contact details, messages and the payments your coach writes down.',
+    'Some of it is also kept in your browser, so the app works with a weak connection. If you use the diet planner without an account, it stays only on your device.',
+  ] },
+  { title: 'What we use it for', text: ['To run the app for you. We don\'t sell your information or use it for advertising.'] },
+  { title: 'Who can see it', text: [
+    'You, and your coach if you have one. A coach sees your workouts, meals, weight and body stats only after you ask to join and they accept. When either of you stops, their access ends straight away. They keep their own record of your name, contact details, goal and payments.',
+    'Our service providers store and deliver the app: Supabase holds the accounts and data, and Vercel runs the website. The people who run Meso & Diet can access the database when that\'s needed to keep it working.',
+  ] },
+  { title: 'Cookies', text: ['We only use the cookies needed to keep you signed in.'] },
+  { title: 'Your choices', text: ['In Profile you can download your data or delete your account. Deleting it removes your workouts, diet and messages for good. A coach you worked with keeps the payments they wrote down, including your name.'] },
+];
+
+export default function PrivacyPage() {
+  return <TextPage title="Privacy" updated="29 December 2026" parts={PARTS} />;
+}

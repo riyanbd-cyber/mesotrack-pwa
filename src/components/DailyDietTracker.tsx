@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import type { DietPlanSnapshot, MacroTargets } from "@/lib/dietPlanEngine";
-import { getDietValue, setDietValue, type DietDay, type DietSnapshot } from "@/lib/dietStore";
+import FoodLog from "@/components/FoodLog";
+import { getDietValue, setDietValue, type DietDay, type DietSnapshot, type ExtraFood } from "@/lib/dietStore";
 
 type LocalFoodItem = {
   id: string;
@@ -214,7 +215,8 @@ export function DailyDietTracker({
   const allItems = meals.flatMap((m) => m.items);
   const goal = plan.targets;
   const dayLog = today.eaten ?? {};
-  const eaten = sumMacros(allItems.filter((it) => dayLog[it.id]));
+  const extra = today.extra ?? [];
+  const eaten = sumMacros([...allItems.filter((it) => dayLog[it.id]), ...extra.map((food) => ({ macros: food }))]);
   const allDone = allItems.every((it) => dayLog[it.id]);
   const overTarget = Math.round(sumMacros(allItems).kcal - goal.kcal);
   const hasSwaps = allItems.some((it) => it.foodId !== it.baseFoodId);
@@ -228,6 +230,15 @@ export function DailyDietTracker({
     if (!group) return;
     setSwaps({ ...swaps, [itemId]: group[(group.indexOf(currentFoodId) + 1) % group.length] });
   }
+
+  /** Foods added on any day, newest week first, to add again in one tap. */
+  const recent = useMemo(() => {
+    const seen = new Map<string, ExtraFood>();
+    for (const key of Object.keys(data).filter((k) => k.startsWith("day:")).sort().reverse()) {
+      for (const food of (data[key] as DietDay | null)?.extra ?? []) if (!seen.has(food.name)) seen.set(food.name, food);
+    }
+    return [...seen.values()].slice(0, 5);
+  }, [data]);
 
   function setWholeDay(done: boolean) {
     updateDay({ eaten: done ? Object.fromEntries(allItems.map((it) => [it.id, true])) : {} });
@@ -351,6 +362,8 @@ export function DailyDietTracker({
         </section>
       ))}
 
+      <FoodLog key={`${week}:${selectedDay}`} foods={extra} recent={recent} onChange={(next) => updateDay({ extra: next })} />
+
       <button
         type="button"
         onClick={() => setWholeDay(!allDone)}
@@ -358,7 +371,7 @@ export function DailyDietTracker({
           allDone ? "bg-panel text-muted hover:text-fg" : "bg-accent text-ink hover:brightness-110"
         }`}
       >
-        {allDone ? "Clear this day" : "Mark all eaten"}
+        {allDone ? "Untick all meals" : "Mark all meals eaten"}
       </button>
 
       <details className="rounded-2xl bg-panel px-5 py-4">

@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { PRIMARY, SECONDARY } from '@/components/ui';
 
 const FEATURES = [
-  { title: 'Workouts', text: 'Log weight, reps and RIR in a tap or two. Drop sets and myo-reps included.' },
-  { title: 'Diet', text: 'Get a calorie target and daily meals built from food you already eat. Tick them off as you go.' },
-  { title: 'Coaching', text: 'Work with a coach who can see your progress and adjust your plan.' },
+  { title: 'Workouts', text: 'Log weight, reps and RIR in a tap or two. Pick a ready-made program or build your own.' },
+  { title: 'Diet', text: 'Get a calorie target and daily meals, then add anything else you eat.' },
+  { title: 'Progress', text: 'See your weight, best lifts and every workout you have finished.' },
+  { title: 'Coaching', text: 'Work with a coach who sees your progress, adjusts your plan and answers your questions.' },
 ];
 const SETS = [
   { n: '1', kg: '80', reps: '10' },
@@ -38,7 +39,7 @@ export default function LandingPage() {
           <Preview />
         </section>
 
-        <section aria-label="What you get" className="grid gap-8 border-t border-line py-14 sm:grid-cols-3">
+        <section aria-label="What you get" className="grid gap-8 border-t border-line py-14 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f) => (
             <div key={f.title}>
               <h2 className="text-lg font-semibold">{f.title}</h2>
@@ -58,7 +59,14 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-line py-8 text-xs text-muted">Meso &amp; Diet · Built by Ryan Haque</footer>
+      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line py-8 text-xs text-muted">
+        <span>Meso &amp; Diet · Built by Ryan Haque</span>
+        <nav aria-label="More" className="flex gap-6">
+          <Link href="/coaching" className="py-1 hover:text-fg">Find a coach</Link>
+          <Link href="/privacy" className="py-1 hover:text-fg">Privacy</Link>
+          <Link href="/terms" className="py-1 hover:text-fg">Terms</Link>
+        </nav>
+      </footer>
     </div>
   );
 }

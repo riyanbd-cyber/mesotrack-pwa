@@ -11,6 +11,7 @@ export type PlanActions = {
   addSet: (slot: RoutineSlot, type: SetType) => void;
   updateSet: (setId: string, patch: Partial<PrescribedSet>) => void;
   deleteSet: (slot: RoutineSlot, setNumber: number) => void;
+  applyProgram: (programId: string) => Promise<boolean>;
 };
 
 export const postWorkout = (payload: WorkoutPayload) =>
@@ -119,6 +120,7 @@ export function useWorkoutPlan(clientId?: string) {
     },
     updateSet: (setId, patch) => void change({ action: "update_set", setId, patch }),
     deleteSet: (slot, setNumber) => void change({ action: "delete_set", slotId: slot.id, setNumber }),
+    applyProgram: async (programId) => Boolean(await change({ action: "apply_program", programId, clientId })),
   };
 
   return { plan, error, load, actions };

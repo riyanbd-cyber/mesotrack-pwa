@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ExerciseNameInput from "@/components/workout/ExerciseNameInput";
+import Programs from "@/components/workout/Programs";
 import { LoadError } from "@/components/ui";
 import { useWorkoutPlan } from "@/lib/useWorkoutPlan";
 import { DAY_LABELS, SET_TYPES, SPLITS, setType, splitOf, type PrescribedSet, type SetType } from "@/lib/workoutLog";
@@ -132,6 +133,7 @@ export default function PlanEditor({ clientId }: { clientId: string }) {
           )}
         </>
       )}
+      <Programs isNew={false} onPick={actions.applyProgram} />
     </div>
   );
 }

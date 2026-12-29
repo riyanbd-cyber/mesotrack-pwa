@@ -1,17 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Field, INPUT, PRIMARY } from "@/components/ui";
-import { CURRENCIES, saveCoachPage, type CoachPage } from "@/lib/coach";
+import { CURRENCIES, type CoachPage, type CoachPageValues } from "@/lib/coach";
 
 export default function CoachPageForm({
-  uid,
   page,
-  onSaved,
+  save,
+  submitLabel = page ? "Save" : "Create my coach page",
+  forSomeoneElse = false,
+  children,
 }: {
-  uid: string;
   page?: CoachPage;
-  onSaved: () => Promise<void>;
+  save: (values: CoachPageValues) => Promise<void>;
+  submitLabel?: string;
+  forSomeoneElse?: boolean;
+  /** Extra fields shown first. */
+  children?: ReactNode;
 }) {
   const [name, setName] = useState(page?.name ?? "");
   const [headline, setHeadline] = useState(page?.headline ?? "");
@@ -25,12 +30,9 @@ export default function CoachPageForm({
     e.preventDefault();
     setStatus("saving");
     try {
-      await saveCoachPage(
-        uid,
-        { name: name.trim(), headline: headline.trim(), bio: bio.trim(), monthly_fee: Number(fee) || 0, currency, accepting },
-        !page
-      );
-      await onSaved();
+      await save({
+        name: name.trim(), headline: headline.trim(), bio: bio.trim(), monthly_fee: Number(fee) || 0, currency, accepting,
+      });
       setStatus("saved");
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "Couldn't save.");
@@ -39,10 +41,11 @@ export default function CoachPageForm({
 
   return (
     <form onSubmit={submit} onChange={() => setStatus("")} className="flex flex-col gap-4">
-      <Field label="Your name">
+      {children}
+      <Field label={forSomeoneElse ? "Coach's name" : "Your name"}>
         <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
       </Field>
-      <Field label="What you help with">
+      <Field label={forSomeoneElse ? "What they help with" : "What you help with"}>
         <input
           maxLength={120}
           placeholder="Fat loss while keeping strength"
@@ -51,7 +54,7 @@ export default function CoachPageForm({
           className={INPUT}
         />
       </Field>
-      <Field label="About you">
+      <Field label={forSomeoneElse ? "About them" : "About you"}>
         <textarea rows={4} maxLength={1000} value={bio} onChange={(e) => setBio(e.target.value)} className={INPUT} />
       </Field>
       <div className="grid grid-cols-[1fr_7rem] gap-3">
@@ -76,13 +79,13 @@ export default function CoachPageForm({
           </select>
         </Field>
       </div>
-      {!page && <p className="-mt-2 text-xs text-muted">You can&apos;t change the currency later.</p>}
+      {!page && <p className="-mt-2 text-xs text-muted">The currency can&apos;t be changed later.</p>}
       <label className="flex cursor-pointer items-center gap-3 py-1 text-sm">
         <input type="checkbox" checked={accepting} onChange={(e) => setAccepting(e.target.checked)} className="h-5 w-5 accent-accent" />
         Taking new clients
       </label>
       <button type="submit" disabled={status === "saving"} className={PRIMARY}>
-        {status === "saving" ? "Saving..." : page ? "Save" : "Create my coach page"}
+        {status === "saving" ? "Saving..." : submitLabel}
       </button>
       {status && status !== "saving" && (
         <p role="status" className={`text-sm ${status === "saved" ? "text-accent" : "text-rose-300"}`}>

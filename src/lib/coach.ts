@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import type { DietProfile } from "@/lib/dietProfile";
+import type { Exercise } from "@/lib/workoutLog";
 
 export type CoachPage = {
   user_id: string;
@@ -32,6 +33,9 @@ export type Payment = {
   paid_on: string;
   note: string;
 };
+export type Message = { id: string; sender_id: string; body: string; created_at: string };
+export type ManagedCoach = CoachPage & { email: string; listed: boolean; clients: number };
+export type CoachPageValues = Omit<CoachPage, "user_id" | "listed">;
 export type LoggedSet = {
   session_id: string;
   exercise_id: string;
@@ -71,7 +75,7 @@ export async function getMyCoachPage(uid: string): Promise<CoachPage | null> {
   return check(await db().from("coach_profiles").select("*").eq("user_id", uid).maybeSingle());
 }
 
-export async function saveCoachPage(uid: string, page: Omit<CoachPage, "user_id" | "listed">, isNew: boolean) {
+export async function saveCoachPage(uid: string, page: CoachPageValues, isNew: boolean) {
   const { currency, ...rest } = page;
   const table = db().from("coach_profiles");
   // The currency is fixed once chosen, so totals never mix two currencies.
@@ -156,20 +160,93 @@ export async function saveClientTargets(clientId: string, patch: Pick<DietProfil
   );
 }
 
-export async function getSessions(clientId: string): Promise<Session[]> {
-  const sessions = check<Omit<Session, "sets">[]>(
+/** The last 150 finished workouts, newest first. */
+async function getSessions(userId: string): Promise<Session[]> {
+  type Row = Omit<Session, "sets"> & { logged_sets: LoggedSet[] | null };
+  const rows = check<Row[]>(
     await db()
       .from("workout_sessions")
-      .select("id, schedule_day_id, created_at")
-      .eq("user_id", clientId)
+      .select("id, schedule_day_id, created_at, logged_sets(*)")
+      .eq("user_id", userId)
       .order("created_at", { ascending: false, nullsFirst: false })
-      .limit(12)
+      .limit(150)
   );
-  if (!sessions.length) return [];
-  const sets = check<LoggedSet[]>(
-    await db().from("logged_sets").select("*").in("session_id", sessions.map((s) => s.id)).order("set_number")
+  return rows
+    .filter((row) => row.logged_sets?.length)
+    .map(({ logged_sets, ...row }) => ({ ...row, sets: logged_sets!.sort((a, b) => a.set_number - b.set_number) }));
+}
+
+export type ProgressData = {
+  sessions: Session[];
+  diet: Record<string, unknown>;
+  exercises: Pick<Exercise, "id" | "name">[];
+  days: { id: string; title: string }[];
+};
+
+/** Everything the progress page shows, for yourself or for one of your clients. */
+export async function getProgress(userId: string): Promise<ProgressData> {
+  const [sessions, diet, exercises, days] = await Promise.all([
+    getSessions(userId),
+    getClientDiet(userId),
+    db().from("exercises").select("id, name"),
+    db().from("schedule_days").select("id, title"),
+  ]);
+  return { sessions, diet, exercises: check(exercises), days: check(days) };
+}
+
+export async function listMessages(linkId: string): Promise<Message[]> {
+  const rows = check<Message[]>(
+    await db().from("coach_messages").select("id, sender_id, body, created_at").eq("link_id", linkId)
+      .order("created_at", { ascending: false }).limit(200)
   );
-  return sessions.map((s) => ({ ...s, sets: sets.filter((x) => x.session_id === s.id) }));
+  return rows.reverse();
+}
+export async function sendMessage(linkId: string, body: string) {
+  check(await db().from("coach_messages").insert({ link_id: linkId, body }));
+}
+export async function readMessages(linkId: string) {
+  check(await db().rpc("read_messages", { p_link: linkId }));
+}
+/** How many unread messages wait in each conversation. */
+export async function getUnread(uid: string): Promise<Record<string, number>> {
+  // Only current coaching: once it ends, the chat is closed and can't be marked read.
+  const active = check<{ id: string }[]>(await db().from("coach_clients").select("id").eq("status", "active"));
+  if (!active.length) return {};
+  const rows = check<{ link_id: string }[]>(
+    await db().from("coach_messages").select("link_id").in("link_id", active.map((c) => c.id)).neq("sender_id", uid).is("read_at", null).limit(500)
+  );
+  const counts: Record<string, number> = {};
+  for (const { link_id } of rows) counts[link_id] = (counts[link_id] ?? 0) + 1;
+  return counts;
+}
+/** True when a message or a request to join is waiting. */
+export async function hasCoachNews(): Promise<boolean> {
+  const uid = await getUserId();
+  if (!uid) return false;
+  const [unread, requests] = await Promise.all([
+    getUnread(uid),
+    db().from("coach_clients").select("id").eq("coach_id", uid).eq("status", "requested").limit(1),
+  ]);
+  return Object.keys(unread).length > 0 || Boolean(requests.data?.length);
+}
+
+export async function isSiteAdmin(): Promise<boolean> {
+  return check(await db().rpc("is_site_admin"));
+}
+export async function listManagedCoaches(): Promise<ManagedCoach[]> {
+  return check(await db().rpc("admin_list_coaches"));
+}
+export async function saveManagedCoach(email: string, page: CoachPageValues, listed: boolean) {
+  check(
+    await db().rpc("admin_save_coach", {
+      p_email: email, p_name: page.name, p_headline: page.headline, p_bio: page.bio, p_fee: page.monthly_fee,
+      p_currency: page.currency, p_accepting: page.accepting, p_listed: listed,
+    })
+  );
+}
+
+export async function deleteMyAccount() {
+  check(await db().rpc("delete_my_account"));
 }
 
 /** When each client last finished a workout. */

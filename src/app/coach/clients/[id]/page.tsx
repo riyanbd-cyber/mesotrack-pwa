@@ -4,23 +4,23 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import ClientDiet from "@/components/coach/ClientDiet";
-import { ClientMessage, ClientPayments } from "@/components/coach/ClientDetails";
-import ClientProgress from "@/components/coach/ClientProgress";
+import Chat from "@/components/Chat";
+import { ClientNotes, ClientPayments } from "@/components/coach/ClientDetails";
+import ProgressView from "@/components/ProgressView";
 import { useCoach } from "@/components/coach/CoachArea";
 import PlanEditor from "@/components/coach/PlanEditor";
 import { LoadError, Pills } from "@/components/ui";
-import { getClientDiet, getSessions, type CoachLink } from "@/lib/coach";
+import { getClientDiet, getProgress, type CoachLink } from "@/lib/coach";
 import type { DietProfile } from "@/lib/dietProfile";
 import { useLoad } from "@/lib/useLoad";
-import { useWorkoutPlan } from "@/lib/useWorkoutPlan";
 
-type Tab = "progress" | "workout" | "diet" | "notes" | "payments";
+type Tab = "progress" | "workout" | "diet" | "chat" | "account";
 const TABS: { id: Tab; label: string }[] = [
   { id: "progress", label: "Progress" },
   { id: "workout", label: "Workout" },
   { id: "diet", label: "Diet" },
-  { id: "notes", label: "Notes" },
-  { id: "payments", label: "Payments" },
+  { id: "chat", label: "Chat" },
+  { id: "account", label: "Account" },
 ];
 
 export default function ClientPage() {
@@ -37,7 +37,8 @@ export default function ClientPage() {
 }
 
 function Client({ client }: { client: CoachLink }) {
-  const [tab, setTab] = useState<Tab>("progress");
+  const { uid, unread } = useCoach();
+  const [tab, setTab] = useState<Tab>(unread[client.id] ? "chat" : "progress");
 
   return (
     <>
@@ -49,20 +50,22 @@ function Client({ client }: { client: CoachLink }) {
       {tab === "progress" && <Progress clientId={client.client_id} />}
       {tab === "workout" && <PlanEditor clientId={client.client_id} />}
       {tab === "diet" && <Diet clientId={client.client_id} />}
-      {tab === "notes" && <ClientMessage client={client} />}
-      {tab === "payments" && <ClientPayments client={client} />}
+      {tab === "chat" && <Chat linkId={client.id} uid={uid} name={client.client_name} />}
+      {tab === "account" && (
+        <div className="flex flex-col gap-8">
+          <ClientPayments client={client} />
+          <ClientNotes client={client} />
+        </div>
+      )}
     </>
   );
 }
 
 function Progress({ clientId }: { clientId: string }) {
-  const load = useCallback(() => Promise.all([getSessions(clientId), getClientDiet(clientId)]), [clientId]);
+  const load = useCallback(() => getProgress(clientId), [clientId]);
   const { data, error, reload } = useLoad(load);
-  const { plan, error: planError } = useWorkoutPlan(clientId);
   if (!data) return error ? <LoadError message={error} onRetry={() => void reload()} /> : <p className="text-sm text-muted">Loading...</p>;
-  // Exercise names come with the plan; the rest is still useful without them.
-  if (!plan && !planError) return <p className="text-sm text-muted">Loading...</p>;
-  return <ClientProgress sessions={data[0]} diet={data[1]} exercises={plan?.exercises ?? []} days={plan?.days ?? []} />;
+  return <ProgressView {...data} />;
 }
 
 function Diet({ clientId }: { clientId: string }) {

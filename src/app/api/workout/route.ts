@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { PROGRAMS } from '@/data/programs';
+import { applyProgram } from '@/lib/applyProgram';
 import { createClient } from '@/lib/supabase/server';
 
 const FETCH_SELECT = `
@@ -254,6 +256,15 @@ export async function POST(req: Request) {
     }).select('id').single();
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ ok: true, id: created.id });
+  }
+  if (body.action === 'apply_program') {
+    const owner = await planOwner(supabase, user.id, body.clientId);
+    if (!owner) return NextResponse.json({ error: 'Not your client' }, { status: 403 });
+    const program = PROGRAMS.find((p) => p.id === body.programId);
+    if (!program) return NextResponse.json({ error: 'Unknown program' }, { status: 400 });
+    const problem = await applyProgram(supabase, owner, program);
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+    return NextResponse.json({ ok: true });
   }
   if (body.action === 'save_session') {
     const { data: session, error: sErr } = await supabase

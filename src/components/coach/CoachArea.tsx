@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import CoachPageForm from "@/components/coach/CoachPageForm";
 import { LoadError, PRIMARY } from "@/components/ui";
-import { getLastWorkouts, getMyCoachPage, getUserId, listClients, listPayments, type CoachLink, type CoachPage, type Payment } from "@/lib/coach";
+import { getLastWorkouts, getMyCoachPage, getUnread, getUserId, listClients, listPayments, saveCoachPage, type CoachLink, type CoachPage, type Payment } from "@/lib/coach";
 import { useLoad } from "@/lib/useLoad";
 
 type CoachData = {
@@ -14,6 +14,7 @@ type CoachData = {
   clients: CoachLink[];
   payments: Payment[];
   lastWorkouts: Record<string, string>;
+  unread: Record<string, number>;
   reload: () => Promise<void>;
 };
 const CoachContext = createContext<CoachData | null>(null);
@@ -26,14 +27,17 @@ export function useCoach(): CoachData {
 
 async function loadCoach() {
   const uid = await getUserId();
-  if (!uid) return { uid: null, page: null, clients: [], payments: [], lastWorkouts: {} };
+  if (!uid) return { uid: null, page: null, clients: [], payments: [], lastWorkouts: {}, unread: {} };
   const page = await getMyCoachPage(uid);
-  if (!page) return { uid, page, clients: [], payments: [], lastWorkouts: {} };
+  if (!page) return { uid, page, clients: [], payments: [], lastWorkouts: {}, unread: {} };
   const [clients, payments] = await Promise.all([listClients(uid), listPayments(uid)]);
-  // Only a hint in the client list, so the page still opens without it.
+  // Only hints in the client list, so the page still opens without them.
   const active = clients.filter((c) => c.status === "active").map((c) => c.client_id);
-  const lastWorkouts = await getLastWorkouts(active).catch((): Record<string, string> => ({}));
-  return { uid, page, clients, payments, lastWorkouts };
+  const [lastWorkouts, unread] = await Promise.all([
+    getLastWorkouts(active).catch((): Record<string, string> => ({})),
+    getUnread(uid).catch((): Record<string, number> => ({})),
+  ]);
+  return { uid, page, clients, payments, lastWorkouts, unread };
 }
 
 const TABS = [
@@ -63,16 +67,22 @@ export default function CoachArea({ children }: { children: ReactNode }) {
     );
   }
   if (!data.page) {
+    const uid = data.uid;
     return (
       <Frame title="Set up your coach page">
         <p className="mb-6 text-sm text-muted">This is what clients see. You can change it later.</p>
-        <CoachPageForm uid={data.uid} onSaved={reload} />
+        <CoachPageForm
+          save={async (values) => {
+            await saveCoachPage(uid, values, true);
+            await reload();
+          }}
+        />
       </Frame>
     );
   }
 
   return (
-    <CoachContext value={{ uid: data.uid, page: data.page, clients: data.clients, payments: data.payments, lastWorkouts: data.lastWorkouts, reload }}>
+    <CoachContext value={{ uid: data.uid, page: data.page, clients: data.clients, payments: data.payments, lastWorkouts: data.lastWorkouts, unread: data.unread, reload }}>
       <main className="mx-auto max-w-2xl px-4 py-6">
         {!pathname.startsWith("/coach/clients/") && (
           <>

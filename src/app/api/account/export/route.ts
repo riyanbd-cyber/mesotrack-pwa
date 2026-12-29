@@ -12,17 +12,18 @@ export async function GET(req: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const [diet, workouts, coaching] = await Promise.all([
+  const [diet, workouts, coaching, messages] = await Promise.all([
     supabase.from("diet_data").select("key, value, updated_at").eq("user_id", user.id),
     supabase.from("workout_sessions").select("*, logged_sets(*)").eq("user_id", user.id),
     supabase.from("coach_clients").select("*").eq("client_id", user.id),
+    supabase.from("coach_messages").select("body, created_at").eq("sender_id", user.id),
   ]);
-  if (diet.error || workouts.error || coaching.error) {
+  if (diet.error || workouts.error || coaching.error || messages.error) {
     return NextResponse.json({ error: "Couldn't collect all of your data. Please try again." }, { status: 502 });
   }
 
   return NextResponse.json(
-    { exported_at: new Date().toISOString(), email: user.email, diet: diet.data, workouts: workouts.data, coaching: coaching.data },
+    { exported_at: new Date().toISOString(), email: user.email, diet: diet.data, workouts: workouts.data, coaching: coaching.data, messages: messages.data },
     { headers: { "Content-Disposition": 'attachment; filename="meso-and-diet.json"' } }
   );
 }

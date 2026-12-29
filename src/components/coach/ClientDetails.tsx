@@ -9,7 +9,7 @@ import { CARD, Field, INPUT, LoadError, PRIMARY } from "@/components/ui";
 import { endCoaching, getNote, saveNote, updateClient, type CoachLink } from "@/lib/coach";
 import { useLoad } from "@/lib/useLoad";
 
-export function ClientMessage({ client }: { client: CoachLink }) {
+export function ClientNotes({ client }: { client: CoachLink }) {
   const { page, reload } = useCoach();
   const load = useCallback(() => getNote(client.id), [client.id]);
   const { data: note, error, reload: retry } = useLoad(load);
@@ -53,7 +53,6 @@ function DetailsForm({
   onSaved: () => Promise<void>;
 }) {
   const [fee, setFee] = useState(String(client.monthly_fee));
-  const [message, setMessage] = useState(client.message);
   const [note, setNote] = useState(savedNote);
   const [status, setStatus] = useState("");
 
@@ -61,7 +60,7 @@ function DetailsForm({
     e.preventDefault();
     setStatus("saving");
     try {
-      await updateClient(client.id, Number(fee) || 0, message.trim());
+      await updateClient(client.id, Number(fee) || 0, client.message);
       await saveNote(client.id, note.trim());
       await onSaved();
       setStatus("Saved.");
@@ -72,12 +71,6 @@ function DetailsForm({
 
   return (
     <form onSubmit={submit} onChange={() => setStatus("")} className={`${CARD} flex flex-col gap-4`}>
-      <Field label={`Message to ${client.client_name}`}>
-        <textarea
-          rows={4} maxLength={2000} placeholder="They see this on their Coach page."
-          value={message} onChange={(e) => setMessage(e.target.value)} className={INPUT}
-        />
-      </Field>
       <Field label="Private notes (only you see these)">
         <textarea rows={4} maxLength={4000} value={note} onChange={(e) => setNote(e.target.value)} className={INPUT} />
       </Field>
