@@ -17,5 +17,5 @@ const PARTS: Part[] = [
 ];
 
 export default function TermsPage() {
-  return <TextPage title="Terms" updated="29 December 2026" parts={PARTS} />;
+  return <TextPage title="Terms" updated="30 December 2026" parts={PARTS} />;
 }

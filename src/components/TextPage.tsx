@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+const CONTACT_EMAIL = 'hello@mesoanddiet.com';
+
 export type Part = { title: string; text: string[] };
 
 /** Plain reading page, for privacy and terms. */
@@ -15,6 +17,12 @@ export default function TextPage({ title, updated, parts }: { title: string; upd
           {part.text.map((p) => <p key={p} className="mt-2 leading-relaxed text-muted">{p}</p>)}
         </section>
       ))}
+      <section className="mt-8">
+        <h2 className="text-lg font-semibold">Contact</h2>
+        <p className="mt-2 leading-relaxed text-muted">
+          Questions? Email <a href={`mailto:${CONTACT_EMAIL}`} className="text-fg underline">{CONTACT_EMAIL}</a>.
+        </p>
+      </section>
       <nav aria-label="More" className="mt-12 flex gap-6 border-t border-line py-6 text-sm text-muted">
         <Link href="/privacy" className="hover:text-fg">Privacy</Link>
         <Link href="/terms" className="hover:text-fg">Terms</Link>
