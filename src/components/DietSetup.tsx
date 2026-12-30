@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import DailyTarget from "@/components/DailyTarget";
 import { computeBodyStats, type DietProfile } from "@/lib/dietProfile";
 import { setDietValues } from "@/lib/dietStore";
 import type { DietGoal, DietSex } from "@/lib/nutritionTargets";
@@ -116,7 +117,8 @@ export default function DietSetup({
                 key={g.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => set({ goal: g.id })}
+                // A new goal needs a new number, unless a coach picked it.
+                onClick={() => set({ goal: g.id, targets: profile.targets?.own ? undefined : profile.targets })}
                 className={`cursor-pointer rounded-xl border px-3 py-3 text-left transition ${
                   active ? "border-accent bg-accent/10" : "border-transparent bg-panel hover:bg-field"
                 }`}
@@ -131,21 +133,7 @@ export default function DietSetup({
 
       {complete && (
         <section className="rounded-2xl bg-panel p-5">
-          <p className="text-xs text-muted">Your daily target</p>
-          <p className="mt-1 text-3xl font-bold tabular-nums-ui">
-            {stats.calories} <span className="text-base font-normal text-muted">kcal</span>
-          </p>
-          <p className="mt-1 text-sm text-muted tabular-nums-ui">
-            {stats.protein}g protein · {stats.carbs}g carbs · {stats.fat}g fat
-          </p>
-          {profile.targets && (
-            <p className="mt-2 text-sm text-muted">
-              Set by your coach.{" "}
-              <button type="button" onClick={() => set({ targets: undefined })} className="cursor-pointer font-medium text-fg">
-                Use the calculated target
-              </button>
-            </p>
-          )}
+          <DailyTarget key={profile.goal} profile={profile} onChange={(targets) => set({ targets })} />
           <details className="mt-4 text-sm text-muted">
             <summary className="cursor-pointer">Body stats</summary>
             <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 tabular-nums-ui">

@@ -60,7 +60,7 @@ export default function DietClient() {
     <main className="mx-auto max-w-2xl px-4 py-6">
       <div className="mb-4 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Diet</h1>
-        <Link href="/app/profile/body" className="text-sm text-muted hover:text-fg">Edit goal</Link>
+        <Link href="/app/profile/body" className="text-sm text-muted hover:text-fg">Change target</Link>
       </div>
       <WeekSelector
         weeks={weeks}

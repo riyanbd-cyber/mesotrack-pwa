@@ -31,11 +31,15 @@ export function computeNutritionTargets(profile: DietProfileInput): ComputedNutr
   const tdee = Math.round(bmr * profile.activity);
   const goalDelta = profile.goal === "cut" ? -450 : profile.goal === "bulk" ? 250 : 0;
   const calories = Math.max(1300, tdee + goalDelta);
-  const protein = Math.round(profile.weightKg * (profile.goal === "cut" ? 2.0 : 1.8));
-  const fat = Math.round(Math.max(40, (calories * 0.23) / 9));
-  const carbs = Math.max(80, Math.round((calories - protein * 4 - fat * 9) / 4));
+  return { tdee, calories, ...splitCalories(calories, profile) };
+}
 
-  return { tdee, calories, protein, carbs, fat };
+/** Shares calories out: protein by body weight, 23% fat, and the rest carbs. */
+export function splitCalories(calories: number, { weightKg, goal }: Pick<DietProfileInput, "weightKg" | "goal">) {
+  // Heavy people on few calories would otherwise get almost only protein.
+  const protein = Math.round(Math.min(weightKg * (goal === "cut" ? 2.0 : 1.8), (calories * 0.4) / 4));
+  const fat = Math.round(Math.max(40, (calories * 0.23) / 9));
+  return { protein, fat, carbs: Math.max(80, Math.round((calories - protein * 4 - fat * 9) / 4)) };
 }
 
 export function readStoredDietTargets(): ComputedNutritionTargets | null {

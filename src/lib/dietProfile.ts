@@ -4,8 +4,8 @@ export interface DietProfile extends DietProfileInput {
   waistIn: number;
   neckIn: number;
   hipIn: number;
-  /** Daily targets a coach set by hand. They replace the calculated ones. */
-  targets?: { calories: number; protein: number; carbs: number; fat: number };
+  /** Daily targets set by hand. They replace the calculated ones. `own` means the person chose them, not their coach. */
+  targets?: { calories: number; protein: number; carbs: number; fat: number; own?: boolean };
 }
 
 export const DEFAULT_DIET_PROFILE: DietProfile = {
