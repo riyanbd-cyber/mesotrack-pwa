@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import BkashPay from "@/components/BkashPay";
 import Chat from "@/components/Chat";
+import ClientCheckIns from "@/components/ClientCheckIns";
 import { CARD, Field, INPUT, LoadError, PRIMARY, SECONDARY } from "@/components/ui";
 import {
   endCoaching, getBkash, getCoach, getLastClaim, getMyCoachLink, getMyCoachPage, getUserId, listCoaches, money, requestCoach,
@@ -260,8 +261,12 @@ function MyCoach({ uid, link, coach, onChanged }: { uid: string | null; link: Co
         </section>
       )}
       {!waiting && uid && (
-        <div className="mt-3">
-          <Chat linkId={link.id} uid={uid} name={name} />
+        <div className="mt-8 flex flex-col gap-8">
+          <ClientCheckIns linkId={link.id} uid={uid} coach={name} />
+          <section aria-label="Chat">
+            <h2 className="mb-3 text-base font-semibold">Chat</h2>
+            <Chat linkId={link.id} uid={uid} name={name} />
+          </section>
         </div>
       )}
       {!waiting && (

@@ -4,6 +4,8 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import ClientDiet from "@/components/coach/ClientDiet";
+import ClientFood from "@/components/coach/ClientFood";
+import CoachCheckIns from "@/components/coach/CoachCheckIns";
 import Chat from "@/components/Chat";
 import { ClientNotes, ClientPayments } from "@/components/coach/ClientDetails";
 import ProgressView from "@/components/ProgressView";
@@ -37,7 +39,7 @@ export default function ClientPage() {
 }
 
 function Client({ client }: { client: CoachLink }) {
-  const { uid, unread } = useCoach();
+  const { uid, unread, reload } = useCoach();
   const [tab, setTab] = useState<Tab>(unread[client.id] ? "chat" : "progress");
 
   return (
@@ -47,7 +49,12 @@ function Client({ client }: { client: CoachLink }) {
       <div className="-mx-2.5 mb-6 mt-4 sm:mx-0">
         <Pills label="Client information" options={TABS} value={tab} onChange={setTab} />
       </div>
-      {tab === "progress" && <Progress clientId={client.client_id} />}
+      {tab === "progress" && (
+        <div className="flex flex-col gap-8">
+          <CoachCheckIns linkId={client.id} client={client.client_name} onReplied={reload} />
+          <Progress clientId={client.client_id} />
+        </div>
+      )}
       {tab === "workout" && <PlanEditor clientId={client.client_id} />}
       {tab === "diet" && <Diet clientId={client.client_id} />}
       {tab === "chat" && <Chat linkId={client.id} uid={uid} name={client.client_name} />}
@@ -72,5 +79,10 @@ function Diet({ clientId }: { clientId: string }) {
   const load = useCallback(() => getClientDiet(clientId), [clientId]);
   const { data, error, reload } = useLoad(load);
   if (!data) return error ? <LoadError message={error} onRetry={() => void reload()} /> : <p className="text-sm text-muted">Loading...</p>;
-  return <ClientDiet clientId={clientId} profile={data.profile as DietProfile | undefined} onSaved={reload} />;
+  return (
+    <div className="flex flex-col gap-8">
+      <ClientDiet clientId={clientId} profile={data.profile as DietProfile | undefined} onSaved={reload} />
+      <ClientFood data={data} />
+    </div>
+  );
 }

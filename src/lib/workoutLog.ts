@@ -66,12 +66,21 @@ export const setType = (set: PrescribedSet): SetType => (set.set_type === "N" ? 
 const LOAD_STEP_KG = 2.5;
 const roundLoad = (kg: number) => Math.round(kg * 2) / 2;
 
-/** What to aim for: one more rep than last time, or more weight once the top of the range is reached. */
+/**
+ * What to aim for: one more rep than last time, or more weight once the top of the range is reached.
+ * A target weight set by hand, usually by a coach, always wins.
+ */
 export function suggestSet(set: PrescribedSet, prev?: PrevSet) {
   const rir = set.target_rir === null ? "" : String(set.target_rir);
-  if (!prev) {
-    return { load: set.target_load ? String(set.target_load) : "", reps: String(set.target_reps_min), rir };
+  if (set.target_load) {
+    const again = prev?.load === Number(set.target_load);
+    return {
+      load: String(set.target_load),
+      reps: String(again ? Math.max(set.target_reps_min, Math.min(prev.reps + 1, set.target_reps_max)) : set.target_reps_min),
+      rir,
+    };
   }
+  if (!prev) return { load: "", reps: String(set.target_reps_min), rir };
   const addWeight = prev.load > 0 && prev.reps >= set.target_reps_max;
   return {
     load: prev.load > 0 ? String(addWeight ? prev.load + LOAD_STEP_KG : prev.load) : "",

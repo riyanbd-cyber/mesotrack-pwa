@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Logo from '@/components/Logo';
+import { hasCheckInNews } from '@/lib/checkins';
 import { hasCoachNews } from '@/lib/coach';
 import '@/lib/install';
 
@@ -52,7 +53,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const [news, setNews] = useState(false);
   useEffect(() => {
     let current = true;
-    hasCoachNews().then((yes) => current && setNews(yes), () => {});
+    const quiet = () => false;
+    Promise.all([hasCoachNews().catch(quiet), hasCheckInNews().catch(quiet)]).then((yes) => current && setNews(yes.some(Boolean)));
     return () => {
       current = false;
     };

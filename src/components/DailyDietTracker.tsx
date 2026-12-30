@@ -38,7 +38,7 @@ function Bar({ label, value, goal }: { label: string; value: number; goal: numbe
   );
 }
 
-function formatFoodAmount(foodId: string, displayName: string, grams: number): string {
+export function formatFoodAmount(foodId: string, displayName: string, grams: number): string {
   const lower = displayName.toLowerCase();
   if (foodId === "whole-egg" || (lower.includes("egg") && !lower.includes("white"))) {
     const count = Math.max(1, Math.round(grams / 50));

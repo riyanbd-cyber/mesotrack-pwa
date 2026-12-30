@@ -120,6 +120,7 @@ export default function SetRow({
         <p>
           {type !== "WK" && `${meta.label} · `}
           Aim {set.target_reps_min}–{set.target_reps_max} reps
+          {set.target_load ? ` at ${set.target_load}kg` : ""}
           {set.target_rir !== null && ` @ ${set.target_rir} RIR`}
           {prev && ` · Last ${prev.load}kg × ${prev.reps}`}
           {log.done && beatsLast(log, prev) && <span className="font-semibold text-accent"> · Better than last time</span>}
@@ -296,6 +297,7 @@ function SetOptions({
   const [min, setMin] = useState(String(set.target_reps_min));
   const [max, setMax] = useState(String(set.target_reps_max));
   const [rir, setRir] = useState(set.target_rir === null ? "" : String(set.target_rir));
+  const [load, setLoad] = useState(set.target_load ? String(set.target_load) : "");
 
   function saveTarget() {
     const lo = Math.min(100, Math.max(1, Math.round(Number(min)) || set.target_reps_min));
@@ -303,8 +305,12 @@ function SetOptions({
     const nextRir = rir === "" ? null : Math.min(10, Math.max(0, Math.round(Number(rir)) || 0));
     setMin(String(lo));
     setMax(String(hi));
-    if (lo !== set.target_reps_min || hi !== set.target_reps_max || nextRir !== set.target_rir) {
-      onUpdateSet({ target_reps_min: lo, target_reps_max: hi, target_rir: nextRir });
+    const nextLoad = Math.min(1000, Math.max(0, Number(load) || 0)) || null;
+    if (
+      lo !== set.target_reps_min || hi !== set.target_reps_max || nextRir !== set.target_rir ||
+      nextLoad !== (Number(set.target_load) || null)
+    ) {
+      onUpdateSet({ target_reps_min: lo, target_reps_max: hi, target_rir: nextRir, target_load: nextLoad });
     }
   }
 
@@ -325,20 +331,22 @@ function SetOptions({
           </button>
         ))}
       </div>
-      <div className="mt-4 grid grid-cols-3 gap-2">
+      <div className="mt-4 grid grid-cols-4 gap-2">
         {(
           [
             ["Min reps", min, setMin],
             ["Max reps", max, setMax],
-            ["Target RIR", rir, setRir],
+            ["RIR", rir, setRir],
+            ["Kg", load, setLoad],
           ] as const
         ).map(([label, value, change]) => (
           <label key={label} className="flex flex-col gap-1.5 text-xs text-muted">
             {label}
             <input
               type="number"
-              inputMode="numeric"
+              inputMode={label === "Kg" ? "decimal" : "numeric"}
               min={0}
+              placeholder={label === "Kg" ? "Auto" : undefined}
               value={value}
               onChange={(e) => change(e.target.value)}
               onBlur={saveTarget}

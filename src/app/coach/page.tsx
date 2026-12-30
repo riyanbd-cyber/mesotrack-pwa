@@ -9,7 +9,7 @@ import { CARD, INPUT, PRIMARY, SECONDARY } from "@/components/ui";
 import { answerRequest, daysAgo, isoDate, money, owedThisMonth, sum } from "@/lib/coach";
 
 export default function CoachClientsPage() {
-  const { uid, page, clients, payments, claims, lastWorkouts, unread, reload } = useCoach();
+  const { uid, page, clients, payments, claims, lastWorkouts, unread, toAnswer, reload } = useCoach();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -133,6 +133,7 @@ export default function CoachClientsPage() {
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{c.client_name}</span>
                       <span className="mt-0.5 block text-xs text-muted">
+                        {toAnswer.includes(c.id) && <span className="font-semibold text-accent">Check-in to answer · </span>}
                         {unread[c.id] > 0 && <span className="font-semibold text-accent">{unread[c.id]} new · </span>}
                         {daysAgo(lastWorkouts[c.client_id])}
                       </span>

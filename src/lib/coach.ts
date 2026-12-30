@@ -63,7 +63,7 @@ export const CURRENCIES = ["BDT", "USD", "EUR", "GBP", "INR", "AUD", "CAD"];
 type Result<T> = { data: T | null; error: { code?: string; message: string } | null };
 
 /** Turns database errors into something a person can act on. */
-function check<T>({ data, error }: Result<T>): T {
+export function check<T>({ data, error }: Result<T>): T {
   if (!error) return data as T;
   if (error.code === "PGRST205" || error.code === "PGRST202") {
     throw new Error("Coaching isn't switched on yet. The site owner needs to run the setup file in Supabase.");

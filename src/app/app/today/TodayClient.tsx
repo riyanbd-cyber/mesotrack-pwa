@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import CheckInReminder from "@/components/CheckInReminder";
 import InstallApp from "@/components/InstallApp";
 import Welcome from "@/components/Welcome";
 import { CARD, LoadError, PRIMARY, SECONDARY } from "@/components/ui";
@@ -63,6 +64,7 @@ export default function TodayClient({ userId }: { userId: string }) {
         <div className="flex flex-col gap-4">
           <WorkoutCard days={plan.days} exercises={plan.exercises} dates={history.data ?? []} now={now} />
           <DietCard now={now} />
+          <CheckInReminder userId={userId} />
           {history.data && <WeekCard dates={history.data} now={now} />}
           <InstallApp canHide />
           <Link href="/app/feedback" className="self-center py-2 text-sm text-muted hover:text-fg">Something wrong or missing? Tell us</Link>
