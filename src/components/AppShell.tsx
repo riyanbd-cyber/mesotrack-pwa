@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Logo from '@/components/Logo';
+import { hasCallNews } from '@/lib/calls';
 import { hasCheckInNews } from '@/lib/checkins';
 import { hasCoachNews } from '@/lib/coach';
 import '@/lib/install';
@@ -54,9 +55,19 @@ export default function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     let current = true;
     const quiet = () => false;
-    Promise.all([hasCoachNews().catch(quiet), hasCheckInNews().catch(quiet)]).then((yes) => current && setNews(yes.some(Boolean)));
+    const look = () => {
+      if (document.visibilityState !== 'visible') return;
+      void Promise.all([hasCoachNews().catch(quiet), hasCheckInNews().catch(quiet), hasCallNews().catch(quiet)])
+        .then((yes) => current && setNews(yes.some(Boolean)));
+    };
+    look();
+    // Also when coming back to the app, and every 2 minutes while it's open.
+    document.addEventListener('visibilitychange', look);
+    const timer = setInterval(look, 120_000);
     return () => {
       current = false;
+      document.removeEventListener('visibilitychange', look);
+      clearInterval(timer);
     };
   }, [pathname]);
   const isActive = (match: string[]) =>

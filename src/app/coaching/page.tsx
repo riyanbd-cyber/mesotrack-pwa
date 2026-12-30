@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import BkashPay from "@/components/BkashPay";
+import ClientCalls from "@/components/calls/ClientCalls";
 import CertifiedBadge from "@/components/CertifiedBadge";
 import Chat from "@/components/Chat";
 import ClientCheckIns from "@/components/ClientCheckIns";
@@ -273,6 +274,7 @@ function MyCoach({ uid, link, coach, badge, onChanged }: { uid: string | null; l
       )}
       {!waiting && uid && (
         <div className="mt-8 flex flex-col gap-8">
+          <ClientCalls linkId={link.id} coachId={link.coach_id} uid={uid} coach={name} />
           <ClientCheckIns linkId={link.id} uid={uid} coach={name} />
           <section aria-label="Chat">
             <h2 className="mb-3 text-base font-semibold">Chat</h2>

@@ -7,6 +7,7 @@ import CoachPageForm from "@/components/coach/CoachPageForm";
 import { LoadError, PRIMARY } from "@/components/ui";
 import { getLastWorkouts, getMyCoachPage, getUnread, getUserId, listClients, listPayments, listWaitingClaims, saveCoachPage, type Claim, type CoachLink, type CoachPage, type Payment } from "@/lib/coach";
 import { getMyCertificate, type Certificate } from "@/lib/certificates";
+import { isNews, listCalls } from "@/lib/calls";
 import { getCheckInNews } from "@/lib/checkins";
 import { useLoad } from "@/lib/useLoad";
 
@@ -22,6 +23,8 @@ type CoachData = {
   toAnswer: string[];
   /** "off" until certificates are switched on in the database. */
   certificate: Certificate | null | "off";
+  /** A client booked or cancelled a call and the coach hasn't looked yet. */
+  callNews: boolean;
   reload: () => Promise<void>;
 };
 const CoachContext = createContext<CoachData | null>(null);
@@ -34,24 +37,26 @@ export function useCoach(): CoachData {
 
 async function loadCoach() {
   const uid = await getUserId();
-  if (!uid) return { uid: null, page: null, certificate: null, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [] };
+  if (!uid) return { uid: null, page: null, callNews: false, certificate: null, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [] };
   const page = await getMyCoachPage(uid);
-  if (!page) return { uid, page, certificate: null, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [] };
+  if (!page) return { uid, page, callNews: false, certificate: null, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [] };
   const [clients, payments, claims, certificate] = await Promise.all([
     listClients(uid), listPayments(uid), listWaitingClaims(uid), getMyCertificate(uid),
   ]);
   // Only hints in the client list, so the page still opens without them.
   const active = clients.filter((c) => c.status === "active").map((c) => c.client_id);
-  const [lastWorkouts, unread, toAnswer] = await Promise.all([
+  const [lastWorkouts, unread, toAnswer, callNews] = await Promise.all([
     getLastWorkouts(active).catch((): Record<string, string> => ({})),
     getUnread(uid).catch((): Record<string, number> => ({})),
     getCheckInNews(uid).then((n) => n.toAnswer, (): string[] => []),
+    listCalls().then((calls) => calls.some((c) => c.coach_id === uid && isNews(c, uid)), () => false),
   ]);
-  return { uid, page, clients, payments, claims, lastWorkouts, unread, toAnswer, certificate };
+  return { uid, page, clients, payments, claims, lastWorkouts, unread, toAnswer, certificate, callNews };
 }
 
 const TABS = [
   { href: "/coach", label: "Clients" },
+  { href: "/coach/calls", label: "Calls" },
   { href: "/coach/revenue", label: "Revenue" },
   { href: "/coach/settings", label: "My page" },
 ];
@@ -92,7 +97,7 @@ export default function CoachArea({ children }: { children: ReactNode }) {
   }
 
   return (
-    <CoachContext value={{ uid: data.uid, page: data.page, clients: data.clients, payments: data.payments, claims: data.claims, lastWorkouts: data.lastWorkouts, unread: data.unread, toAnswer: data.toAnswer, certificate: data.certificate, reload }}>
+    <CoachContext value={{ uid: data.uid, page: data.page, clients: data.clients, payments: data.payments, claims: data.claims, lastWorkouts: data.lastWorkouts, unread: data.unread, toAnswer: data.toAnswer, certificate: data.certificate, callNews: data.callNews, reload }}>
       <main className="mx-auto max-w-2xl px-4 py-6">
         {!pathname.startsWith("/coach/clients/") && (
           <>
@@ -108,6 +113,9 @@ export default function CoachArea({ children }: { children: ReactNode }) {
                   }`}
                 >
                   {tab.label}
+                  {tab.href === "/coach/calls" && data.callNews && (
+                    <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-accent"><span className="sr-only">New</span></span>
+                  )}
                 </Link>
               ))}
             </nav>

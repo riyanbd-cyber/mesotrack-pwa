@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import CallReminder from "@/components/calls/CallReminder";
 import CheckInReminder from "@/components/CheckInReminder";
 import InstallApp from "@/components/InstallApp";
 import Welcome from "@/components/Welcome";
@@ -64,6 +65,7 @@ export default function TodayClient({ userId }: { userId: string }) {
         <div className="flex flex-col gap-4">
           <WorkoutCard days={plan.days} exercises={plan.exercises} dates={history.data ?? []} now={now} />
           <DietCard now={now} />
+          <CallReminder userId={userId} />
           <CheckInReminder userId={userId} />
           {history.data && <WeekCard dates={history.data} now={now} />}
           <InstallApp canHide />
