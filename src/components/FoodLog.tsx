@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PlatePhoto, { type PhotoAccess } from "@/components/PlatePhoto";
 import { Field, INPUT, PRIMARY } from "@/components/ui";
 import type { ExtraFood } from "@/lib/dietStore";
 import { BD_LIST, foodUnits, loadFoods, searchFoods, type Food, type Unit } from "@/lib/foods";
@@ -34,8 +35,8 @@ export default function FoodLog({
   const [open, setOpen] = useState(false);
   const total = foods.reduce((sum, f) => sum + f.kcal, 0);
 
-  function add(food: ExtraFood) {
-    onChange([...foods, food]);
+  function add(...added: ExtraFood[]) {
+    onChange([...foods, ...added].slice(0, MAX_FOODS));
     setOpen(false);
   }
 
@@ -77,15 +78,20 @@ export default function FoodLog({
   );
 }
 
-function AddFood({ recent, onAdd, onClose }: { recent: ExtraFood[]; onAdd: (food: ExtraFood) => void; onClose: () => void }) {
+function AddFood({ recent, onAdd, onClose }: { recent: ExtraFood[]; onAdd: (...foods: ExtraFood[]) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Food | null>(null);
   const [custom, setCustom] = useState(false);
   const [foods, setFoods] = useState(BD_LIST);
   const [list, setList] = useState<"loading" | "ready" | "failed">("loading");
+  const [photos, setPhotos] = useState<PhotoAccess>({ on: false });
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   useEffect(() => {
     let gone = false;
+    fetch("/api/plate")
+      .then((res) => (res.ok ? res.json() : { on: false }))
+      .then((access: PhotoAccess) => !gone && setPhotos(access), () => {});
     loadFoods().then(
       (all) => {
         if (gone) return;
@@ -106,55 +112,71 @@ function AddFood({ recent, onAdd, onClose }: { recent: ExtraFood[]; onAdd: (food
 
   if (picked) return <Portion food={picked} onAdd={onAdd} onBack={() => setPicked(null)} />;
 
+  const photo = photos.on && (
+    <PlatePhoto
+      access={photos}
+      foods={foods}
+      onAdd={(found) => onAdd(...found)}
+      onOpen={setPhotoOpen}
+      onLeft={(left) => setPhotos((now) => ({ ...now, left }))}
+    />
+  );
+
   const row = "flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg px-2 py-3 text-left text-sm hover:bg-field";
   return (
-    <div className="p-4">
-      <input
-        type="search" aria-label="Search foods" placeholder="Search ভাত, dim, chicken curry..." autoFocus
-        value={query} onChange={(e) => setQuery(e.target.value)} className={INPUT}
-      />
-      {!typed && recent.length > 0 && (
-        <>
-          <p className="mb-1 mt-4 px-2 text-xs text-muted">Add again</p>
-          {recent.map((food) => (
-            <button key={food.name} type="button" onClick={() => onAdd(food)} className={row}>
-              <span className="min-w-0">{food.name}</span>
-              <span className="shrink-0 text-right text-xs text-muted">
-                {food.kcal} kcal
-                <span className="block">{howMuch(food)}</span>
-              </span>
+    <div>
+      {/* Stays in the same place, so the photo's results aren't lost when the search hides. */}
+      {photo && <div className={photoOpen ? "" : "px-4 pt-4"}>{photo}</div>}
+      {!photoOpen && (
+        <div className={photo ? "px-4 pb-4" : "p-4"}>
+          <input
+            type="search" aria-label="Search foods" placeholder="Search ভাত, dim, chicken curry..." autoFocus
+            value={query} onChange={(e) => setQuery(e.target.value)} className={INPUT}
+          />
+          {!typed && recent.length > 0 && (
+            <>
+              <p className="mb-1 mt-4 px-2 text-xs text-muted">Add again</p>
+              {recent.map((food) => (
+                <button key={food.name} type="button" onClick={() => onAdd(food)} className={row}>
+                  <span className="min-w-0">{food.name}</span>
+                  <span className="shrink-0 text-right text-xs text-muted">
+                    {food.kcal} kcal
+                    <span className="block">{howMuch(food)}</span>
+                  </span>
+                </button>
+              ))}
+            </>
+          )}
+          {matches.length > 0 && (
+            <div className="mt-2 max-h-96 overflow-y-auto">
+              {matches.map((food) => {
+                const [first] = foodUnits(food);
+                const one = portion(food, first.label === "g" ? 100 : 1, first);
+                return (
+                  <button key={food.name} type="button" className={row} onClick={() => setPicked(food)}>
+                    <span className="min-w-0">{food.name}</span>
+                    <span className="shrink-0 text-right text-xs text-muted">
+                      {one.kcal} kcal
+                      <span className="block">{howMuch(one)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {typed && list !== "ready" && (
+            <p role="status" className="mt-2 px-2 text-xs text-muted">
+              {list === "loading" ? "Loading more foods..." : "Showing Bangladeshi foods only. Check your connection for the full list."}
+            </p>
+          )}
+          <div className="mt-3 flex justify-between text-sm font-medium">
+            <button type="button" onClick={() => setCustom(true)} className="cursor-pointer px-2 py-2 text-accent">
+              {typed && !matches.length && list !== "loading" ? `Not found. Add "${typed}" yourself` : "Type in my own food"}
             </button>
-          ))}
-        </>
-      )}
-      {matches.length > 0 && (
-        <div className="mt-2 max-h-96 overflow-y-auto">
-          {matches.map((food) => {
-            const [first] = foodUnits(food);
-            const one = portion(food, first.label === "g" ? 100 : 1, first);
-            return (
-              <button key={food.name} type="button" className={row} onClick={() => setPicked(food)}>
-                <span className="min-w-0">{food.name}</span>
-                <span className="shrink-0 text-right text-xs text-muted">
-                  {one.kcal} kcal
-                  <span className="block">{howMuch(one)}</span>
-                </span>
-              </button>
-            );
-          })}
+            <button type="button" onClick={onClose} className="cursor-pointer px-2 py-2 text-muted hover:text-fg">Cancel</button>
+          </div>
         </div>
       )}
-      {typed && list !== "ready" && (
-        <p role="status" className="mt-2 px-2 text-xs text-muted">
-          {list === "loading" ? "Loading more foods..." : "Showing Bangladeshi foods only. Check your connection for the full list."}
-        </p>
-      )}
-      <div className="mt-3 flex justify-between text-sm font-medium">
-        <button type="button" onClick={() => setCustom(true)} className="cursor-pointer px-2 py-2 text-accent">
-          {typed && !matches.length && list !== "loading" ? `Not found. Add "${typed}" yourself` : "Type in my own food"}
-        </button>
-        <button type="button" onClick={onClose} className="cursor-pointer px-2 py-2 text-muted hover:text-fg">Cancel</button>
-      </div>
     </div>
   );
 }
