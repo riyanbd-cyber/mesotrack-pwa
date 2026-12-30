@@ -14,7 +14,7 @@ const PARTS: Part[] = [
     'You, and your coach if you have one. A coach sees your workouts, meals, weight and body stats only after you ask to join and they accept. When either of you stops, their access ends straight away. They keep their own record of your name, contact details, goal and payments.',
     'Our service providers store and deliver the app: Supabase holds the accounts and data, and Vercel runs the website. The people who run Meso & Diet can access the database when that\'s needed to keep it working.',
   ] },
-  { title: 'Cookies', text: ['We only use the cookies needed to keep you signed in.'] },
+  { title: 'Cookies and visits', text: ['We only use the cookies needed to keep you signed in. We count visits to each page without cookies, so we can see what people use. The count isn\'t linked to your account.'] },
   { title: 'Your choices', text: ['In Profile you can download your data or delete your account. Deleting it removes your workouts, diet and messages for good. A coach you worked with keeps the payments they wrote down, including your name.'] },
 ];
 

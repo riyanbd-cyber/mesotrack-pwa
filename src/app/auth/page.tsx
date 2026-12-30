@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Logo from '@/components/Logo';
+import PasswordInput from '@/components/PasswordInput';
 import { Field, INPUT, PRIMARY } from '@/components/ui';
 import { safeNext } from '@/lib/safeNext';
 import { createClient } from '@/lib/supabase/client';
@@ -23,7 +24,6 @@ function AuthForm() {
   const [mode, setMode] = useState<Mode>(params.get('mode') === 'signup' ? 'signup' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(
     params.get('error') ? { text: "That didn't work. The link may have expired, or sign-in was cancelled. Please try again.", error: true } : null
   );
@@ -99,24 +99,7 @@ function AuthForm() {
       </Field>
       {mode !== 'forgot' && (
         <Field label="Password">
-          <span className="relative block">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              required
-              minLength={mode === 'signup' ? 8 : undefined}
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={`${INPUT} pr-16`}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((p) => !p)}
-              className="absolute inset-y-0 right-0 cursor-pointer px-4 text-xs font-medium text-muted hover:text-fg"
-            >
-              {showPassword ? 'Hide' : 'Show'}
-            </button>
-          </span>
+          <PasswordInput key={mode} value={password} onChange={setPassword} isNew={mode === 'signup'} />
         </Field>
       )}
       {mode === 'signup' && <p className="-mt-2 text-xs text-muted">At least 8 characters. By signing up you agree to our <Link href="/terms" className="underline">terms</Link> and <Link href="/privacy" className="underline">privacy policy</Link>.</p>}

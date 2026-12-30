@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Field, INPUT, PRIMARY } from "@/components/ui";
+import PasswordInput from "@/components/PasswordInput";
+import { Field, PRIMARY } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 
 export default function PasswordPage() {
@@ -31,15 +32,7 @@ export default function PasswordPage() {
       <h1 className="mb-6 mt-2 text-2xl font-bold tracking-tight">New password</h1>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Field label="New password (at least 8 characters)">
-          <input
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={INPUT}
-          />
+          <PasswordInput value={password} onChange={setPassword} isNew />
         </Field>
         <button type="submit" disabled={status === "saving"} className={PRIMARY}>
           {status === "saving" ? "Saving..." : "Save password"}

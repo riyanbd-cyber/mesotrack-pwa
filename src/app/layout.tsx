@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import VisitorCounter from "@/components/VisitorCounter";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.mesoanddiet.com"),
   title: {
     default: "Meso & Diet: workouts and diet in one place",
     template: "%s | Meso & Diet",
@@ -50,6 +52,7 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className="min-h-dvh bg-ink text-fg antialiased pb-[env(safe-area-inset-bottom)]">
         {children}
+        <VisitorCounter />
       </body>
     </html>
   );
