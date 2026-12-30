@@ -1,20 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Field, INPUT, PRIMARY } from "@/components/ui";
-import { BD_FOOD_DB, type BdFoodItem } from "@/data/bdFoods";
 import type { ExtraFood } from "@/lib/dietStore";
+import { BD_LIST, foodUnits, loadFoods, searchFoods, type Food, type Unit } from "@/lib/foods";
 
 const MAX_FOODS = 40;
 const round = (n: number) => Math.round(n * 10) / 10;
 
-function portion(food: BdFoodItem, grams: number): ExtraFood {
+function portion(food: Food, amount: number, unit: Unit): ExtraFood {
+  const grams = amount * unit.grams;
   const x = grams / 100;
   return {
-    name: food.name, grams,
-    kcal: Math.round(food.kcalPer100 * x), p: round(food.pPer100 * x), c: round(food.cPer100 * x), f: round(food.fPer100 * x),
+    name: food.name,
+    grams: grams < 10 ? round(grams) : Math.round(grams),
+    ...(unit.label !== "g" && { amount: unit.label === "ml" ? `${amount} ml` : `${amount} × ${unit.label}` }),
+    kcal: Math.round(food.kcal * x), p: round(food.p * x), c: round(food.c * x), f: round(food.f * x),
   };
 }
+
+const howMuch = (food: ExtraFood) => food.amount ?? (food.grams ? `${food.grams} g` : "");
 
 /** Anything eaten outside the planned meals. */
 export default function FoodLog({
@@ -44,8 +49,9 @@ export default function FoodLog({
         {foods.map((food, i) => (
           <div key={i} className="flex items-center gap-3 py-3 pl-4 pr-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm">{food.grams ? `${food.grams}g ` : ""}{food.name}</p>
+              <p className="text-sm">{food.name}</p>
               <p className="mt-0.5 text-xs text-muted tabular-nums-ui">
+                {howMuch(food) && `${howMuch(food)} · `}
                 {food.kcal} kcal · {Math.round(food.p)}P · {Math.round(food.c)}C · {Math.round(food.f)}F
               </p>
             </div>
@@ -73,82 +79,142 @@ export default function FoodLog({
 
 function AddFood({ recent, onAdd, onClose }: { recent: ExtraFood[]; onAdd: (food: ExtraFood) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<BdFoodItem | null>(null);
+  const [picked, setPicked] = useState<Food | null>(null);
   const [custom, setCustom] = useState(false);
-  const [grams, setGrams] = useState("");
+  const [foods, setFoods] = useState(BD_LIST);
+  const [list, setList] = useState<"loading" | "ready" | "failed">("loading");
 
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = words.length ? BD_FOOD_DB.filter((f) => words.every((w) => f.name.toLowerCase().includes(w))).slice(0, 8) : [];
-
-  if (custom) return <CustomFood name={query.trim()} onAdd={onAdd} onClose={() => setCustom(false)} />;
-
-  if (picked) {
-    const amount = Math.min(5000, Math.max(0, Number(grams) || 0));
-    const preview = portion(picked, amount);
-    return (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (amount) onAdd(preview);
-        }}
-        className="flex flex-col gap-4 p-4"
-      >
-        <p className="font-medium">{picked.name}</p>
-        <Field label="How much? (grams)">
-          <input
-            type="number" inputMode="decimal" min={1} max={5000} step="any" required autoFocus
-            value={grams} onChange={(e) => setGrams(e.target.value)} onFocus={(e) => e.target.select()} className={INPUT}
-          />
-        </Field>
-        <p className="text-sm text-muted tabular-nums-ui">
-          {preview.kcal} kcal · {Math.round(preview.p)}P · {Math.round(preview.c)}C · {Math.round(preview.f)}F
-        </p>
-        <Buttons onBack={() => setPicked(null)} />
-      </form>
+  useEffect(() => {
+    let gone = false;
+    loadFoods().then(
+      (all) => {
+        if (gone) return;
+        setFoods(all);
+        setList("ready");
+      },
+      () => !gone && setList("failed")
     );
-  }
+    return () => {
+      gone = true;
+    };
+  }, []);
+
+  const typed = query.trim();
+  const matches = searchFoods(foods, typed);
+
+  if (custom) return <CustomFood name={typed} onAdd={onAdd} onClose={() => setCustom(false)} />;
+
+  if (picked) return <Portion food={picked} onAdd={onAdd} onBack={() => setPicked(null)} />;
 
   const row = "flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg px-2 py-3 text-left text-sm hover:bg-field";
   return (
     <div className="p-4">
       <input
-        type="search" aria-label="Search foods" placeholder="Search rice, egg, mango..." autoFocus
+        type="search" aria-label="Search foods" placeholder="Search ভাত, dim, chicken curry..." autoFocus
         value={query} onChange={(e) => setQuery(e.target.value)} className={INPUT}
       />
-      {!words.length && recent.length > 0 && (
+      {!typed && recent.length > 0 && (
         <>
           <p className="mb-1 mt-4 px-2 text-xs text-muted">Add again</p>
           {recent.map((food) => (
             <button key={food.name} type="button" onClick={() => onAdd(food)} className={row}>
-              <span>{food.grams ? `${food.grams}g ` : ""}{food.name}</span>
-              <span className="shrink-0 text-xs text-muted">{food.kcal} kcal</span>
+              <span className="min-w-0">{food.name}</span>
+              <span className="shrink-0 text-right text-xs text-muted">
+                {food.kcal} kcal
+                <span className="block">{howMuch(food)}</span>
+              </span>
             </button>
           ))}
         </>
       )}
       {matches.length > 0 && (
-        <div className="mt-2">
-          {matches.map((food) => (
-            <button
-              key={food.id} type="button" className={row}
-              onClick={() => {
-                setPicked(food);
-                setGrams(String(food.defaultGrams));
-              }}
-            >
-              <span>{food.name}</span>
-              <span className="shrink-0 text-xs text-muted">{food.kcalPer100} kcal / 100g</span>
-            </button>
-          ))}
+        <div className="mt-2 max-h-96 overflow-y-auto">
+          {matches.map((food) => {
+            const [first] = foodUnits(food);
+            const one = portion(food, first.label === "g" ? 100 : 1, first);
+            return (
+              <button key={food.name} type="button" className={row} onClick={() => setPicked(food)}>
+                <span className="min-w-0">{food.name}</span>
+                <span className="shrink-0 text-right text-xs text-muted">
+                  {one.kcal} kcal
+                  <span className="block">{howMuch(one)}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
+      )}
+      {typed && list !== "ready" && (
+        <p role="status" className="mt-2 px-2 text-xs text-muted">
+          {list === "loading" ? "Loading more foods..." : "Showing Bangladeshi foods only. Check your connection for the full list."}
+        </p>
       )}
       <div className="mt-3 flex justify-between text-sm font-medium">
         <button type="button" onClick={() => setCustom(true)} className="cursor-pointer px-2 py-2 text-accent">
-          {words.length && !matches.length ? `Not found. Add "${query.trim()}" yourself` : "Type in my own food"}
+          {typed && !matches.length && list !== "loading" ? `Not found. Add "${typed}" yourself` : "Type in my own food"}
         </button>
         <button type="button" onClick={onClose} className="cursor-pointer px-2 py-2 text-muted hover:text-fg">Cancel</button>
       </div>
     </div>
+  );
+}
+
+/** Pick an amount in grams, pieces, cups, spoons or ml. */
+function Portion({ food, onAdd, onBack }: { food: Food; onAdd: (food: ExtraFood) => void; onBack: () => void }) {
+  const units = foodUnits(food);
+  const [unit, setUnit] = useState(units[0]);
+  const [text, setText] = useState(units[0].label === "g" ? "100" : "1");
+  const amount = Math.max(0, Number(text) || 0);
+  const tooMuch = amount * unit.grams > 5000;
+  const preview = portion(food, amount, unit);
+
+  /** Keeps the same portion when the unit changes: 1 medium banana becomes 118 g. */
+  function changeUnit(label: string) {
+    const next = units.find((u) => u.label === label) ?? units[0];
+    const same = (amount * unit.grams) / next.grams;
+    const small = next.label === "g" || next.label === "ml";
+    setText(String(small ? Math.round(same) : Math.max(0.5, Math.round(same * 2) / 2)));
+    setUnit(next);
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (amount && !tooMuch) onAdd(preview);
+      }}
+      className="flex flex-col gap-4 p-4"
+    >
+      <div>
+        <p className="font-medium">{food.name}</p>
+        {food.approx && <p className="mt-1 text-xs text-muted">An estimate. Recipes and oil vary.</p>}
+      </div>
+      <div className="grid grid-cols-[1fr_2fr] gap-3">
+        <Field label="How much?">
+          <input
+            type="number" inputMode="decimal" min={0.1} step="any" required autoFocus
+            value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} className={INPUT}
+          />
+        </Field>
+        <Field label="Measured in">
+          <select value={unit.label} onChange={(e) => changeUnit(e.target.value)} className={INPUT}>
+            {units.map((u) => (
+              <option key={u.label} value={u.label}>
+                {u.label === "g" ? "grams" : u.label === "ml" ? "ml" : `${u.label} (${u.grams} g)`}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      {tooMuch ? (
+        <p role="alert" className="text-sm text-rose-300">That&apos;s more than 5 kg. Please check the amount.</p>
+      ) : (
+        <p className="text-sm text-muted tabular-nums-ui">
+          <span className="font-semibold text-fg">{preview.kcal} kcal</span> · {preview.p}g protein · {preview.c}g carbs · {preview.f}g fat
+        </p>
+      )}
+      <Buttons onBack={onBack} />
+    </form>
   );
 }
 

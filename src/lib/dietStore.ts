@@ -7,7 +7,8 @@ import type { DietProfile } from "@/lib/dietProfile";
  * Changes made offline are marked dirty and sent when the connection returns.
  * Each account has its own copy here; people who aren't signed in use the "guest" copy.
  */
-export type ExtraFood = { name: string; grams?: number; kcal: number; p: number; c: number; f: number };
+/** `amount` is how the person measured it, e.g. "2 × medium". Without it, grams are shown. */
+export type ExtraFood = { name: string; amount?: string; grams?: number; kcal: number; p: number; c: number; f: number };
 export type DietDay = { eaten?: Record<string, boolean>; extra?: ExtraFood[]; weightKg?: string; waistIn?: string };
 
 export type DietKey = "profile" | "weeks" | `swaps:${number}` | `day:${number}:${number}`;
