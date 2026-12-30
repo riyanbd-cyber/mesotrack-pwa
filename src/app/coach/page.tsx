@@ -7,9 +7,10 @@ import InviteLink from "@/components/coach/InviteLink";
 import PaymentCheck from "@/components/coach/PaymentCheck";
 import { CARD, INPUT, PRIMARY, SECONDARY } from "@/components/ui";
 import { answerRequest, daysAgo, isoDate, money, owedThisMonth, sum } from "@/lib/coach";
+import { mayCoach } from "@/lib/certificates";
 
 export default function CoachClientsPage() {
-  const { uid, page, clients, payments, claims, lastWorkouts, unread, toAnswer, reload } = useCoach();
+  const { uid, page, clients, payments, claims, lastWorkouts, unread, toAnswer, certificate, reload } = useCoach();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -45,6 +46,17 @@ export default function CoachClientsPage() {
 
   return (
     <div className="flex flex-col gap-8">
+      {!mayCoach(certificate) && (
+        <Link href="/coach/settings" className={`${CARD} flex items-center justify-between gap-4`}>
+          <span>
+            <span className="block text-sm font-semibold text-amber-300">
+              {certificate !== "off" && certificate?.status === "pending" ? "We're checking your application" : "Apply to be approved"}
+            </span>
+            <span className="mt-0.5 block text-xs text-muted">You can take new clients once you&apos;re approved.</span>
+          </span>
+          <span aria-hidden="true" className="text-muted">›</span>
+        </Link>
+      )}
       <dl className="grid grid-cols-3 gap-2">
         {[
           ["Clients", String(active.length)],
@@ -122,7 +134,7 @@ export default function CoachClientsPage() {
           />
         )}
         {active.length === 0 ? (
-          <p className="text-sm text-muted">No clients yet. Send someone your invite link to get started.</p>
+          <p className="text-sm text-muted">No clients yet.{mayCoach(certificate) && " Send someone your invite link to get started."}</p>
         ) : (
           <ul className="divide-y divide-line rounded-2xl bg-panel">
             {shown.map((c) => {
@@ -154,11 +166,11 @@ export default function CoachClientsPage() {
         )}
       </section>
 
-      <section className={CARD}>
+      {mayCoach(certificate) && <section className={CARD}>
         <h2 className="text-base font-semibold">Invite a client</h2>
         <p className="mb-4 mt-1 text-sm text-muted">They open this link, sign in and ask to join. You accept them here.</p>
         <InviteLink coachId={uid} />
-      </section>
+      </section>}
     </div>
   );
 }

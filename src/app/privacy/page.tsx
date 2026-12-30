@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: 'Privacy' };
 
 const PARTS: Part[] = [
   { title: 'What we keep', text: [
-    'Your email address, and what you enter: workouts, meals, weight, measurements and goals. If you use coaching, also your name, contact details, messages, weekly check-ins (weight, energy, sleep, hunger, and any pain or notes you add), the payments your coach writes down and any bKash transaction IDs you send. If you\'re a coach, also the bKash number you add. If you send feedback, we keep your message.',
+    'Your email address, and what you enter: workouts, meals, weight, measurements and goals. If you use coaching, also your name, contact details, messages, weekly check-ins (weight, energy, sleep, hunger, and any pain or notes you add), the payments your coach writes down and any bKash transaction IDs you send. If you\'re a coach, also the bKash number you add and what you send to be approved: your certificate or achievement, experience and contact details. Only the people who run Meso & Diet see that and any photo, and we delete the photo once we\'ve decided. Clients see how you were approved, with the name of your certificate or achievement and who gave it. If you send feedback, we keep your message.',
     'If you sign in with Google, we also receive your name and profile picture from Google. We never see your Google password.',
     'Some of it is also kept in your browser, so the app works with a weak connection. If you use the diet planner without an account, it stays only on your device.',
   ] },

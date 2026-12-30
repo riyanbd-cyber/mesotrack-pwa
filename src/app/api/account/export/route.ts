@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const [diet, workouts, coaching, messages, feedback, payments, checkIns] = await Promise.all([
+  const [diet, workouts, coaching, messages, feedback, payments, checkIns, certificate] = await Promise.all([
     supabase.from("diet_data").select("key, value, updated_at").eq("user_id", user.id),
     supabase.from("workout_sessions").select("*, logged_sets(*)").eq("user_id", user.id),
     supabase.from("coach_clients").select("*").eq("client_id", user.id),
@@ -20,15 +20,16 @@ export async function GET(req: Request) {
     supabase.from("feedback").select("body, created_at").eq("user_id", user.id),
     supabase.from("payment_claims").select("amount, trx_id, status, created_at").eq("client_id", user.id),
     supabase.from("coach_checkins").select("weight_kg, plan, energy, sleep, hunger, pain, note, created_at, reply, replied_at").eq("client_id", user.id),
+    supabase.from("coach_certificates").select("kind, details, contact, title, issuer, number, link, expires_on, status, reason, sent_at").eq("coach_id", user.id),
   ]);
   // PGRST205: the table hasn't been created yet, so there is nothing in it.
-  const extraFailed = [feedback, payments, checkIns].some((r) => r.error && r.error.code !== "PGRST205");
+  const extraFailed = [feedback, payments, checkIns, certificate].some((r) => r.error && r.error.code !== "PGRST205");
   if (extraFailed || diet.error || workouts.error || coaching.error || messages.error) {
     return NextResponse.json({ error: "Couldn't collect all of your data. Please try again." }, { status: 502 });
   }
 
   return NextResponse.json(
-    { exported_at: new Date().toISOString(), email: user.email, diet: diet.data, workouts: workouts.data, coaching: coaching.data, messages: messages.data, feedback: feedback.data ?? [], payments: payments.data ?? [], check_ins: checkIns.data ?? [] },
+    { exported_at: new Date().toISOString(), email: user.email, diet: diet.data, workouts: workouts.data, coaching: coaching.data, messages: messages.data, feedback: feedback.data ?? [], payments: payments.data ?? [], check_ins: checkIns.data ?? [], certificate: certificate.data ?? [] },
     { headers: { "Content-Disposition": 'attachment; filename="meso-and-diet.json"' } }
   );
 }

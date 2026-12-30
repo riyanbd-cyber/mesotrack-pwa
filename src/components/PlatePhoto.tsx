@@ -6,6 +6,7 @@ import { INPUT, PRIMARY, Pills } from "@/components/ui";
 import type { ExtraFood } from "@/lib/dietStore";
 import { searchFoods, type Food } from "@/lib/foods";
 import type { PlateFood } from "@/lib/plate";
+import { shrinkPhoto } from "@/lib/shrinkPhoto";
 
 export type PhotoAccess = { on: boolean; plan?: "guest" | "free" | "paid" | "owner"; left?: number; paused?: boolean };
 
@@ -22,20 +23,6 @@ const PROBLEMS: Record<string, string> = {
   format: "We couldn't open that picture. Try another one.",
   failed: "We couldn't read that photo. Please try again. If it keeps happening, search for your food instead.",
 };
-
-/** Makes the photo small, and drops hidden details such as where it was taken. */
-async function shrink(file: File): Promise<string> {
-  const picture = await createImageBitmap(file);
-  const scale = Math.min(1, LONGEST_SIDE / Math.max(picture.width, picture.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(picture.width * scale));
-  canvas.height = Math.max(1, Math.round(picture.height * scale));
-  const paint = canvas.getContext("2d");
-  if (!paint) throw new Error("No canvas");
-  paint.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  picture.close();
-  return canvas.toDataURL("image/jpeg", 0.8).split(",")[1];
-}
 
 /** Oil only changes cooked food: plain rice or fruit stays the same. */
 function withOil(food: PlateFood, oil: Oil): PlateFood {
@@ -83,7 +70,7 @@ export default function PlatePhoto({
     setReading(true);
     let issue = "failed";
     try {
-      const photo = await shrink(file).catch(() => "");
+      const photo = await shrinkPhoto(file, LONGEST_SIDE).catch(() => "");
       if (!photo) {
         issue = "format";
         return;

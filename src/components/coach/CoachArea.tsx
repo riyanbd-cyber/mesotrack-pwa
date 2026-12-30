@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import CoachPageForm from "@/components/coach/CoachPageForm";
 import { LoadError, PRIMARY } from "@/components/ui";
 import { getLastWorkouts, getMyCoachPage, getUnread, getUserId, listClients, listPayments, listWaitingClaims, saveCoachPage, type Claim, type CoachLink, type CoachPage, type Payment } from "@/lib/coach";
+import { getMyCertificate, type Certificate } from "@/lib/certificates";
 import { getCheckInNews } from "@/lib/checkins";
 import { useLoad } from "@/lib/useLoad";
 
@@ -19,6 +20,8 @@ type CoachData = {
   unread: Record<string, number>;
   /** Clients whose latest check-in has no reply yet, by coaching link. */
   toAnswer: string[];
+  /** "off" until certificates are switched on in the database. */
+  certificate: Certificate | null | "off";
   reload: () => Promise<void>;
 };
 const CoachContext = createContext<CoachData | null>(null);
@@ -31,10 +34,12 @@ export function useCoach(): CoachData {
 
 async function loadCoach() {
   const uid = await getUserId();
-  if (!uid) return { uid: null, page: null, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [] };
+  if (!uid) return { uid: null, page: null, certificate: null, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [] };
   const page = await getMyCoachPage(uid);
-  if (!page) return { uid, page, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [] };
-  const [clients, payments, claims] = await Promise.all([listClients(uid), listPayments(uid), listWaitingClaims(uid)]);
+  if (!page) return { uid, page, certificate: null, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [] };
+  const [clients, payments, claims, certificate] = await Promise.all([
+    listClients(uid), listPayments(uid), listWaitingClaims(uid), getMyCertificate(uid),
+  ]);
   // Only hints in the client list, so the page still opens without them.
   const active = clients.filter((c) => c.status === "active").map((c) => c.client_id);
   const [lastWorkouts, unread, toAnswer] = await Promise.all([
@@ -42,7 +47,7 @@ async function loadCoach() {
     getUnread(uid).catch((): Record<string, number> => ({})),
     getCheckInNews(uid).then((n) => n.toAnswer, (): string[] => []),
   ]);
-  return { uid, page, clients, payments, claims, lastWorkouts, unread, toAnswer };
+  return { uid, page, clients, payments, claims, lastWorkouts, unread, toAnswer, certificate };
 }
 
 const TABS = [
@@ -75,7 +80,7 @@ export default function CoachArea({ children }: { children: ReactNode }) {
     const uid = data.uid;
     return (
       <Frame title="Set up your coach page">
-        <p className="mb-6 text-sm text-muted">This is what clients see. You can change it later.</p>
+        <p className="mb-6 text-sm text-muted">This is what clients see. You can change it later. Next, you&apos;ll apply to be approved as a coach.</p>
         <CoachPageForm
           save={async (values) => {
             await saveCoachPage(uid, values, true);
@@ -87,7 +92,7 @@ export default function CoachArea({ children }: { children: ReactNode }) {
   }
 
   return (
-    <CoachContext value={{ uid: data.uid, page: data.page, clients: data.clients, payments: data.payments, claims: data.claims, lastWorkouts: data.lastWorkouts, unread: data.unread, toAnswer: data.toAnswer, reload }}>
+    <CoachContext value={{ uid: data.uid, page: data.page, clients: data.clients, payments: data.payments, claims: data.claims, lastWorkouts: data.lastWorkouts, unread: data.unread, toAnswer: data.toAnswer, certificate: data.certificate, reload }}>
       <main className="mx-auto max-w-2xl px-4 py-6">
         {!pathname.startsWith("/coach/clients/") && (
           <>

@@ -22,12 +22,16 @@ async function Profile() {
   if (!user) redirect('/auth');
 
   const { data: isOwner } = await supabase.rpc('is_site_admin');
+  // Null until approvals are set up in the database.
+  const { data: sent } = isOwner ? await supabase.rpc('admin_list_certificates') : { data: null };
+  const toCheck = ((sent ?? []) as { status: string }[]).filter((c) => c.status === 'pending').length;
+  const ownerLink = toCheck ? { ...OWNER_LINK, desc: `${toCheck} ${toCheck === 1 ? 'coach application' : 'coach applications'} to check` } : OWNER_LINK;
 
   return (
     <>
       <p className="mt-1 text-sm text-muted">{user.email}</p>
       <div className="mt-6 divide-y divide-line rounded-2xl bg-panel">
-        {(isOwner ? [OWNER_LINK, ...LINKS] : LINKS).map((item) => (
+        {(isOwner ? [ownerLink, ...LINKS] : LINKS).map((item) => (
           <Link key={item.href} href={item.href} className="flex items-center justify-between gap-4 px-5 py-4">
             <span>
               <span className="block text-sm font-medium text-fg">{item.title}</span>

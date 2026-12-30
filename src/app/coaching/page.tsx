@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import BkashPay from "@/components/BkashPay";
+import CertifiedBadge from "@/components/CertifiedBadge";
 import Chat from "@/components/Chat";
 import ClientCheckIns from "@/components/ClientCheckIns";
 import { CARD, Field, INPUT, LoadError, PRIMARY, SECONDARY } from "@/components/ui";
@@ -12,6 +13,7 @@ import {
   requestCoachPaid, sendPayment,
   type Claim, type CoachLink, type CoachPage,
 } from "@/lib/coach";
+import { getBadges, type Badge } from "@/lib/certificates";
 import { useLoad } from "@/lib/useLoad";
 
 export default function CoachingPage() {
@@ -29,9 +31,11 @@ function Coaching() {
   const load = useCallback(async () => {
     const uid = await getUserId();
     const [link, myPage] = uid ? await Promise.all([getMyCoachLink(uid), getMyCoachPage(uid)]) : [null, null];
-    if (link) return { uid, link, myPage, coach: await getCoach(link.coach_id), coaches: [] };
-    if (invite) return { uid, link, myPage, coach: await getCoach(invite), coaches: [] };
-    return { uid, link, myPage, coach: null, coaches: await listCoaches() };
+    const wanted = link?.coach_id ?? invite;
+    const coach = wanted ? await getCoach(wanted) : null;
+    const coaches = wanted ? [] : await listCoaches();
+    const badges = await getBadges((coach ? [coach] : coaches).map((c) => c.user_id));
+    return { uid, link, myPage, coach, coaches, badges };
   }, [invite]);
   const { data, error, reload } = useLoad(load);
   const [picked, setPicked] = useState<CoachPage | null>(null);
@@ -51,6 +55,8 @@ function Coaching() {
     );
   }
 
+  const { badges } = data;
+  const badgeOf = (id?: string) => (badges === "off" ? undefined : badges.find((b) => b.coach_id === id));
   const footer = (
     <Link href="/coach" className="mt-10 flex items-center justify-between gap-4 rounded-2xl bg-panel px-5 py-4">
       <span>
@@ -66,7 +72,7 @@ function Coaching() {
   if (data.link) {
     return (
       <>
-        <MyCoach uid={data.uid} link={data.link} coach={data.coach} onChanged={reload} />
+        <MyCoach uid={data.uid} link={data.link} coach={data.coach} badge={badgeOf(data.coach?.user_id)} onChanged={reload} />
         {footer}
       </>
     );
@@ -81,7 +87,7 @@ function Coaching() {
             ‹ All coaches
           </button>
         )}
-        <AskCoach coach={coach} uid={data.uid} onSent={reload} />
+        <AskCoach coach={coach} badge={badgeOf(coach.user_id)} open={badges === "off" || Boolean(badgeOf(coach.user_id))} uid={data.uid} onSent={reload} />
         {footer}
       </>
     );
@@ -91,7 +97,7 @@ function Coaching() {
     <>
       <h1 className="text-2xl font-bold tracking-tight">Find a coach</h1>
       <p className="mb-6 mt-1 text-sm text-muted">
-        {invite ? "That invite link doesn't work. Ask your coach for a new one." : "A coach can adjust your workouts and diet as you go."}
+        {invite ? "That invite link doesn't work. Ask your coach for a new one." : "Approved coaches who adjust your workouts and diet as you go."}
       </p>
       {data.coaches.length === 0 ? (
         <div className={CARD}>
@@ -107,6 +113,7 @@ function Coaching() {
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{c.name}</span>
                   <span className="block truncate text-sm text-muted">{c.headline}</span>
+                  {badgeOf(c.user_id) && <CertifiedBadge badge={badgeOf(c.user_id)!} short />}
                 </span>
                 <span className="shrink-0 text-right text-sm font-semibold">
                   {money(c.monthly_fee, c.currency)}
@@ -130,14 +137,14 @@ function Initial({ name }: { name: string }) {
   );
 }
 
-function AskCoach({ coach, uid, onSent }: { coach: CoachPage; uid: string | null; onSent: () => Promise<void> }) {
+function AskCoach({ coach, badge, open, uid, onSent }: { coach: CoachPage; badge?: Badge; open: boolean; uid: string | null; onSent: () => Promise<void> }) {
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [goal, setGoal] = useState("");
   const [trx, setTrx] = useState("");
   const [status, setStatus] = useState("");
   const free = Number(coach.monthly_fee) <= 0;
-  const loadNumber = useCallback(async () => (uid && !free ? getBkash(coach.user_id) : null), [uid, free, coach.user_id]);
+  const loadNumber = useCallback(async () => (uid && !free && open ? getBkash(coach.user_id) : null), [uid, free, open, coach.user_id]);
   const bkash = useLoad(loadNumber);
 
   async function submit(e: React.FormEvent) {
@@ -159,6 +166,7 @@ function AskCoach({ coach, uid, onSent }: { coach: CoachPage; uid: string | null
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">{coach.name}</h1>
           <p className="text-sm text-muted">{coach.headline}</p>
+          {badge && <CertifiedBadge badge={badge} />}
         </div>
       </div>
       {coach.bio && <p className="mt-5 whitespace-pre-line text-sm leading-relaxed">{coach.bio}</p>}
@@ -170,6 +178,8 @@ function AskCoach({ coach, uid, onSent }: { coach: CoachPage; uid: string | null
       <div className={`${CARD} mt-6`}>
         {uid === coach.user_id ? (
           <p className="text-sm text-muted">This is your own page, the way clients see it.</p>
+        ) : !open ? (
+          <p className="text-sm">{coach.name} can&apos;t take clients yet. They haven&apos;t been approved as a coach. Please don&apos;t send any money before that.</p>
         ) : !coach.accepting ? (
           <p className="text-sm">{coach.name} isn&apos;t taking new clients right now.</p>
         ) : !uid ? (
@@ -209,7 +219,7 @@ function AskCoach({ coach, uid, onSent }: { coach: CoachPage; uid: string | null
   );
 }
 
-function MyCoach({ uid, link, coach, onChanged }: { uid: string | null; link: CoachLink; coach: CoachPage | null; onChanged: () => Promise<void> }) {
+function MyCoach({ uid, link, coach, badge, onChanged }: { uid: string | null; link: CoachLink; coach: CoachPage | null; badge?: Badge; onChanged: () => Promise<void> }) {
   const [error, setError] = useState("");
   const name = coach?.name ?? "Your coach";
   const waiting = link.status === "requested";
@@ -240,6 +250,7 @@ function MyCoach({ uid, link, coach, onChanged }: { uid: string | null; link: Co
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{name}</p>
           <p className="truncate text-sm text-muted">{waiting ? (checking ? "Checking your payment" : "Waiting for them to accept") : coach?.headline}</p>
+          {badge && <CertifiedBadge badge={badge} />}
         </div>
         {coach && (
           <p className="shrink-0 text-right text-sm font-semibold">
