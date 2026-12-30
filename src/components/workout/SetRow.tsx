@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import SwipeToDelete from "@/components/workout/SwipeToDelete";
 import {
   SET_TYPES,
   beatsLast,
@@ -23,6 +24,7 @@ export default function SetRow({
   set,
   log,
   prev,
+  nudge = false,
   onLog,
   onDone,
   onUpdateSet,
@@ -31,6 +33,8 @@ export default function SetRow({
   set: PrescribedSet;
   log: SetLog;
   prev?: PrevSet;
+  /** Slides a little by itself, to show that it can be swiped. */
+  nudge?: boolean;
   onLog: (patch: Partial<SetLog>) => void;
   onDone: () => void;
   onUpdateSet: (patch: Partial<PrescribedSet>) => void;
@@ -56,7 +60,7 @@ export default function SetRow({
   }
 
   return (
-    <li className="py-3">
+    <SwipeToDelete nudge={nudge} onDelete={onDelete}>
       <div className={SET_GRID}>
         <span className="text-center text-sm font-semibold text-muted tabular-nums-ui">
           {n}
@@ -148,7 +152,7 @@ export default function SetRow({
           partials={<PartialsField setNumber={n} log={log} locked={locked} onLog={onLog} />}
         />
       )}
-    </li>
+    </SwipeToDelete>
   );
 }
 

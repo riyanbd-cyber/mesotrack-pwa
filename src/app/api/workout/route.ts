@@ -188,7 +188,8 @@ export async function POST(req: Request) {
 
       .eq('routine_slot_id', body.slotId)
 
-      .eq('set_number', body.setNumber);
+      // Pages opened before an update still send the number.
+      .eq(body.setId ? 'id' : 'set_number', body.setId ?? body.setNumber);
 
     if (delErr) return NextResponse.json({ error: delErr.message }, { status: 400 });
 

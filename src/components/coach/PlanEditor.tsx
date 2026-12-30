@@ -90,7 +90,7 @@ export default function PlanEditor({ clientId }: { clientId: string }) {
                       key={set.id}
                       set={set}
                       onUpdate={(patch) => actions.updateSet(set.id, patch)}
-                      onDelete={() => actions.deleteSet(slot, set.set_number)}
+                      onDelete={() => void actions.deleteSet(slot, set.id)}
                     />
                   ))}
                 </ul>

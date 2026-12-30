@@ -6,6 +6,8 @@ import Programs from "@/components/workout/Programs";
 import WorkoutSummary from "@/components/workout/WorkoutSummary";
 import SetRow, { SET_GRID } from "@/components/workout/SetRow";
 import { newBests, type NewBest } from "@/lib/stats";
+import { useSwipeHint } from "@/lib/swipeHint";
+import { useSetRemoval } from "@/lib/useSetRemoval";
 import type { PlanActions } from "@/lib/useWorkoutPlan";
 import {
   DAY_LABELS,
@@ -60,6 +62,10 @@ export default function WorkoutDay({
   const [notice, setNotice] = useState("");
   const [summary, setSummary] = useState<{ dayId: string; bests: NewBest[]; streak: number } | null>(null);
 
+  const { removed, canUndo, remove, undo } = useSetRemoval();
+  const firstVisits = useSwipeHint();
+  const swipeHint = firstVisits && !removed.length;
+
   const day = days.find((d) => d.day_index === dayIndex);
 
   function changeLogs(change: (current: WeekLogs) => WeekLogs) {
@@ -72,7 +78,7 @@ export default function WorkoutDay({
 
   const daySets = (d?: ScheduleDay) =>
     (d?.routine_slots ?? []).flatMap((slot) =>
-      slot.prescribed_sets.map((set) => {
+      slot.prescribed_sets.filter((set) => !removed.includes(set.id)).map((set) => {
         const log = logs[set.id] ?? EMPTY_LOG;
         const last: PrevSet | undefined = log.savedAt ? log.last : prev[`${slot.exercise_id}:${set.set_number}`];
         return { slot, set, log, prev: last };
@@ -251,6 +257,7 @@ export default function WorkoutDay({
                         set={set}
                         log={log}
                         prev={last}
+                        nudge={swipeHint && set.id === sets[0].set.id}
                         onLog={(patch) =>
                           changeLogs((current) => ({
                             ...current,
@@ -259,10 +266,13 @@ export default function WorkoutDay({
                         }
                         onDone={onSetDone}
                         onUpdateSet={(patch) => actions.updateSet(set.id, patch)}
-                        onDelete={() => actions.deleteSet(slot, set.set_number)}
+                        onDelete={() => remove(slot, set.id, actions.deleteSet)}
                       />
                     ))}
                 </ul>
+                {swipeHint && slot.id === sets[0]?.slot.id && (
+                  <p className="pb-3 text-center text-xs text-muted">← Swipe a set left to delete it</p>
+                )}
                 <div className="flex gap-5 border-t border-line pt-1 text-sm font-medium">
                   <button type="button" onClick={() => actions.addSet(slot, "WK")} className="cursor-pointer py-3 text-fg">
                     + Set
@@ -337,6 +347,12 @@ export default function WorkoutDay({
           )}
           {notice && <p role="status" className="-mt-2 text-center text-sm text-muted">{notice}</p>}
         </>
+      )}
+      {canUndo && (
+        <div role="status" className="fixed bottom-20 right-4 z-40 flex items-center gap-1 rounded-full border border-line bg-field pl-4 text-sm shadow-xl sm:bottom-6">
+          Set deleted
+          <button type="button" onClick={undo} className="cursor-pointer px-3 py-2.5 font-semibold text-accent">Undo</button>
+        </div>
       )}
       {days.length > 0 && (
         <Programs isNew={days.reduce((n, d) => n + d.routine_slots.length, 0) <= 1} onPick={actions.applyProgram} />
