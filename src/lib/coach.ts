@@ -34,6 +34,15 @@ export type Payment = {
   paid_on: string;
   note: string;
 };
+/** A bKash transaction ID a client sent, for the coach to check. */
+export type Claim = {
+  id: string;
+  link_id: string;
+  amount: number;
+  trx_id: string;
+  status: "pending" | "confirmed" | "rejected";
+  created_at: string;
+};
 export type Message = { id: string; sender_id: string; body: string; created_at: string };
 export type ManagedCoach = CoachPage & { email: string; listed: boolean; clients: number };
 export type CoachPageValues = Omit<CoachPage, "user_id" | "listed">;
@@ -140,6 +149,51 @@ export async function deletePayment(id: string) {
   check(await db().from("coach_payments").delete().eq("id", id));
 }
 
+/** The bKash part has its own setup file. Until that has run there is simply no number and nothing to check. */
+const notSetUp = (error: { code?: string } | null) => error?.code === "PGRST205" || error?.code === "PGRST202";
+
+export async function getBkash(coachId: string): Promise<string | null> {
+  const result = await db().rpc("get_bkash", { p_coach: coachId });
+  return notSetUp(result.error) ? null : check<string | null>(result);
+}
+export async function getMyBkash(uid: string): Promise<string> {
+  const result = await db().from("coach_bkash").select("number").eq("coach_id", uid).maybeSingle();
+  return notSetUp(result.error) ? "" : check<{ number: string } | null>(result)?.number ?? "";
+}
+/** An empty number takes it off the page. */
+export async function saveBkash(uid: string, number: string) {
+  const table = db().from("coach_bkash");
+  const result = number ? await table.upsert({ coach_id: uid, number }) : await table.delete().eq("coach_id", uid);
+  if (notSetUp(result.error)) throw new Error("bKash isn't switched on yet. The site owner needs to run its setup file in Supabase.");
+  check(result);
+}
+/** Turns "+880 1712-345678" into "01712345678". Null when it isn't a Bangladeshi mobile number. */
+export function bkashNumber(text: string) {
+  const digits = text.replace(/\D/g, "").replace(/^(00)?880?(?=1)/, "0");
+  return /^01[3-9]\d{8}$/.test(digits) ? digits : null;
+}
+
+export async function requestCoachPaid(coach: string, name: string, contact: string, goal: string, trx: string) {
+  check(await db().rpc("request_coach_paid", { p_coach: coach, p_name: name, p_contact: contact, p_goal: goal, p_trx: trx }));
+}
+export async function sendPayment(linkId: string, trx: string) {
+  check(await db().rpc("send_payment", { p_link: linkId, p_trx: trx }));
+}
+export async function answerPayment(id: string, received: boolean) {
+  check(await db().rpc("answer_payment", { p_id: id, p_received: received }));
+}
+/** The latest payment a client sent. */
+export async function getLastClaim(linkId: string): Promise<Claim | null> {
+  const result = await db().from("payment_claims").select("*").eq("link_id", linkId)
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  return notSetUp(result.error) ? null : check<Claim | null>(result);
+}
+/** Payments waiting for this coach to check, oldest first. */
+export async function listWaitingClaims(uid: string): Promise<Claim[]> {
+  const result = await db().from("payment_claims").select("*").eq("coach_id", uid).eq("status", "pending").order("created_at");
+  return notSetUp(result.error) ? [] : check<Claim[]>(result);
+}
+
 export async function getClientDiet(clientId: string): Promise<Record<string, unknown>> {
   const rows = check<{ key: string; value: unknown }[]>(
     await db().from("diet_data").select("key, value").eq("user_id", clientId)
@@ -241,15 +295,16 @@ export async function getUnread(uid: string): Promise<Record<string, number>> {
   for (const { link_id } of rows) counts[link_id] = (counts[link_id] ?? 0) + 1;
   return counts;
 }
-/** True when a message or a request to join is waiting. */
+/** True when a message, a request to join or a payment is waiting. */
 export async function hasCoachNews(): Promise<boolean> {
   const uid = await getUserId();
   if (!uid) return false;
-  const [unread, requests] = await Promise.all([
+  const [unread, requests, claims] = await Promise.all([
     getUnread(uid),
     db().from("coach_clients").select("id").eq("coach_id", uid).eq("status", "requested").limit(1),
+    listWaitingClaims(uid),
   ]);
-  return Object.keys(unread).length > 0 || Boolean(requests.data?.length);
+  return Object.keys(unread).length > 0 || Boolean(requests.data?.length) || claims.length > 0;
 }
 
 export async function isSiteAdmin(): Promise<boolean> {

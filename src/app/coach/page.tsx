@@ -4,11 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useCoach } from "@/components/coach/CoachArea";
 import InviteLink from "@/components/coach/InviteLink";
+import PaymentCheck from "@/components/coach/PaymentCheck";
 import { CARD, INPUT, PRIMARY, SECONDARY } from "@/components/ui";
 import { answerRequest, daysAgo, isoDate, money, owedThisMonth, sum } from "@/lib/coach";
 
 export default function CoachClientsPage() {
-  const { uid, page, clients, payments, lastWorkouts, unread, reload } = useCoach();
+  const { uid, page, clients, payments, claims, lastWorkouts, unread, reload } = useCoach();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -16,12 +17,21 @@ export default function CoachClientsPage() {
   const active = clients.filter((c) => c.status === "active");
   const requests = clients.filter((c) => c.status === "requested");
 
+  const claimFor = (id: string) => claims.find((c) => c.link_id === id);
+  // Payments from people already in, or who cancelled after paying. New requests show theirs on the request.
+  const toCheck = claims.flatMap((claim) => {
+    const client = clients.find((c) => c.id === claim.link_id);
+    return client && (client.status === "active" || client.status === "ended") ? [{ claim, client }] : [];
+  });
+
   const month = isoDate().slice(0, 7);
   const received = sum(payments.filter((p) => p.paid_on.startsWith(month)));
   const owed = active.reduce((total, c) => total + owedThisMonth(c, payments), 0);
   const shown = active.filter((c) => c.client_name.toLowerCase().includes(search.trim().toLowerCase()));
 
   async function answer(id: string, accept: boolean) {
+    const sent = claimFor(id);
+    if (!accept && sent && !window.confirm(`They sent transaction ID ${sent.trx_id}. If that money reached you, send it back yourself. Decline them?`)) return;
     setBusy(id);
     setError("");
     try {
@@ -57,18 +67,45 @@ export default function CoachClientsPage() {
                 <p className="font-semibold">{r.client_name}</p>
                 {r.goal && <p className="mt-1 text-sm text-muted">{r.goal}</p>}
                 {r.contact && <p className="mt-1 text-sm text-muted">{r.contact}</p>}
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <button type="button" disabled={busy === r.id} onClick={() => void answer(r.id, true)} className={PRIMARY}>
-                    Accept
-                  </button>
-                  <button type="button" disabled={busy === r.id} onClick={() => void answer(r.id, false)} className={SECONDARY}>
-                    Decline
-                  </button>
-                </div>
+                {claimFor(r.id) ? (
+                  <>
+                    <PaymentCheck key={claimFor(r.id)!.id} claim={claimFor(r.id)!} joining />
+                    <button type="button" disabled={busy === r.id} onClick={() => void answer(r.id, false)} className="mt-2 w-full cursor-pointer py-2 text-sm font-medium text-muted hover:text-fg">
+                      Decline this person
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {Number(r.monthly_fee) > 0 && <p className="mt-3 text-sm text-amber-300">No payment to check yet</p>}
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <button type="button" disabled={busy === r.id} onClick={() => void answer(r.id, true)} className={PRIMARY}>
+                        Accept
+                      </button>
+                      <button type="button" disabled={busy === r.id} onClick={() => void answer(r.id, false)} className={SECONDARY}>
+                        Decline
+                      </button>
+                    </div>
+                  </>
+                )}
               </li>
             ))}
           </ul>
           {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
+        </section>
+      )}
+
+      {toCheck.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-base font-semibold">Payments to check</h2>
+          <ul className="flex flex-col gap-3">
+            {toCheck.map(({ claim, client }) => (
+              <li key={claim.id} className={CARD}>
+                <p className="font-semibold">{client.client_name}</p>
+                {client.status === "ended" && <p className="mt-1 text-sm text-muted">No longer with you. {client.contact}</p>}
+                <PaymentCheck claim={claim} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

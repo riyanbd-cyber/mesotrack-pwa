@@ -12,21 +12,22 @@ export async function GET(req: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const [diet, workouts, coaching, messages, feedback] = await Promise.all([
+  const [diet, workouts, coaching, messages, feedback, payments] = await Promise.all([
     supabase.from("diet_data").select("key, value, updated_at").eq("user_id", user.id),
     supabase.from("workout_sessions").select("*, logged_sets(*)").eq("user_id", user.id),
     supabase.from("coach_clients").select("*").eq("client_id", user.id),
     supabase.from("coach_messages").select("body, created_at").eq("sender_id", user.id),
     supabase.from("feedback").select("body, created_at").eq("user_id", user.id),
+    supabase.from("payment_claims").select("amount, trx_id, status, created_at").eq("client_id", user.id),
   ]);
-  // PGRST205: the feedback table hasn't been created yet, so there is nothing in it.
-  const feedbackFailed = feedback.error && feedback.error.code !== "PGRST205";
-  if (feedbackFailed || diet.error || workouts.error || coaching.error || messages.error) {
+  // PGRST205: the table hasn't been created yet, so there is nothing in it.
+  const extraFailed = [feedback, payments].some((r) => r.error && r.error.code !== "PGRST205");
+  if (extraFailed || diet.error || workouts.error || coaching.error || messages.error) {
     return NextResponse.json({ error: "Couldn't collect all of your data. Please try again." }, { status: 502 });
   }
 
   return NextResponse.json(
-    { exported_at: new Date().toISOString(), email: user.email, diet: diet.data, workouts: workouts.data, coaching: coaching.data, messages: messages.data, feedback: feedback.data ?? [] },
+    { exported_at: new Date().toISOString(), email: user.email, diet: diet.data, workouts: workouts.data, coaching: coaching.data, messages: messages.data, feedback: feedback.data ?? [], payments: payments.data ?? [] },
     { headers: { "Content-Disposition": 'attachment; filename="meso-and-diet.json"' } }
   );
 }

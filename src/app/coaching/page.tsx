@@ -3,11 +3,13 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import BkashPay from "@/components/BkashPay";
 import Chat from "@/components/Chat";
 import { CARD, Field, INPUT, LoadError, PRIMARY, SECONDARY } from "@/components/ui";
 import {
-  endCoaching, getCoach, getMyCoachLink, getMyCoachPage, getUserId, listCoaches, money, requestCoach,
-  type CoachLink, type CoachPage,
+  endCoaching, getBkash, getCoach, getLastClaim, getMyCoachLink, getMyCoachPage, getUserId, listCoaches, money, requestCoach,
+  requestCoachPaid, sendPayment,
+  type Claim, type CoachLink, type CoachPage,
 } from "@/lib/coach";
 import { useLoad } from "@/lib/useLoad";
 
@@ -131,13 +133,18 @@ function AskCoach({ coach, uid, onSent }: { coach: CoachPage; uid: string | null
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [goal, setGoal] = useState("");
+  const [trx, setTrx] = useState("");
   const [status, setStatus] = useState("");
+  const free = Number(coach.monthly_fee) <= 0;
+  const loadNumber = useCallback(async () => (uid && !free ? getBkash(coach.user_id) : null), [uid, free, coach.user_id]);
+  const bkash = useLoad(loadNumber);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setStatus("saving");
     try {
-      await requestCoach(coach.user_id, name, contact, goal);
+      if (bkash.data) await requestCoachPaid(coach.user_id, name, contact, goal, trx);
+      else await requestCoach(coach.user_id, name, contact, goal);
       await onSent();
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "Couldn't send your request.");
@@ -172,6 +179,8 @@ function AskCoach({ coach, uid, onSent }: { coach: CoachPage; uid: string | null
               <Link href={`/auth?mode=login&next=${encodeURIComponent(`/coaching?c=${coach.user_id}`)}`} className={SECONDARY}>Sign in</Link>
             </div>
           </>
+        ) : bkash.data === undefined ? (
+          bkash.error ? <LoadError message={bkash.error} onRetry={() => void bkash.reload()} /> : <p className="text-sm text-muted">Loading...</p>
         ) : (
           <form onSubmit={submit} className="flex flex-col gap-4">
             <Field label="Your name">
@@ -183,8 +192,9 @@ function AskCoach({ coach, uid, onSent }: { coach: CoachPage; uid: string | null
             <Field label="What do you want to achieve?">
               <textarea required rows={3} maxLength={300} value={goal} onChange={(e) => setGoal(e.target.value)} className={INPUT} />
             </Field>
+            {bkash.data && <BkashPay number={bkash.data} amount={money(coach.monthly_fee, coach.currency)} trx={trx} onTrx={setTrx} />}
             <p className="text-xs leading-relaxed text-muted">
-              If {coach.name} accepts, they can see your workouts, meals, weight and body stats, and change your workout plan and
+              {bkash.data && `${coach.name} checks your payment before accepting you. `}If {coach.name} accepts, they can see your workouts, meals, weight and body stats, and change your workout plan and
               calorie target. You can stop at any time, and their access ends straight away.
             </p>
             <button type="submit" disabled={status === "saving"} className={PRIMARY}>
@@ -202,8 +212,15 @@ function MyCoach({ uid, link, coach, onChanged }: { uid: string | null; link: Co
   const [error, setError] = useState("");
   const name = coach?.name ?? "Your coach";
   const waiting = link.status === "requested";
+  const loadPayment = useCallback(async () => {
+    const [number, claim] = await Promise.all([Number(link.monthly_fee) > 0 ? getBkash(link.coach_id) : null, getLastClaim(link.id)]);
+    return { number, claim };
+  }, [link.id, link.coach_id, link.monthly_fee]);
+  const payment = useLoad(loadPayment);
+  const checking = payment.data?.claim?.status === "pending";
 
   async function end() {
+    if (waiting && checking && !window.confirm(`You've already sent a payment. Cancelling doesn't return your money, so ask ${name} for it back. Cancel anyway?`)) return;
     if (!waiting && !window.confirm(`Stop working with ${name}? They'll lose access to your workouts and diet straight away.`)) return;
     setError("");
     try {
@@ -221,7 +238,7 @@ function MyCoach({ uid, link, coach, onChanged }: { uid: string | null; link: Co
         <Initial name={name} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{name}</p>
-          <p className="truncate text-sm text-muted">{waiting ? "Waiting for them to accept" : coach?.headline}</p>
+          <p className="truncate text-sm text-muted">{waiting ? (checking ? "Checking your payment" : "Waiting for them to accept") : coach?.headline}</p>
         </div>
         {coach && (
           <p className="shrink-0 text-right text-sm font-semibold">
@@ -230,6 +247,12 @@ function MyCoach({ uid, link, coach, onChanged }: { uid: string | null; link: Co
           </p>
         )}
       </div>
+      {payment.error && !payment.data && (
+        <div className="mt-3"><LoadError message={payment.error} onRetry={() => void payment.reload()} /></div>
+      )}
+      {payment.data && coach && (
+        <Payment link={link} coach={coach} number={payment.data.number} claim={payment.data.claim} onSent={payment.reload} />
+      )}
       {link.message && (
         <section className={`${CARD} mt-3`}>
           <h2 className="text-xs text-muted">Message from {name}</h2>
@@ -251,5 +274,56 @@ function MyCoach({ uid, link, coach, onChanged }: { uid: string | null; link: Co
       </button>
       {error && <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
     </>
+  );
+}
+
+/** Shows what happened to the last payment, and lets the client send another one. */
+function Payment({ link, coach, number, claim, onSent }: {
+  link: CoachLink; coach: CoachPage; number: string | null; claim: Claim | null; onSent: () => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [trx, setTrx] = useState("");
+  const [status, setStatus] = useState("");
+  const rejected = claim?.status === "rejected";
+  const showForm = Boolean(number) && claim?.status !== "pending" && (open || rejected);
+  if (!number && !claim) return null;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setStatus("saving");
+    try {
+      await sendPayment(link.id, trx);
+      setTrx("");
+      setOpen(false);
+      setStatus("");
+      await onSent();
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Couldn't send it.");
+    }
+  }
+
+  return (
+    <section className={`${CARD} mt-3`}>
+      <h2 className="text-base font-semibold">Payment</h2>
+      {claim && (
+        <p className={`mt-1 text-sm ${rejected ? "text-amber-300" : "text-muted"}`}>
+          {claim.status === "pending" && `${coach.name} is checking transaction ID ${claim.trx_id}.`}
+          {claim.status === "confirmed" &&
+            `${money(claim.amount, coach.currency)} received, sent ${new Date(claim.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}.`}
+          {rejected && `${coach.name} couldn't find transaction ID ${claim.trx_id}. Check it in your bKash app and send it again.`}
+        </p>
+      )}
+      {showForm && number ? (
+        <form onSubmit={submit} className="mt-4 flex flex-col gap-4">
+          <BkashPay number={number} amount={money(link.monthly_fee, coach.currency)} trx={trx} onTrx={setTrx} />
+          <button type="submit" disabled={status === "saving"} className={PRIMARY}>{status === "saving" ? "Sending..." : "Send transaction ID"}</button>
+          {status && status !== "saving" && <p role="alert" className="text-sm text-rose-300">{status}</p>}
+        </form>
+      ) : (
+        number && claim?.status !== "pending" && (
+          <button type="button" onClick={() => setOpen(true)} className={`${SECONDARY} mt-4 w-full`}>Pay with bKash</button>
+        )
+      )}
+    </section>
   );
 }

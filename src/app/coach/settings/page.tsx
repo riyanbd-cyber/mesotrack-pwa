@@ -1,6 +1,7 @@
 "use client";
 
 import { useCoach } from "@/components/coach/CoachArea";
+import BkashForm from "@/components/coach/BkashForm";
 import CoachPageForm from "@/components/coach/CoachPageForm";
 import { saveCoachPage } from "@/lib/coach";
 
@@ -20,6 +21,7 @@ export default function CoachSettingsPage() {
           await reload();
         }}
       />
+      {page.currency === "BDT" && <BkashForm uid={uid} />}
     </>
   );
 }

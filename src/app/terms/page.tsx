@@ -11,7 +11,7 @@ const PARTS: Part[] = [
   { title: 'Your account', text: ['Keep your password to yourself and enter your own information. Don\'t use the app to harm, harass or mislead anyone, or try to reach other people\'s data.'] },
   { title: 'Coaching', text: [
     'Coaches are independent. They set their own fees and are responsible for the advice they give.',
-    'You pay your coach directly. Meso & Diet doesn\'t take payments, so refunds are between you and your coach.',
+    'You pay your coach directly, for example with bKash. The transaction ID you enter only helps your coach find your payment. Meso & Diet doesn\'t take or hold the money, so refunds are between you and your coach.',
   ] },
   { title: 'The app', text: ['We work to keep the app running and your data safe, but we can\'t promise it will never have errors or downtime. We may change these terms, and the date above shows when they last changed.'] },
 ];

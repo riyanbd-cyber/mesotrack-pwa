@@ -5,13 +5,13 @@ export const metadata: Metadata = { title: 'Privacy' };
 
 const PARTS: Part[] = [
   { title: 'What we keep', text: [
-    'Your email address, and what you enter: workouts, meals, weight, measurements and goals. If you use coaching, also your name, contact details, messages and the payments your coach writes down. If you send feedback, we keep your message.',
+    'Your email address, and what you enter: workouts, meals, weight, measurements and goals. If you use coaching, also your name, contact details, messages, the payments your coach writes down and any bKash transaction IDs you send. If you\'re a coach, also the bKash number you add. If you send feedback, we keep your message.',
     'If you sign in with Google, we also receive your name and profile picture from Google. We never see your Google password.',
     'Some of it is also kept in your browser, so the app works with a weak connection. If you use the diet planner without an account, it stays only on your device.',
   ] },
   { title: 'What we use it for', text: ['To run the app for you. We don\'t sell your information or use it for advertising.'] },
   { title: 'Who can see it', text: [
-    'You, and your coach if you have one. A coach sees your workouts, meals, weight and body stats only after you ask to join and they accept. When either of you stops, their access ends straight away. They keep their own record of your name, contact details, goal and payments.',
+    'You, and your coach if you have one. A coach sees your workouts, meals, weight and body stats only after you ask to join and they accept. When either of you stops, their access ends straight away. They keep their own record of your name, contact details, goal and payments. A coach\'s bKash number is shown to signed-in people who open their page to join, and to their clients.',
     'Our service providers store and deliver the app: Supabase holds the accounts and data, and Vercel runs the website. The people who run Meso & Diet can access the database when that\'s needed to keep it working.',
   ] },
   { title: 'Plate photos', text: ['If you take a photo of your plate, we make it smaller, remove hidden details such as the location, and send it to Anthropic, the AI company that reads it for us. We don\'t send your name or email with it, and we don\'t keep the photo. Anthropic may keep it for a limited time under its own rules. We only count how many photos you\'ve used. Please keep people\'s faces out of the picture.'] },
