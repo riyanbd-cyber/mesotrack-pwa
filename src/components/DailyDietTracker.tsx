@@ -9,6 +9,8 @@ import FoodLog from "@/components/FoodLog";
 import { getDietValue, setDietValue, type DietDay, type DietSnapshot, type ExtraFood } from "@/lib/dietStore";
 
 const SWAP_CALORIE_LIMIT_OVER = 100;
+/** Closer than this counts as on target. Rounding alone can move a day this much. */
+const ON_TARGET = 20;
 
 // Day 1 is Sunday, the same week start as the workout tracker.
 const DAYS = [
@@ -77,7 +79,8 @@ export function DailyDietTracker({
   const extra = today.extra ?? [];
   const eaten = eatenMacros(meals, today);
   const allDone = allItems.every((it) => dayLog[it.id]);
-  const overTarget = Math.round(sumMacros(allItems).kcal - goal.kcal);
+  const dayTotal = Math.round(sumMacros(allItems).kcal);
+  const overTarget = dayTotal - goal.kcal;
   const hasSwaps = allItems.some((it) => it.foodId !== it.baseFoodId);
 
   function toggleItem(itemId: string) {
@@ -155,12 +158,17 @@ export function DailyDietTracker({
       </section>
 
       {hasSwaps && (
-        <div className="flex items-center justify-between gap-3 text-sm text-muted">
-          <span className={overTarget > SWAP_CALORIE_LIMIT_OVER ? "text-amber-300" : ""}>
-            {overTarget > SWAP_CALORIE_LIMIT_OVER
-              ? `Your swaps put the day ${overTarget} kcal over target.`
-              : "Swaps apply to the whole week."}
-          </span>
+        <div className="flex items-start justify-between gap-4 text-sm text-muted">
+          <p role="status">
+            With your swaps, the day&apos;s meals are{" "}
+            <span className="font-semibold text-fg tabular-nums-ui">{dayTotal.toLocaleString()} kcal</span>,{" "}
+            <span className={overTarget > SWAP_CALORIE_LIMIT_OVER ? "text-amber-300" : ""}>
+              {Math.abs(overTarget) <= ON_TARGET
+                ? "right on target"
+                : `${Math.abs(overTarget).toLocaleString()} ${overTarget > 0 ? "over" : "under"} your target`}
+            </span>
+            . Swaps apply to the whole week.
+          </p>
           <button type="button" onClick={() => setSwaps({})} className="shrink-0 cursor-pointer font-medium text-fg">
             Undo swaps
           </button>
@@ -200,7 +208,13 @@ export function DailyDietTracker({
                         {formatFoodAmount(it.foodId, it.name, it.grams)}
                       </span>
                       <span className="mt-0.5 block text-xs text-muted tabular-nums-ui">
-                        {Math.round(it.macros.p)}P · {Math.round(it.macros.c)}C · {Math.round(it.macros.f)}F
+                        {Math.round(it.macros.kcal)} kcal
+                        {it.kcalChange !== 0 && (
+                          <span className={it.kcalChange > 0 ? "text-amber-300" : "text-accent"}>
+                            {" "}({it.kcalChange > 0 ? "+" : "−"}{Math.abs(it.kcalChange)})
+                          </span>
+                        )}
+                        {" · "}{Math.round(it.macros.p)}P · {Math.round(it.macros.c)}C · {Math.round(it.macros.f)}F
                       </span>
                     </span>
                   </button>

@@ -124,9 +124,10 @@ export function plannedMeals(plan: DietPlanSnapshot, swaps: Record<string, strin
       const swappedFood = FOOD_MAP.get(swaps[item.id] ?? "");
       const canSwap = Boolean(SWAP_GROUPS[baseFoodId]);
       if (!swappedFood || swappedFood.id === baseFoodId) {
-        return { id: item.id, baseFoodId, foodId: baseFoodId, canSwap, name: item.label, grams: item.grams, macros: base };
+        return { id: item.id, baseFoodId, foodId: baseFoodId, canSwap, name: item.label, grams: item.grams, macros: base, kcalChange: 0 };
       }
       const grams = computeSwappedGrams(baseFoodId, swappedFood.id, item.grams, base);
+      const kcal = swappedFood.kcal * (grams / 100);
       return {
         id: item.id,
         baseFoodId,
@@ -135,11 +136,13 @@ export function plannedMeals(plan: DietPlanSnapshot, swaps: Record<string, strin
         name: swappedFood.name,
         grams,
         macros: {
-          kcal: swappedFood.kcal * (grams / 100),
+          kcal,
           p: swappedFood.p * (grams / 100),
           c: swappedFood.c * (grams / 100),
           f: swappedFood.f * (grams / 100),
         },
+        /** Calories more or less than the food it replaced. */
+        kcalChange: Math.round(kcal) - Math.round(base.kcal),
       };
     }),
   }));
