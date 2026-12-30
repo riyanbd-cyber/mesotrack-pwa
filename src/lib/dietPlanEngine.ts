@@ -83,6 +83,14 @@ const BASE_MEALS: PlanMeal[] = [
   },
 ];
 
+const EGG_GRAMS = 50;
+
+/** Amounts people can weigh easily: whole eggs, tens of grams, or fives for oil and nuts. */
+export function easyGrams(grams: number, food: string): number {
+  const step = /\beggs?\b/i.test(food) ? EGG_GRAMS : grams < 20 ? 5 : 10;
+  return Math.max(step, Math.round(grams / step) * step);
+}
+
 export function sumMeals(meals: PlanMeal[]): MacroTargets {
   let kcal = 0, p = 0, c = 0, f = 0;
   for (const meal of meals) {
@@ -109,7 +117,7 @@ export function buildScaledStarterMeals(targets: MacroTargets, basis: WeightBasi
         item.tag === "Protein" ? pScale :
         item.tag === "Carb" || item.tag === "Fruit" ? cScale :
         item.tag === "Fat" ? fScale : 1;
-      const grams = Math.max(5, Math.round(item.grams * dominant));
+      const grams = easyGrams(item.grams * dominant, item.label);
       const p = Math.round(item.p * pScale);
       const c = Math.round(item.c * cScale);
       const f = Math.round(item.f * fScale);

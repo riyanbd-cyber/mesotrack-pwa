@@ -1,4 +1,4 @@
-import { buildDietPlanSnapshot, type DietPlanSnapshot, type MacroTargets } from "@/lib/dietPlanEngine";
+import { buildDietPlanSnapshot, easyGrams, type DietPlanSnapshot, type MacroTargets } from "@/lib/dietPlanEngine";
 import { DEFAULT_DIET_PROFILE, computeBodyStats } from "@/lib/dietProfile";
 import { getDietValue, type DietDay, type DietSnapshot } from "@/lib/dietStore";
 
@@ -88,12 +88,12 @@ function computeSwappedGrams(
 
   if (CARB_SWAP_IDS.has(baseFoodId) && CARB_SWAP_IDS.has(targetFoodId) && targetFood.c > 0) {
     const raw = (baseMacros.c / targetFood.c) * 100;
-    return Math.max(15, Math.round(raw / 5) * 5);
+    return easyGrams(raw, targetFood.name);
   }
 
   if (PROTEIN_SWAP_IDS.has(baseFoodId) && PROTEIN_SWAP_IDS.has(targetFoodId) && targetFood.p > 0) {
     const raw = (baseMacros.p / targetFood.p) * 100;
-    return Math.max(15, Math.round(raw / 5) * 5);
+    return easyGrams(raw, targetFood.name);
   }
 
   return baseGrams;
