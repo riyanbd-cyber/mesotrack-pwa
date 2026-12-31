@@ -102,7 +102,7 @@ export default function CoachArea({ children }: { children: ReactNode }) {
 
   return (
     <CoachContext value={{ uid: data.uid, page: data.page, clients: data.clients, payments: data.payments, claims: data.claims, lastWorkouts: data.lastWorkouts, unread: data.unread, toAnswer: data.toAnswer, certificate: data.certificate, callNews: data.callNews, needs: data.needs, reload }}>
-      <main className="mx-auto max-w-2xl px-4 py-6">
+      <main className={`mx-auto px-4 py-6 ${pathname.endsWith("/pictures") ? "max-w-5xl" : "max-w-2xl"}`}>
         {!pathname.startsWith("/coach/clients/") && (
           <>
             <h1 className="text-2xl font-bold tracking-tight">Coach</h1>

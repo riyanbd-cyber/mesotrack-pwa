@@ -37,6 +37,16 @@ body {
   }
 }
 
+/* iPhones otherwise make these wider than the space they have. */
+input[type="date"],
+input[type="time"] {
+  appearance: none;
+  text-align: left;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 /* A small celebration for a new best lift. */
 .pop {
   animation: pop 500ms ease-out both;
@@ -60,4 +70,14 @@ body {
 }
 @keyframes swipe-nudge {
   35%, 60% { transform: translateX(-88px); }
+}
+
+/* When a check-in picture is taken. */
+.camera-flash {
+  pointer-events: none;
+  animation: camera-flash 450ms ease-out both;
+}
+@keyframes camera-flash {
+  from { opacity: 0.9; }
+  to { opacity: 0; }
 }

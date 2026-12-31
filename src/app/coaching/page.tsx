@@ -277,7 +277,7 @@ function MyCoach({ uid, link, coach, badge, onChanged }: { uid: string | null; l
         <div className="mt-8 flex flex-col gap-8">
           <StartingQuestions linkId={link.id} coach={name} />
           <ClientCalls linkId={link.id} coachId={link.coach_id} uid={uid} coach={name} />
-          <ClientCheckIns linkId={link.id} uid={uid} coach={name} />
+          <ClientCheckIns linkId={link.id} uid={uid} coach={name} day={link.checkin_day} />
           <section aria-label="Chat">
             <h2 className="mb-3 text-base font-semibold">Chat</h2>
             <Chat linkId={link.id} uid={uid} name={name} />

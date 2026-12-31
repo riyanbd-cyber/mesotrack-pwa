@@ -60,7 +60,7 @@ function Client({ client }: { client: CoachLink }) {
       </div>
       {tab === "progress" && (
         <div className="flex flex-col gap-8">
-          <CoachCheckIns linkId={client.id} client={client.client_name} onReplied={reload} />
+          <CoachCheckIns linkId={client.id} client={client.client_name} day={client.checkin_day} onChanged={reload} />
           <Progress clientId={client.client_id} />
         </div>
       )}

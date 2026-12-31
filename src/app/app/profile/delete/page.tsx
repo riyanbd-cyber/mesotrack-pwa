@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CARD, Field, INPUT } from "@/components/ui";
-import { deleteMyAccount } from "@/lib/coach";
+import { deleteAllPictures } from "@/lib/checkinPictures";
+import { deleteMyAccount, getUserId } from "@/lib/coach";
 import { createClient } from "@/lib/supabase/client";
 
 export default function DeleteAccountPage() {
@@ -14,6 +15,8 @@ export default function DeleteAccountPage() {
     e.preventDefault();
     setStatus("deleting");
     try {
+      const uid = await getUserId();
+      if (uid) await deleteAllPictures(uid);
       await deleteMyAccount();
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "That didn't work.");

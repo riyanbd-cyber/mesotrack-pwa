@@ -1,4 +1,4 @@
-import { check, getUserId } from "@/lib/coach";
+import { check, getUserId, isoDate } from "@/lib/coach";
 import { createClient } from "@/lib/supabase/client";
 
 export type CheckIn = {
@@ -12,6 +12,10 @@ export type CheckIn = {
   pain: string;
   note: string;
   created_at: string;
+  /** The client's own date. Missing on the first ones ever sent. */
+  checked_on?: string | null;
+  /** The folder of the four pictures, or empty when there are none. */
+  photos?: string | null;
   reply: string | null;
   replied_at: string | null;
   reply_seen_at: string | null;
@@ -28,27 +32,57 @@ export const SCALES = [
 
 const db = () => createClient();
 const DAY_MS = 86_400_000;
-/** The same wait as send_checkin in the database. */
+/** Without a chosen day, the wait between two. The same rules are in send_weekly_checkin in the database. */
 const WAIT_DAYS = 6;
+/** Someone who misses their day can still send it on the two days after. */
+const LATE_DAYS = 2;
+export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** The client's own date of a check-in. */
+export const checkInDate = (c: Pick<CheckIn, "checked_on" | "created_at">) =>
+  c.checked_on ? new Date(`${c.checked_on}T00:00:00`) : new Date(new Date(c.created_at).toDateString());
+const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / DAY_MS);
 
 /** When the next check-in opens, or null if it's open now. */
-export function nextCheckIn(last: Pick<CheckIn, "created_at"> | undefined, now = Date.now()): Date | null {
-  if (!last) return null;
-  const opens = Date.parse(last.created_at) + WAIT_DAYS * DAY_MS;
-  return opens > now ? new Date(opens) : null;
+export function nextCheckIn(day: number | null | undefined, last: Pick<CheckIn, "checked_on" | "created_at"> | undefined, now = new Date()): Date | null {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const since = last ? daysBetween(checkInDate(last), today) : Infinity;
+  const inDays = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+  if (day == null) return since < WAIT_DAYS ? inDays(WAIT_DAYS - since) : null;
+  const late = (today.getDay() - day + 7) % 7;
+  return late <= LATE_DAYS && since >= WAIT_DAYS - LATE_DAYS ? null : inDays(7 - late);
+}
+
+/** Week 1 is the first check-in. A missed week leaves its number out. Oldest first. */
+export function byWeek(checkIns: CheckIn[]): { week: number; checkIn: CheckIn }[] {
+  const oldest = [...checkIns].sort((a, b) => checkInDate(a).getTime() - checkInDate(b).getTime());
+  let week = 0;
+  return oldest.map((checkIn) => {
+    week = Math.max(week + 1, Math.round(daysBetween(checkInDate(oldest[0]), checkInDate(checkIn)) / 7) + 1);
+    return { week, checkIn };
+  });
 }
 
 /** Newest first. */
 export async function listCheckIns(linkId: string): Promise<CheckIn[]> {
   return check(
-    await db().from("coach_checkins").select("*").eq("link_id", linkId).order("created_at", { ascending: false }).limit(60)
+    await db().from("coach_checkins").select("*").eq("link_id", linkId).order("created_at", { ascending: false }).limit(200)
   );
 }
-export async function sendCheckIn(linkId: string, a: CheckInAnswers) {
+/** Everything someone ever sent, also to an earlier coach. */
+export async function listMyCheckIns(uid: string): Promise<CheckIn[]> {
+  return check(
+    await db().from("coach_checkins").select("*").eq("client_id", uid).order("created_at", { ascending: false }).limit(200)
+  );
+}
+export async function setCheckInDay(linkId: string, day: number | null) {
+  check(await db().rpc("set_checkin_day", { p_link: linkId, p_day: day }));
+}
+export async function sendCheckIn(linkId: string, a: CheckInAnswers, photos: string | null) {
   check(
-    await db().rpc("send_checkin", {
-      p_link: linkId, p_weight: a.weight_kg, p_plan: a.plan, p_energy: a.energy, p_sleep: a.sleep,
-      p_hunger: a.hunger, p_pain: a.pain, p_note: a.note,
+    await db().rpc("send_weekly_checkin", {
+      p_link: linkId, p_today: isoDate(), p_weight: a.weight_kg, p_photos: photos, p_plan: a.plan, p_energy: a.energy,
+      p_sleep: a.sleep, p_hunger: a.hunger, p_pain: a.pain, p_note: a.note,
     })
   );
 }

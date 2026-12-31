@@ -26,6 +26,8 @@ export type CoachLink = {
   message: string;
   created_at: string;
   started_at: string | null;
+  /** The weekday for check-ins, 0 for Sunday. Empty means any day. */
+  checkin_day?: number | null;
 };
 export type Payment = {
   id: string;
