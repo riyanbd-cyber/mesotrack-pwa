@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { PlanFood, PlanMeal } from "@/lib/dietPlanEngine";
+import type { MacroTargets, PlanFood, PlanMeal } from "@/lib/dietPlanEngine";
 import type { DietProfile } from "@/lib/dietProfile";
 
 /**
@@ -25,7 +25,17 @@ export type DietDay = {
   waistIn?: string;
 };
 /** Meals written by a coach. While it's locked, only the coach can change them or the targets. */
-export type CoachPlan = { meals: PlanMeal[]; coachName: string; note: string; locked: boolean; sentAt: string };
+export type CoachPlan = {
+  meals: PlanMeal[];
+  coachName: string;
+  note: string;
+  locked: boolean;
+  sentAt: string;
+  /** The targets the meals were made for. */
+  targets: MacroTargets;
+  /** Coaching is over: the client keeps the plan and may change or remove it. */
+  ended?: boolean;
+};
 
 export type DietKey = "profile" | "plan" | "weeks" | `swaps:${number}` | `day:${number}:${number}`;
 type ValueOf<K extends DietKey> = K extends "profile"
@@ -245,7 +255,8 @@ export function setDietValues(values: { [K in DietKey]?: ValueOf<K> | null }): b
   return stored;
 }
 
-export function setDietValue<K extends DietKey>(key: K, value: ValueOf<K>): boolean {
+/** Null deletes it. */
+export function setDietValue<K extends DietKey>(key: K, value: ValueOf<K> | null): boolean {
   return setDietValues({ [key]: value } as Parameters<typeof setDietValues>[0]);
 }
 

@@ -9,7 +9,8 @@ import Welcome from "@/components/Welcome";
 import { CARD, LoadError, PRIMARY, SECONDARY } from "@/components/ui";
 import { getWorkoutDates } from "@/lib/coach";
 import { dietToday } from "@/lib/dietDay";
-import { useDietStore } from "@/lib/dietStore";
+import { getDietValue, useDietStore } from "@/lib/dietStore";
+import { isPlanNew } from "@/lib/planNews";
 import { trainedThisWeek, weekStreak } from "@/lib/stats";
 import { useLoad } from "@/lib/useLoad";
 import { useWorkoutPlan } from "@/lib/useWorkoutPlan";
@@ -120,6 +121,7 @@ function WorkoutCard({ days, exercises, dates, now }: { days: ScheduleDay[]; exe
 function DietCard({ now }: { now: Date }) {
   const { phase, data } = useDietStore();
   const diet = phase === "ready" ? dietToday(data, now) : null;
+  const plan = getDietValue(data, "plan");
   if (!diet) {
     return (
       <section aria-label="Diet" className={CARD}>
@@ -141,8 +143,10 @@ function DietCard({ now }: { now: Date }) {
   return (
     <Link href="/app/diet" className={`${CARD} block`}>
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-base font-semibold">Diet</h2>
-        <span className="text-xs text-muted tabular-nums-ui">{Math.round(eaten.kcal).toLocaleString()} of {goal.kcal.toLocaleString()} kcal</span>
+        <h2 className="text-base font-semibold">
+          Diet{plan && isPlanNew(plan) && <span className="ml-2 text-sm font-medium text-accent">New plan from {plan.coachName}</span>}
+        </h2>
+        <span className="shrink-0 text-xs text-muted tabular-nums-ui">{Math.round(eaten.kcal).toLocaleString()} of {goal.kcal.toLocaleString()} kcal</span>
       </div>
       <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums-ui">
         {Math.abs(left).toLocaleString()}

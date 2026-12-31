@@ -1,4 +1,4 @@
-import { addUp, buildMeals, easyGrams, foodMacros, isEgg, type DietPlanSnapshot, type MacroTargets, type PlanFood, type PlanItem } from "@/lib/dietPlanEngine";
+import { addUp, buildMeals, resizeMeals, easyGrams, foodMacros, isEgg, type DietPlanSnapshot, type MacroTargets, type PlanFood, type PlanItem } from "@/lib/dietPlanEngine";
 import { DEFAULT_DIET_PROFILE, computeBodyStats } from "@/lib/dietProfile";
 import { getDietValue, type DietDay, type DietSnapshot, type ExtraFood, type Swap, type Swaps } from "@/lib/dietStore";
 
@@ -125,7 +125,7 @@ export function dietPlan(data: DietSnapshot["data"]) {
     c: Math.round(stats.carbs),
     f: Math.round(stats.fat),
   };
-  const plan: DietPlanSnapshot = { targets, meals: coach?.meals ?? buildMeals(targets) };
+  const plan: DietPlanSnapshot = { targets, meals: coach ? resizeMeals(coach.meals, coach.targets, targets) : buildMeals(targets) };
   return { stats, plan, coach, locked: Boolean(coach?.locked) };
 }
 

@@ -13,7 +13,6 @@ import { useCoach } from "@/components/coach/CoachArea";
 import PlanEditor from "@/components/coach/PlanEditor";
 import { LoadError, Pills } from "@/components/ui";
 import { getClientDiet, getProgress, type CoachLink } from "@/lib/coach";
-import type { DietProfile } from "@/lib/dietProfile";
 import { useLoad } from "@/lib/useLoad";
 
 type Tab = "progress" | "workout" | "diet" | "chat" | "account";
@@ -56,7 +55,7 @@ function Client({ client }: { client: CoachLink }) {
         </div>
       )}
       {tab === "workout" && <PlanEditor clientId={client.client_id} />}
-      {tab === "diet" && <Diet clientId={client.client_id} />}
+      {tab === "diet" && <Diet client={client} />}
       {tab === "chat" && <Chat linkId={client.id} uid={uid} name={client.client_name} />}
       {tab === "account" && (
         <div className="flex flex-col gap-8">
@@ -75,14 +74,16 @@ function Progress({ clientId }: { clientId: string }) {
   return <ProgressView {...data} />;
 }
 
-function Diet({ clientId }: { clientId: string }) {
+function Diet({ client }: { client: CoachLink }) {
+  const { page } = useCoach();
+  const clientId = client.client_id;
   const load = useCallback(() => getClientDiet(clientId), [clientId]);
   const { data, error, reload } = useLoad(load);
   if (!data) return error ? <LoadError message={error} onRetry={() => void reload()} /> : <p className="text-sm text-muted">Loading...</p>;
   return (
     <div className="flex flex-col gap-8">
-      <ClientDiet clientId={clientId} profile={data.profile as DietProfile | undefined} onSaved={reload} />
       <ClientFood data={data} />
+      <ClientDiet clientId={clientId} name={client.client_name} coachName={page.name} data={data} onSaved={reload} />
     </div>
   );
 }

@@ -12,7 +12,13 @@ const MACROS: [Key, string][] = [["protein", "Protein (g)"], ["carbs", "Carbs (g
 const inRange = (key: Key, n: number) => n >= LIMITS[key][0] && n <= LIMITS[key][1];
 
 /** The suggested calories and macros, which people can change. Changing one updates the others. */
-export default function DailyTarget({ profile, onChange }: { profile: DietProfile; onChange: (targets: DietProfile["targets"]) => void }) {
+export default function DailyTarget({ profile, forClient, onChange }: {
+  profile: DietProfile;
+  /** A coach is setting it for a client. */
+  forClient?: boolean;
+  onChange: (targets: DietProfile["targets"]) => void;
+}) {
+  const own = !forClient;
   const now = computeBodyStats(profile);
   const suggested = computeBodyStats({ ...profile, targets: undefined });
   // What's being typed, kept until it's a number we can use.
@@ -20,9 +26,9 @@ export default function DailyTarget({ profile, onChange }: { profile: DietProfil
   const difference = now.calories - suggested.calories;
 
   function change(key: Key, value: number) {
-    if (key === "calories") return onChange({ calories: value, ...splitCalories(value, profile), own: true });
+    if (key === "calories") return onChange({ calories: value, ...splitCalories(value, profile), own });
     const next = { protein: now.protein, carbs: now.carbs, fat: now.fat, [key]: value };
-    onChange({ ...next, calories: next.protein * 4 + next.carbs * 4 + next.fat * 9, own: true });
+    onChange({ ...next, calories: next.protein * 4 + next.carbs * 4 + next.fat * 9, own });
   }
 
   function step(by: number) {
@@ -50,8 +56,8 @@ export default function DailyTarget({ profile, onChange }: { profile: DietProfil
   const round = "h-11 w-11 shrink-0 cursor-pointer rounded-full bg-field text-xl font-medium hover:bg-white/10";
 
   return (
-    <div role="group" aria-label="Your daily target">
-      <p className="text-xs text-muted">Your daily target</p>
+    <div role="group" aria-label="Daily target">
+      <p className="text-xs text-muted">{forClient ? "Daily target" : "Your daily target"}</p>
       <div className="mt-2 flex items-center gap-3">
         <button type="button" aria-label={`${STEP} calories less`} onClick={() => step(-STEP)} className={round}>−</button>
         <label className="flex min-w-0 items-baseline gap-2">
@@ -67,12 +73,12 @@ export default function DailyTarget({ profile, onChange }: { profile: DietProfil
 
       <p className="mt-3 text-sm text-muted">
         {!profile.targets ? (
-          "This is our suggestion. Change it if you know what works for you."
+          forClient ? "Calculated for this goal. Change it if you know better." : "This is our suggestion. Change it if you know what works for you."
         ) : (
           <>
-            {!profile.targets.own && "Set by your coach. "}
-            We suggest {suggested.calories.toLocaleString()} kcal
-            {difference !== 0 && ` (yours is ${Math.abs(difference).toLocaleString()} ${difference < 0 ? "less" : "more"})`}.{" "}
+            {own && !profile.targets.own && "Set by your coach. "}
+            {forClient ? "The app calculated" : "We suggest"} {suggested.calories.toLocaleString()} kcal
+            {difference !== 0 && ` (${forClient ? "this" : "yours"} is ${Math.abs(difference).toLocaleString()} ${difference < 0 ? "less" : "more"})`}.{" "}
             <button
               type="button"
               onClick={() => {
@@ -81,14 +87,16 @@ export default function DailyTarget({ profile, onChange }: { profile: DietProfil
               }}
               className="cursor-pointer font-medium text-accent"
             >
-              Use our suggestion
+              {forClient ? "Use it" : "Use our suggestion"}
             </button>
           </>
         )}
       </p>
       {now.calories < now.bmr && (
         <p role="status" className="mt-2 text-sm text-amber-300">
-          This is less than your body burns at rest ({now.bmr.toLocaleString()} kcal). Please talk to a doctor before eating this little.
+          {forClient
+            ? `Too low: they burn ${now.bmr.toLocaleString()} kcal just resting.`
+            : `This is less than your body burns at rest (${now.bmr.toLocaleString()} kcal). Please talk to a doctor before eating this little.`}
         </p>
       )}
 

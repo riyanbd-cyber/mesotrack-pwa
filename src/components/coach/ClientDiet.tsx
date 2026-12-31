@@ -1,111 +1,333 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import DailyTarget from "@/components/DailyTarget";
+import DietSetup from "@/components/DietSetup";
+import FoodPicker, { targetNote } from "@/components/FoodPicker";
 import { CARD, Field, INPUT, PRIMARY } from "@/components/ui";
-import { saveClientTargets } from "@/lib/coach";
+import { sendDietPlan } from "@/lib/coach";
+import { dietPlan, foodLabel } from "@/lib/dietDay";
+import { addUp, bestFix, buildMeals, fitMeals, foodMacros, type MacroTargets, type PlanFood, type PlanMeal } from "@/lib/dietPlanEngine";
 import { DEFAULT_DIET_PROFILE, computeBodyStats, type DietProfile } from "@/lib/dietProfile";
-import type { DietGoal } from "@/lib/nutritionTargets";
+import { getDietValue, type CoachPlan } from "@/lib/dietStore";
+import { splitCalories, type DietGoal } from "@/lib/nutritionTargets";
 
 const GOALS: { id: DietGoal; label: string }[] = [
   { id: "cut", label: "Lose fat" },
   { id: "maintain", label: "Maintain" },
   { id: "bulk", label: "Build muscle" },
 ];
+const MAX_FOODS = 60;
 
-export default function ClientDiet({
-  clientId,
-  profile,
-  onSaved,
-}: {
-  clientId: string;
-  profile?: DietProfile;
-  onSaved: () => Promise<void>;
-}) {
-  if (!profile) {
-    return <p className="text-sm text-muted">This client hasn&apos;t set up their diet yet. Ask them to open the Diet page once.</p>;
+/** What the coach is working on. The client sees none of it until it's sent. */
+type Draft = {
+  profile: DietProfile;
+  meals: PlanMeal[];
+  note: string;
+  locked: boolean;
+};
+
+const draftKey = (clientId: string) => `mesotrack_diet_draft:${clientId}`;
+function readDraft(clientId: string): Draft | null {
+  try {
+    const draft = JSON.parse(localStorage.getItem(draftKey(clientId)) ?? "null") as Draft | null;
+    return draft?.profile && Array.isArray(draft.meals) ? draft : null;
+  } catch {
+    return null;
   }
-  return <Editor clientId={clientId} profile={{ ...DEFAULT_DIET_PROFILE, ...profile }} onSaved={onSaved} />;
+}
+function keepDraft(clientId: string, draft: Draft | null) {
+  try {
+    if (draft) localStorage.setItem(draftKey(clientId), JSON.stringify(draft));
+    else localStorage.removeItem(draftKey(clientId));
+  } catch {}
 }
 
-function Editor({ clientId, profile, onSaved }: { clientId: string; profile: DietProfile; onSaved: () => Promise<void> }) {
-  const stats = computeBodyStats(profile);
-  const [goal, setGoal] = useState(profile.goal);
-  const [protein, setProtein] = useState(String(stats.protein));
-  const [carbs, setCarbs] = useState(String(stats.carbs));
-  const [fat, setFat] = useState(String(stats.fat));
-  const [custom, setCustom] = useState(Boolean(profile.targets));
-  const [status, setStatus] = useState("");
-  const grams = [protein, carbs, fat].map((v) => Math.max(0, Math.round(Number(v) || 0)));
-  const calories = custom ? grams[0] * 4 + grams[1] * 4 + grams[2] * 9 : computeBodyStats({ ...profile, goal, targets: undefined }).calories;
+const targetsOf = (profile: DietProfile): MacroTargets => {
+  const s = computeBodyStats(profile);
+  return { kcal: Math.round(s.calories), p: Math.round(s.protein), c: Math.round(s.carbs), f: Math.round(s.fat) };
+};
 
-  function resetTo(nextGoal: DietGoal) {
-    const next = computeBodyStats({ ...profile, goal: nextGoal, targets: undefined });
-    setGoal(nextGoal);
-    setProtein(String(next.protein));
-    setCarbs(String(next.carbs));
-    setFat(String(next.fat));
-    setCustom(false);
-    setStatus("");
-  }
-  const edit = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    set(e.target.value);
-    setCustom(true);
-    setStatus("");
+/** What the client has now, as the starting point for changes. */
+function current(data: Record<string, unknown>): Draft | null {
+  const profile = getDietValue(data, "profile");
+  const diet = dietPlan(data);
+  if (!profile || !diet) return null;
+  return {
+    profile: { ...DEFAULT_DIET_PROFILE, ...profile },
+    meals: diet.plan.meals,
+    note: diet.coach?.note ?? "",
+    locked: diet.coach && !diet.coach.ended ? diet.coach.locked : true,
+  };
+}
+
+export default function ClientDiet({ clientId, name, coachName, data, onSaved }: {
+  clientId: string;
+  name: string;
+  coachName: string;
+  data: Record<string, unknown>;
+  onSaved: () => Promise<void>;
+}) {
+  const [draft, setDraft] = useState(() => readDraft(clientId));
+  const now = current(data);
+  const shown = draft ?? now;
+  const change = (next: Draft | null) => {
+    setDraft(next);
+    keepDraft(clientId, next);
   };
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setStatus("saving");
+  if (!shown) {
+    return (
+      <section>
+        <p className="mb-6 text-sm text-muted">
+          {name} hasn&apos;t set up their diet yet. Fill in their details to start it for them, or ask them to open Diet.
+        </p>
+        <DietSetup
+          initial={DEFAULT_DIET_PROFILE}
+          onDetails={(profile) => change({ profile, meals: buildMeals(targetsOf(profile)), note: "", locked: true })}
+        />
+      </section>
+    );
+  }
+  return (
+    <Editor
+      clientId={clientId} name={name} coachName={coachName} sent={getDietValue(data, "plan")} draft={shown}
+      changed={Boolean(draft)} onChange={change} onDiscard={() => change(null)} onSaved={onSaved}
+    />
+  );
+}
+
+function Editor({ clientId, name, coachName, sent, draft, changed, onChange, onDiscard, onSaved }: {
+  clientId: string;
+  name: string;
+  coachName: string;
+  sent: CoachPlan | null;
+  draft: Draft;
+  changed: boolean;
+  onChange: (next: Draft) => void;
+  onDiscard: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [editing, setEditing] = useState<{ meal: string; item?: string } | null>(null);
+  const [status, setStatus] = useState("");
+  const { profile, meals } = draft;
+  const targets = targetsOf(profile);
+  const items = useMemo(() => meals.flatMap((m) => m.items), [meals]);
+  const day = addUp(items.map(foodMacros));
+  const note = targetNote(day, targets);
+  const fix = note.ok ? null : bestFix(items, targets);
+  const update = (patch: Partial<Draft>) => {
+    setStatus("");
+    onChange({ ...draft, ...patch });
+  };
+  const setMeal = (id: string, patch: Partial<PlanMeal>) => update({ meals: meals.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
+  const setGrams = (id: string, grams: number) =>
+    update({ meals: meals.map((m) => ({ ...m, items: m.items.map((it) => (it.id === id ? { ...it, grams } : it)) })) });
+
+  function pickFood({ name, grams, per }: PlanFood, alsoFix: { id: string; to: number } | null) {
+    if (!editing) return;
+    const id = editing.item ?? crypto.randomUUID().slice(0, 8);
+    update({
+      meals: meals.map((m) => {
+        let list = m.items.map((it) => (it.id === id ? { id, name, grams, per } : it.id === alsoFix?.id ? { ...it, grams: alsoFix.to } : it));
+        if (!editing.item && m.id === editing.meal) list = [...list, { id, name, grams, per }];
+        return { ...m, items: list };
+      }),
+    });
+    setEditing(null);
+  }
+
+  const perKg = targets.p / profile.weightKg;
+  const lowProtein = perKg < (profile.goal === "cut" ? 1.6 : 1.4) && targets.p * 4 < targets.kcal * 0.38;
+  const balanced = splitCalories(targets.kcal, profile);
+
+  async function send() {
+    setStatus("sending");
     try {
-      await saveClientTargets(clientId, {
-        goal,
-        targets: custom ? { calories, protein: grams[0], carbs: grams[1], fat: grams[2] } : undefined,
+      await sendDietPlan(clientId, profile, {
+        meals: meals.filter((m) => m.items.length),
+        note: draft.note.trim(),
+        locked: draft.locked,
+        coachName,
+        targets,
+        sentAt: new Date().toISOString(),
       });
       await onSaved();
-      setStatus("Saved. Your client sees it next time they open Diet.");
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Couldn't save.");
+      onDiscard();
+      setStatus(`Sent. ${name} sees it in Diet.`);
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : "Couldn't send it.");
     }
   }
 
+  const old = editing?.item ? items.find((it) => it.id === editing.item) : undefined;
   return (
-    <form onSubmit={submit} className={`${CARD} flex flex-col gap-5`}>
-      <div>
-        <p className="text-sm text-muted">Daily target</p>
-        <p className="mt-1 text-4xl font-bold tracking-tight">
-          {calories.toLocaleString()} <span className="text-base font-normal text-muted">kcal</span>
-        </p>
-        <p className="mt-1 text-sm text-muted">
-          {profile.weightKg} kg · {profile.feet}&apos;{profile.inches}&quot; · {stats.bodyFat}% body fat · burns about {stats.tdee.toLocaleString()} kcal
-        </p>
+    <div className="flex flex-col gap-6">
+      <section className={`${CARD} flex flex-col gap-5`}>
+        <Field label="Goal">
+          <select
+            value={profile.goal}
+            onChange={(e) => update({ profile: { ...profile, goal: e.target.value as DietGoal, targets: undefined } })}
+            className={INPUT}
+          >
+            {GOALS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+          </select>
+        </Field>
+        <DailyTarget key={profile.goal} forClient profile={profile} onChange={(next) => update({ profile: { ...profile, targets: next } })} />
+        {lowProtein && (
+          <p role="status" className="text-sm text-amber-300">
+            {targets.p}g protein is low for {profile.weightKg} kg.{" "}
+            <button
+              type="button"
+              onClick={() => update({ profile: { ...profile, targets: { calories: targets.kcal, ...balanced } } })}
+              className="cursor-pointer font-medium text-accent"
+            >
+              Use {balanced.protein}g protein, {balanced.carbs}g carbs, {balanced.fat}g fat
+            </button>
+          </p>
+        )}
+        <Details profile={profile} />
+      </section>
+
+      <div className="sticky top-0 z-10 -mx-4 border-b border-line bg-ink/95 px-4 py-3 backdrop-blur">
+        <div className="flex items-start justify-between gap-4">
+          <div role="status">
+            <p className="text-2xl font-bold tracking-tight tabular-nums-ui">
+              {Math.round(day.kcal).toLocaleString()}
+              <span className="ml-2 text-sm font-normal tracking-normal text-muted">of {targets.kcal.toLocaleString()} kcal</span>
+            </p>
+            <p className="mt-0.5 text-sm tabular-nums-ui">
+              <span className={note.ok ? "text-accent" : "text-amber-300"}>{note.text}</span>
+              <span className="text-muted"> · {Math.round(day.p)}P · {Math.round(day.c)}C · {Math.round(day.f)}F</span>
+            </p>
+          </div>
+          {!note.ok && items.length > 0 && (
+            <button type="button" onClick={() => update({ meals: fitMeals(meals, targets) })} className="shrink-0 cursor-pointer rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-ink">
+              Fit to target
+            </button>
+          )}
+        </div>
+        {fix && (
+          <p className="mt-2 text-sm">
+            Or make it {foodLabel({ name: fix.name, grams: fix.to })} instead of {fix.from}g in {meals.find((m) => m.items.some((it) => it.id === fix.id))?.title}.{" "}
+            <button type="button" onClick={() => setGrams(fix.id, fix.to)} className="cursor-pointer font-semibold text-accent">Apply</button>
+          </p>
+        )}
       </div>
-      <Field label="Goal">
-        <select value={goal} onChange={(e) => resetTo(e.target.value as DietGoal)} className={INPUT}>
-          {GOALS.map((g) => (
-            <option key={g.id} value={g.id}>{g.label}</option>
-          ))}
-        </select>
-      </Field>
-      <div className="grid grid-cols-3 gap-3">
-        <Field label="Protein (g)">
-          <input type="number" inputMode="numeric" min={20} max={500} required value={protein} onChange={edit(setProtein)} className={INPUT} />
-        </Field>
-        <Field label="Carbs (g)">
-          <input type="number" inputMode="numeric" min={20} max={1000} required value={carbs} onChange={edit(setCarbs)} className={INPUT} />
-        </Field>
-        <Field label="Fat (g)">
-          <input type="number" inputMode="numeric" min={20} max={300} required value={fat} onChange={edit(setFat)} className={INPUT} />
-        </Field>
-      </div>
-      {custom && (
-        <button type="button" onClick={() => resetTo(goal)} className="cursor-pointer self-start text-sm font-medium text-muted hover:text-fg">
-          Use the calculated target
+
+      {meals.map((meal) => (
+        <section key={meal.id} aria-label={meal.title}>
+          <div className="mb-2 flex items-center gap-3 px-1">
+            <input
+              aria-label="Meal name" maxLength={40} value={meal.title} onChange={(e) => setMeal(meal.id, { title: e.target.value })}
+              className="min-w-0 flex-1 rounded-lg bg-transparent py-1 text-base font-semibold outline-none focus:bg-field focus:px-2"
+            />
+            <span className="shrink-0 text-xs text-muted tabular-nums-ui">{Math.round(addUp(meal.items.map(foodMacros)).kcal)} kcal</span>
+          </div>
+          <ul className="divide-y divide-line rounded-2xl bg-panel">
+            {meal.items.map((it) => {
+              const m = foodMacros(it);
+              return (
+                <li key={it.id} className="flex items-center">
+                  <button type="button" onClick={() => setEditing({ meal: meal.id, item: it.id })} className="min-w-0 flex-1 cursor-pointer py-3 pl-5 text-left text-sm">
+                    <span className="block">{foodLabel(it)}</span>
+                    <span className="block text-xs text-muted tabular-nums-ui">
+                      {Math.round(m.kcal)} kcal · {Math.round(m.p)}P · {Math.round(m.c)}C · {Math.round(m.f)}F
+                    </span>
+                  </button>
+                  <button
+                    type="button" aria-label={`Remove ${it.name}`}
+                    onClick={() => setMeal(meal.id, { items: meal.items.filter((o) => o.id !== it.id) })}
+                    className="h-12 w-12 shrink-0 cursor-pointer text-lg text-muted hover:text-rose-300"
+                  >
+                    ×
+                  </button>
+                </li>
+              );
+            })}
+            <li className="flex justify-between gap-4 px-5 text-sm font-medium">
+              {items.length < MAX_FOODS && (
+                <button type="button" onClick={() => setEditing({ meal: meal.id })} className="cursor-pointer py-3 text-accent">+ Add food</button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!meal.items.length || window.confirm(`Remove ${meal.title || "this meal"}?`)) update({ meals: meals.filter((m) => m.id !== meal.id) });
+                }}
+                className="ml-auto cursor-pointer py-3 font-normal text-muted hover:text-rose-300"
+              >
+                Remove meal
+              </button>
+            </li>
+          </ul>
+        </section>
+      ))}
+      {meals.length < 8 && (
+        <button
+          type="button"
+          onClick={() => update({ meals: [...meals, { id: crypto.randomUUID().slice(0, 8), title: "New meal", items: [] }] })}
+          className="cursor-pointer rounded-2xl border border-dashed border-line py-4 text-sm font-medium text-muted hover:text-fg"
+        >
+          + Add meal
         </button>
       )}
-      <button type="submit" disabled={status === "saving"} className={PRIMARY}>
-        {status === "saving" ? "Saving..." : "Save target"}
-      </button>
-      {status && status !== "saving" && <p role="status" className="text-sm text-muted">{status}</p>}
-    </form>
+
+      <section className={`${CARD} flex flex-col gap-4`}>
+        <Field label={`Note to ${name} (optional)`}>
+          <textarea rows={2} maxLength={500} value={draft.note} onChange={(e) => update({ note: e.target.value })} className={INPUT} />
+        </Field>
+        <label className="flex cursor-pointer items-start gap-3 text-sm">
+          <input type="checkbox" checked={draft.locked} onChange={(e) => update({ locked: e.target.checked })} className="mt-0.5 h-5 w-5 shrink-0 accent-accent" />
+          <span>
+            Lock this diet
+            <span className="block text-xs text-muted">
+              {draft.locked ? "Only you can change the foods, portions and target." : `${name} can swap foods and change the target.`}
+            </span>
+          </span>
+        </label>
+        <button type="button" disabled={status === "sending" || !items.length || (!changed && Boolean(sent) && !sent?.ended)} onClick={() => void send()} className={PRIMARY}>
+          {status === "sending" ? "Sending..." : sent && !sent.ended ? "Send changes" : "Send to client"}
+        </button>
+        <div className="flex items-center justify-between gap-4 text-xs text-muted">
+          <p role="status">
+            {status && status !== "sending"
+              ? status
+              : changed
+                ? `Not sent yet. ${name} can't see these changes.`
+                : sent && !sent.ended
+                  ? `Sent ${new Date(sent.sentAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}.`
+                  : `${name} is using the app's own meals.`}
+          </p>
+          {changed && (
+            <button
+              type="button" onClick={() => window.confirm("Discard the changes you haven't sent?") && onDiscard()}
+              className="shrink-0 cursor-pointer font-medium hover:text-fg"
+            >
+              Discard changes
+            </button>
+          )}
+        </div>
+      </section>
+
+      {editing && (
+        <FoodPicker
+          key={editing.item ?? editing.meal}
+          old={old}
+          day={items.filter((it) => it.id !== editing.item)}
+          targets={targets}
+          actions={[{ label: old ? "Change it" : "Add it", run: pickFood }]}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Details({ profile }: { profile: DietProfile }) {
+  const stats = computeBodyStats(profile);
+  return (
+    <p className="text-xs text-muted">
+      {profile.weightKg} kg · {profile.feet}&apos;{profile.inches}&quot; · {profile.age} years · {stats.bodyFat}% body fat · burns about {stats.tdee.toLocaleString()} kcal a day
+    </p>
   );
 }

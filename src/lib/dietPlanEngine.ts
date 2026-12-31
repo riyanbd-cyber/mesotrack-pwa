@@ -190,9 +190,25 @@ export function buildMeals(targets: MacroTargets): PlanMeal[] {
   const key = [targets.kcal, targets.p, targets.c, targets.f].join("-");
   let meals = made.get(key);
   if (!meals) {
-    const sized = new Map(fitToTarget(BASE_MEALS.flatMap((m) => m.items), targets).map((it) => [it.id, it]));
-    meals = BASE_MEALS.map((m) => ({ ...m, items: m.items.map((it) => sized.get(it.id)!) }));
+    meals = fitMeals(BASE_MEALS, targets);
     made.set(key, meals);
   }
   return meals;
+}
+
+/** Someone's own meals, with the portions changed when the targets are no longer the ones they were made for. */
+export function resizeMeals(meals: PlanMeal[], madeFor: MacroTargets | undefined, targets: MacroTargets): PlanMeal[] {
+  if (!madeFor || (["kcal", "p", "c", "f"] as const).every((k) => madeFor[k] === targets[k])) return meals;
+  if (last?.meals === meals && last.targets.kcal === targets.kcal && last.targets.p === targets.p && last.targets.c === targets.c && last.targets.f === targets.f) {
+    return last.made;
+  }
+  const fitted = fitMeals(meals, targets);
+  last = { meals, targets, made: fitted };
+  return fitted;
+}
+let last: { meals: PlanMeal[]; targets: MacroTargets; made: PlanMeal[] } | null = null;
+
+export function fitMeals(meals: PlanMeal[], targets: MacroTargets): PlanMeal[] {
+  const sized = new Map(fitToTarget(meals.flatMap((m) => m.items), targets).map((it) => [it.id, it]));
+  return meals.map((m) => ({ ...m, items: m.items.map((it) => sized.get(it.id)!) }));
 }

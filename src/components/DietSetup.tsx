@@ -56,9 +56,15 @@ function NumberField({
 export default function DietSetup({
   initial,
   onSaved,
+  lockedBy,
+  onDetails,
 }: {
   initial: DietProfile;
   onSaved?: () => void;
+  /** The coach who decides the goal and target. */
+  lockedBy?: string;
+  /** A coach is filling this in for a client: only the details, and nothing is saved here. */
+  onDetails?: (profile: DietProfile) => void;
 }) {
   const [profile, setProfile] = useState(initial);
   const [error, setError] = useState("");
@@ -72,12 +78,13 @@ export default function DietSetup({
       onSubmit={(e) => {
         e.preventDefault();
         if (!complete) return;
+        if (onDetails) return onDetails(profile);
         if (setDietValues({ profile })) onSaved?.();
         else setError("Couldn't save on this device. Check that browser storage is allowed.");
       }}
     >
       <section>
-        <h2 className="text-base font-semibold">About you</h2>
+        <h2 className="text-base font-semibold">{onDetails ? "Their details" : "About you"}</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <label className="flex flex-col gap-1.5 text-xs text-muted">
             Sex
@@ -107,7 +114,12 @@ export default function DietSetup({
         <p className="mt-3 text-xs text-muted">Measure in the morning, before eating or drinking.</p>
       </section>
 
-      <section>
+      {lockedBy && (
+        <p className="text-sm text-muted">
+          {lockedBy} set your goal and your daily target of <span className="font-semibold text-fg">{stats.calories.toLocaleString()} kcal</span>.
+        </p>
+      )}
+      {!lockedBy && !onDetails && <section>
         <h2 className="text-base font-semibold">Goal</h2>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {GOALS.map((g) => {
@@ -129,9 +141,9 @@ export default function DietSetup({
             );
           })}
         </div>
-      </section>
+      </section>}
 
-      {complete && (
+      {complete && !lockedBy && !onDetails && (
         <section className="rounded-2xl bg-panel p-5">
           <DailyTarget key={profile.goal} profile={profile} onChange={(targets) => set({ targets })} />
           <details className="mt-4 text-sm text-muted">
@@ -161,7 +173,7 @@ export default function DietSetup({
           disabled={!complete}
           className="w-full cursor-pointer rounded-xl bg-accent px-5 py-3.5 text-sm font-semibold text-ink transition hover:brightness-110 disabled:opacity-40"
         >
-          Save and see meals
+          {onDetails ? "Next: make the plan" : "Save and see meals"}
         </button>
         {error && <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
       </div>

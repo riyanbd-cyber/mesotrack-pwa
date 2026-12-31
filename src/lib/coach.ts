@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import type { DietProfile } from "@/lib/dietProfile";
+import type { CoachPlan } from "@/lib/dietStore";
 import { oneRepMax } from "@/lib/stats";
 import type { Exercise } from "@/lib/workoutLog";
 
@@ -201,17 +202,20 @@ export async function getClientDiet(clientId: string): Promise<Record<string, un
   return Object.fromEntries(rows.filter((r) => r.value != null).map((r) => [r.key, r.value]));
 }
 
-/** Changes only the goal and targets, on top of whatever the client saved last. */
-export async function saveClientTargets(clientId: string, patch: Pick<DietProfile, "goal" | "targets">) {
+/** Sends a diet plan with its goal and targets. Weight and measurements stay as the client saved them last. */
+export async function sendDietPlan(clientId: string, draft: DietProfile, plan: CoachPlan) {
   const latest = (await getClientDiet(clientId)).profile as DietProfile | undefined;
-  if (!latest) throw new Error("This client hasn't set up their diet yet.");
+  const { kcal: calories, p: protein, c: carbs, f: fat } = plan.targets;
+  const profile: DietProfile = { ...(latest ?? draft), goal: draft.goal, targets: { calories, protein, carbs, fat } };
+  const updated_at = new Date().toISOString();
   check(
-    await db()
-      .from("diet_data")
-      .upsert(
-        { user_id: clientId, key: "profile", value: { ...latest, ...patch }, updated_at: new Date().toISOString() },
-        { onConflict: "user_id,key" }
-      )
+    await db().from("diet_data").upsert(
+      [
+        { user_id: clientId, key: "profile", value: profile, updated_at },
+        { user_id: clientId, key: "plan", value: plan, updated_at },
+      ],
+      { onConflict: "user_id,key" }
+    )
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DailyDietTracker } from "@/components/DailyDietTracker";
 import DietLoadState from "@/components/DietLoadState";
@@ -8,8 +8,9 @@ import DietSetup from "@/components/DietSetup";
 import { WeekSelector } from "@/components/WeekSelector";
 import { ACTIVE_WEEK_KEY, activeDietWeek, dietPlan } from "@/lib/dietDay";
 import { DEFAULT_DIET_PROFILE } from "@/lib/dietProfile";
+import { markPlanSeen } from "@/lib/planNews";
 import { readGoal } from "@/lib/starter";
-import { deleteDietWeek, setDietValues, useDietStore, type SyncStatus } from "@/lib/dietStore";
+import { deleteDietWeek, setDietValue, setDietValues, useDietStore, type CoachPlan, type SyncStatus } from "@/lib/dietStore";
 
 const SYNC_TEXT: Record<SyncStatus, string> = {
   guest: "Saved on this device only.",
@@ -60,8 +61,9 @@ export default function DietClient() {
     <main className="mx-auto max-w-2xl px-4 py-6">
       <div className="mb-4 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Diet</h1>
-        <Link href="/app/profile/body" className="text-sm text-muted hover:text-fg">Change target</Link>
+        <Link href="/app/profile/body" className="text-sm text-muted hover:text-fg">{diet.locked ? "My details" : "Change target"}</Link>
       </div>
+      {diet.coach && <CoachPlanNote plan={diet.coach} />}
       <WeekSelector
         weeks={weeks}
         activeWeek={week}
@@ -80,5 +82,33 @@ export default function DietClient() {
         )}
       </p>
     </main>
+  );
+}
+
+/** Who wrote the plan, what they said about it, and whether it can be changed. */
+function CoachPlanNote({ plan }: { plan: CoachPlan }) {
+  useEffect(() => markPlanSeen(plan), [plan]);
+  return (
+    <section aria-label="Your coach's plan" className="mb-4 rounded-2xl bg-panel px-5 py-4 text-sm">
+      <p className="font-semibold">Plan from {plan.coachName}</p>
+      {plan.note && <p className="mt-1 whitespace-pre-wrap">{plan.note}</p>}
+      <p className="mt-1 text-xs text-muted">
+        {plan.locked
+          ? "Only your coach can change these foods. If you ate something else, add it under Other food."
+          : "You can swap foods and change your target."}
+        {plan.ended && (
+          <>
+            {" "}
+            <button
+              type="button"
+              onClick={() => window.confirm(`Remove ${plan.coachName}'s plan and use the app's meals instead?`) && setDietValue("plan", null)}
+              className="cursor-pointer font-medium text-fg"
+            >
+              Use the app&apos;s meals instead
+            </button>
+          </>
+        )}
+      </p>
+    </section>
   );
 }
