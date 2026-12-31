@@ -1,157 +1,107 @@
-import { buildDietPlanSnapshot, easyGrams, type DietPlanSnapshot, type MacroTargets } from "@/lib/dietPlanEngine";
+import { addUp, buildMeals, easyGrams, foodMacros, isEgg, type DietPlanSnapshot, type MacroTargets, type PlanFood, type PlanItem } from "@/lib/dietPlanEngine";
 import { DEFAULT_DIET_PROFILE, computeBodyStats } from "@/lib/dietProfile";
-import { getDietValue, type DietDay, type DietSnapshot } from "@/lib/dietStore";
+import { getDietValue, type DietDay, type DietSnapshot, type ExtraFood, type Swap, type Swaps } from "@/lib/dietStore";
 
-type LocalFoodItem = {
+/** Swaps saved before people could pick any food were just one of these words. */
+const OLD_SWAPS: Record<string, PlanFood> = {
+  "chicken-breast": { name: "Chicken breast, raw (skinless)", grams: 100, per: [120, 23, 0, 2.6] },
+  "rui-fish": { name: "Rui fish, raw", grams: 100, per: [112, 19, 0, 3.5] },
+  "whole-egg": { name: "Whole egg, raw", grams: 100, per: [143, 12.6, 0.7, 9.5] },
+  "white-rice": { name: "White rice (cooked)", grams: 100, per: [130, 2.7, 28, 0.3] },
+  oats: { name: "Oats (dry)", grams: 100, per: [380, 13, 67, 7] },
+  "brown-bread": { name: "Brown bread", grams: 100, per: [247, 9, 44, 3.2] },
+};
+
+/** The food to eat instead, or the planned one when the swap was made for something else. */
+function applySwap(item: PlanItem, swap: Swap | string | undefined): PlanFood {
+  if (!swap) return item;
+  if (typeof swap === "string") {
+    const food = OLD_SWAPS[swap];
+    if (!food || food.name === item.name) return item;
+    // The same protein or carbs as before, whichever the food is for.
+    const by = food.per[1] * 4 > food.per[0] * 0.33 ? 1 : 2;
+    return { ...food, grams: easyGrams((item.per[by] * item.grams) / food.per[by], food.name) };
+  }
+  if (swap.was !== item.name) return item;
+  if (swap.wasGrams === item.grams) return swap;
+  // The plan's portions changed since. A different portion no longer applies; a different food grows with the plan.
+  if (swap.name === item.name) return item;
+  return { ...swap, grams: easyGrams((swap.grams * item.grams) / swap.wasGrams, swap.name) };
+}
+
+export type DayItem = {
   id: string;
-  name: string;
-  kcal: number;
-  p: number;
-  c: number;
-  f: number;
+  /** What the plan says, before any swap. */
+  planned: PlanItem;
+  /** What to eat, or what was eaten once it's ticked. */
+  label: string;
+  food: PlanFood;
+  macros: MacroTargets;
+  eaten: boolean;
+  swapped: boolean;
+  /** Calories more or less than the planned food. */
+  kcalChange: number;
+};
+export type DayView = {
+  meals: { id: string; title: string; items: DayItem[] }[];
+  /** Ticked before the plan changed, so no longer part of it. */
+  before: { id: string; food: ExtraFood }[];
+  eaten: MacroTargets;
+  /** Everything planned for the day, eaten or not. */
+  total: MacroTargets;
 };
 
-const BD_FOOD_DB: LocalFoodItem[] = [
-  { id: "chicken-breast", name: "Chicken breast (boneless, skinless)", kcal: 120, p: 23, c: 0, f: 2.6 },
-  { id: "rui-fish", name: "Rui fish (lean fillet)", kcal: 112, p: 19, c: 0, f: 3.2 },
-  { id: "whole-egg", name: "Whole eggs", kcal: 143, p: 12.6, c: 0.7, f: 9.5 },
-  { id: "white-rice", name: "Cooked white rice", kcal: 130, p: 2.7, c: 28, f: 0.3 },
-  { id: "oats", name: "Rolled oats", kcal: 389, p: 16.9, c: 66.3, f: 6.9 },
-  { id: "brown-bread", name: "Brown bread", kcal: 250, p: 9, c: 47, f: 3.2 },
-  { id: "banana", name: "Banana", kcal: 89, p: 1.1, c: 22.8, f: 0.3 },
-  { id: "almonds", name: "Almonds", kcal: 579, p: 21.2, c: 21.6, f: 49.9 },
-  { id: "peanut-butter", name: "Peanut butter", kcal: 588, p: 25, c: 20, f: 50 },
-  { id: "cucumber", name: "Cucumber & salad greens", kcal: 16, p: 0.7, c: 3.6, f: 0.1 },
-  { id: "mustard-oil", name: "Mustard / cooking oil", kcal: 884, p: 0, c: 0, f: 100 },
-];
+const one = (n: number) => Math.round(n * 10) / 10;
 
-const FOOD_MAP = new Map<string, LocalFoodItem>(BD_FOOD_DB.map((f) => [f.id, f]));
-
-const ALIASES: Record<string, string> = {
-  egg: "whole-egg",
-  eggs: "whole-egg",
-  "whole-eggs": "whole-egg",
-  "egg-whites": "egg-white",
-  rice: "white-rice",
-  "cooked-white-rice": "white-rice",
-  fish: "rui-fish",
-  lentils: "dal",
-  oil: "mustard-oil",
-  bread: "brown-bread",
-};
-
-function resolveFood(rawId: string | undefined, rawLabel: string | undefined) {
-  const normId = (rawId ?? "").toLowerCase().trim().replaceAll("_", "-");
-  if (FOOD_MAP.has(normId)) return FOOD_MAP.get(normId) ?? null;
-  if (ALIASES[normId] && FOOD_MAP.has(ALIASES[normId])) {
-    return FOOD_MAP.get(ALIASES[normId]) ?? null;
-  }
-  const text = (rawLabel ?? "").toLowerCase();
-  if (text.includes("chicken")) return FOOD_MAP.get("chicken-breast") ?? null;
-  if (text.includes("fish") || text.includes("rui")) return FOOD_MAP.get("rui-fish") ?? null;
-  if (text.includes("egg white")) return FOOD_MAP.get("egg-white") ?? null;
-  if (text.includes("egg")) return FOOD_MAP.get("whole-egg") ?? null;
-  if (text.includes("rice")) return FOOD_MAP.get("white-rice") ?? null;
-  if (text.includes("oat")) return FOOD_MAP.get("oats") ?? null;
-  if (text.includes("bread")) return FOOD_MAP.get("brown-bread") ?? null;
-  if (text.includes("banana") || text.includes("kola")) return FOOD_MAP.get("banana") ?? null;
-  if (text.includes("almond")) return FOOD_MAP.get("almonds") ?? null;
-  if (text.includes("peanut")) return FOOD_MAP.get("peanut-butter") ?? null;
-  if (text.includes("dal") || text.includes("lentil")) return FOOD_MAP.get("dal") ?? null;
-  if (text.includes("cucumber") || text.includes("salad") || text.includes("gourd")) {
-    return FOOD_MAP.get("cucumber") ?? null;
-  }
-  if (text.includes("oil")) return FOOD_MAP.get("mustard-oil") ?? null;
-  return null;
+/** "3 whole eggs (150g)" or "220g White rice (cooked)". */
+export function foodLabel({ name, grams, amount }: { name: string; grams?: number; amount?: string }): string {
+  if (amount) return `${name}, ${amount}`;
+  if (!grams) return name;
+  const eggs = Math.max(1, Math.round(grams / 50));
+  if (isEgg(name)) return `${eggs} ${/^boiled/i.test(name) ? "boiled" : "whole"} ${eggs === 1 ? "egg" : "eggs"} (${grams}g)`;
+  return `${grams}g ${name}`;
 }
 
-export const SWAP_GROUPS: Record<string, string[]> = {
-  "chicken-breast": ["chicken-breast", "rui-fish", "whole-egg"],
-  "rui-fish": ["rui-fish", "chicken-breast", "whole-egg"],
-  "whole-egg": ["whole-egg", "chicken-breast", "rui-fish"],
-  "white-rice": ["white-rice", "brown-bread", "oats"],
-  "brown-bread": ["brown-bread", "white-rice", "oats"],
-  oats: ["oats", "brown-bread", "white-rice"],
-};
-
-const CARB_SWAP_IDS = new Set(["white-rice", "oats", "brown-bread"]);
-const PROTEIN_SWAP_IDS = new Set(["chicken-breast", "rui-fish", "whole-egg", "egg-white"]);
-
-function computeSwappedGrams(
-  baseFoodId: string,
-  targetFoodId: string,
-  baseGrams: number,
-  baseMacros: { p: number; c: number; f: number }
-): number {
-  const targetFood = FOOD_MAP.get(targetFoodId);
-  if (!targetFood) return baseGrams;
-
-  if (CARB_SWAP_IDS.has(baseFoodId) && CARB_SWAP_IDS.has(targetFoodId) && targetFood.c > 0) {
-    const raw = (baseMacros.c / targetFood.c) * 100;
-    return easyGrams(raw, targetFood.name);
-  }
-
-  if (PROTEIN_SWAP_IDS.has(baseFoodId) && PROTEIN_SWAP_IDS.has(targetFoodId) && targetFood.p > 0) {
-    const raw = (baseMacros.p / targetFood.p) * 100;
-    return easyGrams(raw, targetFood.name);
-  }
-
-  return baseGrams;
+/** A food with its totals, the way eaten foods are saved. They stay the same when the plan changes later. */
+export function asEaten(food: PlanFood): ExtraFood {
+  const m = foodMacros(food);
+  return { name: food.name, grams: food.grams, kcal: Math.round(m.kcal), p: one(m.p), c: one(m.c), f: one(m.f) };
 }
 
-export const NO_SWAPS: Record<string, string> = {};
-
-export function sumMacros(items: { macros: MacroTargets }[]): MacroTargets {
-  return items.reduce(
-    (acc, { macros }) => ({
-      kcal: acc.kcal + macros.kcal,
-      p: acc.p + macros.p,
-      c: acc.c + macros.c,
-      f: acc.f + macros.f,
-    }),
-    { kcal: 0, p: 0, c: 0, f: 0 }
-  );
-}
-
-/** The planned meals with the person's swaps applied. */
-export function plannedMeals(plan: DietPlanSnapshot, swaps: Record<string, string>) {
-  return plan.meals.map((meal) => ({
+/** One day of the plan: with swaps for the week and the day, what was eaten, and the totals. */
+export function dayView(plan: DietPlanSnapshot, day: DietDay, weekSwaps: Swaps, locked = false): DayView {
+  const ate = day.ate ?? {};
+  const known = new Set<string>();
+  const meals = plan.meals.map((meal) => ({
     id: meal.id,
-    title: meal.title.replace(/^Meal \d+ — /, ""),
-    items: meal.items.map((item) => {
-      const baseFoodId = resolveFood(undefined, item.label)?.id ?? "";
-      const base: MacroTargets = { kcal: item.kcal, p: item.p, c: item.c, f: item.f };
-      const swappedFood = FOOD_MAP.get(swaps[item.id] ?? "");
-      const canSwap = Boolean(SWAP_GROUPS[baseFoodId]);
-      if (!swappedFood || swappedFood.id === baseFoodId) {
-        return { id: item.id, baseFoodId, foodId: baseFoodId, canSwap, name: item.label, grams: item.grams, macros: base, kcalChange: 0 };
-      }
-      const grams = computeSwappedGrams(baseFoodId, swappedFood.id, item.grams, base);
-      const kcal = swappedFood.kcal * (grams / 100);
+    title: meal.title,
+    items: meal.items.map((planned): DayItem => {
+      known.add(planned.id);
+      const food = locked ? planned : applySwap(planned, day.swaps?.[planned.id] ?? weekSwaps[planned.id]);
+      const eaten = Boolean(day.eaten?.[planned.id]);
+      const saved = eaten ? ate[planned.id] : undefined;
+      const macros = saved ? { kcal: saved.kcal, p: saved.p, c: saved.c, f: saved.f } : foodMacros(food);
+      const swapped = saved ? saved.name !== planned.name : food !== planned;
       return {
-        id: item.id,
-        baseFoodId,
-        foodId: swappedFood.id,
-        canSwap,
-        name: swappedFood.name,
-        grams,
-        macros: {
-          kcal,
-          p: swappedFood.p * (grams / 100),
-          c: swappedFood.c * (grams / 100),
-          f: swappedFood.f * (grams / 100),
-        },
-        /** Calories more or less than the food it replaced. */
-        kcalChange: Math.round(kcal) - Math.round(base.kcal),
+        id: planned.id,
+        planned,
+        food,
+        label: foodLabel(saved ?? food),
+        macros,
+        eaten,
+        swapped,
+        kcalChange: swapped ? Math.round(macros.kcal) - Math.round(foodMacros(planned).kcal) : 0,
       };
     }),
   }));
-}
-
-/** Ticked meals plus foods added by hand. */
-export function eatenMacros(meals: ReturnType<typeof plannedMeals>, day: DietDay): MacroTargets {
-  const ticked = meals.flatMap((m) => m.items).filter((it) => day.eaten?.[it.id]);
-  return sumMacros([...ticked, ...(day.extra ?? []).map((food) => ({ macros: food }))]);
+  const before = Object.entries(ate).flatMap(([id, food]) => (known.has(id) || !day.eaten?.[id] ? [] : [{ id, food }]));
+  const items = meals.flatMap((m) => m.items);
+  return {
+    meals,
+    before,
+    eaten: addUp([...items.filter((it) => it.eaten).map((it) => it.macros), ...before.map((b) => b.food), ...(day.extra ?? [])]),
+    total: addUp(items.map((it) => it.macros)),
+  };
 }
 
 export const ACTIVE_WEEK_KEY = "mesotrack_diet_active_week_v1";
@@ -163,26 +113,31 @@ export function activeDietWeek(data: DietSnapshot["data"], chosen?: number | nul
   return { weeks, week: weeks.includes(wanted) ? wanted : weeks[weeks.length - 1] };
 }
 
-/** Body stats and the meal plan for a week, or null before the diet is set up. */
-export function dietPlan(data: DietSnapshot["data"], week: number) {
+/** Body stats and the meal plan, or null before the diet is set up. A coach's plan replaces the everyday one. */
+export function dietPlan(data: DietSnapshot["data"]) {
   const profile = getDietValue(data, "profile");
   if (!profile) return null;
   const stats = computeBodyStats({ ...DEFAULT_DIET_PROFILE, ...profile });
-  const plan = buildDietPlanSnapshot(week, "raw", {
-    kcal: stats.calories,
-    p: stats.protein,
-    c: stats.carbs,
-    f: stats.fat,
-  });
-  return { stats, plan };
+  const coach = getDietValue(data, "plan");
+  const targets: MacroTargets = {
+    kcal: Math.round(stats.calories),
+    p: Math.round(stats.protein),
+    c: Math.round(stats.carbs),
+    f: Math.round(stats.fat),
+  };
+  const plan: DietPlanSnapshot = { targets, meals: coach?.meals ?? buildMeals(targets) };
+  return { stats, plan, coach, locked: Boolean(coach?.locked) };
+}
+
+export function dayOf(data: DietSnapshot["data"], week: number, day: number): DietDay {
+  return getDietValue(data, `day:${week}:${day}`) ?? {};
 }
 
 /** What's eaten and what the target is for today, the same numbers the Diet page opens with. */
 export function dietToday(data: DietSnapshot["data"], now = new Date()) {
   const { week } = activeDietWeek(data);
-  const diet = dietPlan(data, week);
+  const diet = dietPlan(data);
   if (!diet) return null;
-  const meals = plannedMeals(diet.plan, getDietValue(data, `swaps:${week}`) ?? NO_SWAPS);
-  const day = getDietValue(data, `day:${week}:${now.getDay() + 1}`) ?? {};
-  return { eaten: eatenMacros(meals, day), goal: diet.plan.targets };
+  const view = dayView(diet.plan, dayOf(data, week, now.getDay() + 1), getDietValue(data, `swaps:${week}`) ?? {}, diet.locked);
+  return { eaten: view.eaten, goal: diet.plan.targets };
 }

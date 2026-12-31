@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { formatFoodAmount } from "@/components/DailyDietTracker";
 import { CARD, Pills } from "@/components/ui";
-import { NO_SWAPS, dietPlan, eatenMacros, plannedMeals } from "@/lib/dietDay";
+import { dayOf, dayView, dietPlan, foodLabel } from "@/lib/dietDay";
 import { getDietValue } from "@/lib/dietStore";
 import { DAY_LABELS } from "@/lib/workoutLog";
 
@@ -11,24 +10,28 @@ import { DAY_LABELS } from "@/lib/workoutLog";
 export default function ClientFood({ data }: { data: Record<string, unknown> }) {
   const weeks = [...(getDietValue(data, "weeks") ?? [1])].sort((a, b) => b - a);
   const [week, setWeek] = useState(weeks[0]);
-  const diet = dietPlan(data, week);
+  const diet = dietPlan(data);
   if (!diet) return null;
 
   const goal = diet.plan.targets;
-  const meals = plannedMeals(diet.plan, getDietValue(data, `swaps:${week}`) ?? NO_SWAPS);
-  const items = meals.flatMap((m) => m.items);
+  const swaps = getDietValue(data, `swaps:${week}`) ?? {};
   const days = DAY_LABELS.map((label, i) => {
-    const log = getDietValue(data, `day:${week}:${i + 1}`) ?? {};
-    const ticked = items.filter((it) => log.eaten?.[it.id]);
+    const log = dayOf(data, week, i + 1);
+    const view = dayView(diet.plan, log, swaps, diet.locked);
+    const items = view.meals.flatMap((m) => m.items);
+    const ticked = [
+      ...items.filter((it) => it.eaten).map((it) => ({ id: it.id, label: it.label, kcal: it.macros.kcal, instead: it.swapped ? it.planned.name : "" })),
+      ...view.before.map(({ id, food }) => ({ id, label: foodLabel(food), kcal: food.kcal, instead: "" })),
+    ];
     const extra = log.extra ?? [];
     return {
       label,
       ticked,
       extra,
       // On a day with nothing logged, everything would look skipped.
-      skipped: ticked.length ? items.filter((it) => !log.eaten?.[it.id]) : [],
+      skipped: ticked.length ? items.filter((it) => !it.eaten) : [],
       logged: ticked.length + extra.length > 0,
-      total: eatenMacros(meals, log),
+      total: view.eaten,
     };
   });
   const logged = days.filter((d) => d.logged);
@@ -68,13 +71,13 @@ export default function ClientFood({ data }: { data: Record<string, unknown> }) 
                       </summary>
                       <ul className="flex flex-col gap-1.5 pb-4 text-sm">
                         {d.ticked.map((it) => (
-                          <Food key={it.id} name={formatFoodAmount(it.foodId, it.name, it.grams)} kcal={it.macros.kcal} />
+                          <Food key={it.id} name={it.label} kcal={it.kcal} note={it.instead && `instead of ${it.instead}`} />
                         ))}
                         {d.extra.map((food, i) => (
-                          <Food key={`extra-${i}`} name={`${food.name}${food.amount ? `, ${food.amount}` : food.grams ? `, ${food.grams}g` : ""}`} kcal={food.kcal} added />
+                          <Food key={`extra-${i}`} name={`${food.name}${food.amount ? `, ${food.amount}` : food.grams ? `, ${food.grams}g` : ""}`} kcal={food.kcal} note="added" />
                         ))}
                         {d.skipped.length > 0 && (
-                          <li className="mt-1 text-xs leading-relaxed text-muted">Not ticked: {d.skipped.map((it) => it.name).join(", ")}</li>
+                          <li className="mt-1 text-xs leading-relaxed text-muted">Not ticked: {d.skipped.map((it) => it.food.name).join(", ")}</li>
                         )}
                       </ul>
                     </details>
@@ -94,12 +97,12 @@ export default function ClientFood({ data }: { data: Record<string, unknown> }) 
   );
 }
 
-function Food({ name, kcal, added }: { name: string; kcal: number; added?: boolean }) {
+function Food({ name, kcal, note }: { name: string; kcal: number; note?: string }) {
   return (
     <li className="flex justify-between gap-4">
       <span className="min-w-0 break-words">
         {name}
-        {added && <span className="text-muted"> (added)</span>}
+        {note && <span className="text-muted"> ({note})</span>}
       </span>
       <span className="shrink-0 text-muted tabular-nums-ui">{Math.round(kcal)} kcal</span>
     </li>

@@ -1,0 +1,27 @@
+/** Bangladeshi foods by what they do in a meal, most common first. Names match src/data/bdFoods.ts without "(approx.)". */
+export const FOOD_GROUPS = {
+  vegetable: ["Bottle gourd (lau)", "Ridge gourd (jhinga)", "Pointed gourd (potol)", "Cauliflower (phulkopi)", "Pumpkin (mishti kumra)", "Cabbage (badhakopi)", "Eggplant (begun)", "Okra (dherosh)", "Bitter gourd (korola)", "Green beans", "Broccoli", "Carrot (gajor)"],
+  leaf: ["Spinach (palong shak), raw", "Red amaranth (lal shak), raw"],
+  salad: ["Cucumber (shosha)", "Tomato", "Carrot (gajor)", "Onion (peyaj)"],
+  fish: ["Rui fish, raw", "Katla fish, raw", "Tilapia fish, raw", "Pangash fish, raw", "Hilsa (ilish), raw", "Pabda fish, raw", "Koi fish, raw", "Shing / magur fish, raw", "Small fish (mola, puti, kachki), raw", "Prawns / shrimp, raw", "Tuna, canned in water", "Salmon, raw"],
+  meat: ["Chicken breast, raw (skinless)", "Chicken thigh, raw (skinless)", "Chicken breast, cooked (skinless)", "Lean beef, raw", "Mutton / goat, raw"],
+  egg: ["Whole egg, raw", "Boiled egg", "Egg white"],
+  plantProtein: ["Soya chunks (dry)", "Tofu (firm)", "Whey protein powder"],
+  dal: ["Thick dal (masoor/moong)", "Thin dal (patla dal)", "Chola / boot (boiled)", "Green peas (motorshuti)"],
+  staple: ["White rice (cooked)", "Brown rice (cooked)", "Atta roti / chapati", "Brown bread", "Boiled potato (alu)", "Sweet potato (boiled)", "Oats (dry)", "Khichuri, soft", "Pasta (cooked)", "Noodles (cooked)", "White bread", "Grilled / baked potato", "Panta bhat", "Naan"],
+  cereal: ["Oats (dry)", "Flattened rice (chira)", "Puffed rice (muri)", "Corn flakes", "Popped rice (khoi)", "Brown bread", "Atta roti / chapati", "White bread"],
+  fruit: ["Banana (kola)", "Guava (peyara)", "Papaya (pepe)", "Mango (aam)", "Apple", "Orange (komola)", "Watermelon (tormuj)", "Pineapple (anarosh)", "Pomelo (jambura)", "Grapes", "Pomegranate (dalim)", "Jackfruit (kathal)", "Litchi (lichu)", "Hog plum (amra)", "Boroi / kul", "Java plum (jaam)", "Sapodilla (sofeda)", "Custard apple (ata)", "Dates (khejur)", "Raisins (kishmish)"],
+  nut: ["Almonds", "Peanuts / china badam", "Cashews", "Walnuts", "Natural peanut butter", "Coconut, fresh (narkel)"],
+  oil: ["Cooking oil (soybean)", "Mustard oil (shorisher tel)", "Olive oil", "Sesame oil", "Ghee", "Butter"],
+  dairy: ["Whole milk", "Low-fat / toned milk", "Unsweetened curd / doi", "Greek yogurt (plain, low-fat)", "Paneer", "Cheddar cheese", "Powdered milk (full cream)"],
+  fishDish: ["Rui / katla fish curry", "Rui fish curry with potato", "Tilapia curry", "Pangash curry", "Small fish curry (choto mach)", "Hilsa curry", "Mustard hilsa (shorshe ilish)", "Prawn bhuna", "Prawn malai curry", "Fried fish (rui, tilapia)", "Fried hilsa (ilish bhaja)"],
+  meatDish: ["Chicken curry", "Chicken curry with potato", "Chicken tikka / boti kabab", "Beef curry", "Beef curry with potato", "Beef bhuna / kala bhuna", "Mutton curry (khashi)", "Chicken korma", "Duck curry (hasher mangsho)", "Beef liver bhuna (kolija)", "Beef seekh kabab", "Shami kabab", "Grilled chicken with skin", "Chicken roast (biye bari)"],
+  eggDish: ["Egg curry (dim bhuna)", "Omelette with onion (dim bhaja)", "Egg fry (dim bhaji)", "Egg bhorta"],
+  vegDish: ["Mixed vegetables (sobji / labra)", "Bottle gourd curry (lau)", "Bottle gourd with prawns (lau chingri)", "Pumpkin curry (mishti kumra)", "Cauliflower and potato curry", "Cabbage fry (badhakopi bhaji)", "Spinach fry (palong shak bhaji)", "Red amaranth fry (lal shak bhaji)", "Okra fry (dherosh bhaji)", "Bitter gourd fry (korola bhaji)", "Eggplant bhorta (begun bhorta)", "Potato bhorta (alu bhorta)", "Taro curry (kochu)", "Potato fry (alu bhaji)"],
+  riceDish: ["Khichuri, soft", "Bhuna khichuri", "Polao", "Chicken biryani", "Beef tehari", "Kacchi biryani (mutton)", "Morog polao", "Beef bhuna khichuri", "Egg fried rice", "Fried rice (bhat bhaja)"],
+  bread: ["Atta roti / chapati", "Paratha", "Naan", "Egg paratha", "Aloo paratha", "Luchi / puri", "Dal puri", "Mughlai paratha"],
+  snack: ["Jhalmuri", "Chotpoti", "Fuchka", "Singara", "Samosa (beef)", "Piyaju", "Beguni", "Aloo chop", "Chanachur", "Potato chips", "Toast biscuit", "Sweet biscuit"],
+  sweet: ["Mishti doi (sweet curd)", "Payesh / firni (rice pudding)", "Shemai (milk vermicelli)", "Roshogolla", "Sandesh", "Chomchom", "Kalojam / gulab jamun", "Jilapi", "Suji halua", "Dark chocolate", "Milk chocolate"],
+  drink: ["Green tea / black tea, no sugar", "Black coffee, no sugar", "Black tea with sugar (rong cha)", "Milk tea with sugar (dudh cha)", "Lemon sherbet (lebur shorbot)", "Green coconut water (daab)", "Borhani", "Sweet lassi", "Milk coffee with sugar", "Diet cola", "Cola"],
+} as const;
+export type FoodGroup = keyof typeof FOOD_GROUPS;

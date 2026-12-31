@@ -1,5 +1,3 @@
-export type WeightBasis = "raw" | "cooked";
-
 export interface MacroTargets {
   kcal: number;
   p: number;
@@ -7,165 +5,194 @@ export interface MacroTargets {
   f: number;
 }
 
-export interface PlanMealItem {
-  id: string;
-  label: string;
-  grams: number;
-  unitLabel: string;
-  p: number;
-  c: number;
-  f: number;
-  kcal: number;
-  tag: string;
-  swapHint?: string;
-}
+/** kcal, protein, carbs and fat in 100 g. */
+export type Per100 = [kcal: number, p: number, c: number, f: number];
+export type PlanFood = { name: string; grams: number; per: Per100 };
+export type PlanItem = PlanFood & { id: string };
+export type PlanMeal = { id: string; title: string; items: PlanItem[] };
+export type DietPlanSnapshot = { targets: MacroTargets; meals: PlanMeal[] };
 
-export interface PlanMeal {
-  id: string;
-  title: string;
-  subtitle: string;
-  items: PlanMealItem[];
-}
+const item = (id: string, name: string, grams: number, ...per: Per100): PlanItem => ({ id, name, grams, per });
 
-export interface DietPlanSnapshot {
-  week: number;
-  basis: WeightBasis;
-  targets: MacroTargets;
-  meals: PlanMeal[];
-  signature: string;
-}
-
-const BASE_TARGETS: MacroTargets = { kcal: 2057, p: 132, c: 246, f: 60 };
-
+/** The everyday plan everyone starts from. Names and numbers match src/data/bdFoods.ts. */
 const BASE_MEALS: PlanMeal[] = [
   {
     id: "meal-1",
-    title: "Meal 1 — Breakfast",
-    subtitle: "Everyday Bangladesh morning base with eggs, oats, banana & almonds",
+    title: "Breakfast",
     items: [
-      { id: "m1-eggs", label: "Whole eggs", grams: 150, unitLabel: "150g Whole eggs", p: 19, c: 1, f: 14, kcal: 215, tag: "Protein", swapHint: "3 whole eggs + 2 egg whites" },
-      { id: "m1-oats", label: "Oats (dry)", grams: 60, unitLabel: "60g Oats (dry)", p: 8, c: 40, f: 4, kcal: 230, tag: "Carb", swapHint: "or 2 slices brown bread" },
-      { id: "m1-banana", label: "Banana (kola)", grams: 115, unitLabel: "115g Banana (kola)", p: 1, c: 26, f: 0, kcal: 105, tag: "Fruit" },
-      { id: "m1-almonds", label: "Almonds (unsalted, raw)", grams: 15, unitLabel: "15g Almonds (unsalted, not roasted)", p: 3, c: 3, f: 8, kcal: 95, tag: "Fat" },
+      item("m1-eggs", "Whole egg, raw", 150, 143, 12.6, 0.7, 9.5),
+      item("m1-oats", "Oats (dry)", 60, 380, 13, 67, 7),
+      item("m1-banana", "Banana (kola)", 120, 89, 1.1, 23, 0.3),
+      item("m1-almonds", "Almonds", 15, 579, 21, 22, 50),
     ],
   },
   {
     id: "meal-2",
-    title: "Meal 2 — Lunch",
-    subtitle: "Core midday plate — chicken breast, rice, bottle gourd & cooking oil",
+    title: "Lunch",
     items: [
-      { id: "m2-chicken", label: "Chicken breast (boneless, skinless)", grams: 180, unitLabel: "180g Chicken breast (boneless, skinless)", p: 41, c: 0, f: 5, kcal: 220, tag: "Protein" },
-      { id: "m2-rice", label: "White rice", grams: 220, unitLabel: "220g White rice", p: 6, c: 62, f: 1, kcal: 285, tag: "Carb" },
-      { id: "m2-lau", label: "Bottle gourd (lau)", grams: 150, unitLabel: "150g Bottle gourd (lau)", p: 1, c: 5, f: 0, kcal: 25, tag: "Vegetable", swapHint: "150g thick/watery dal + salad" },
-      { id: "m2-oil", label: "Cooking oil", grams: 5, unitLabel: "5g Cooking oil", p: 0, c: 0, f: 5, kcal: 45, tag: "Fat" },
+      item("m2-chicken", "Chicken breast, raw (skinless)", 180, 120, 23, 0, 2.6),
+      item("m2-rice", "White rice (cooked)", 220, 130, 2.7, 28, 0.3),
+      item("m2-lau", "Bottle gourd (lau)", 150, 15, 0.6, 3.4, 0.1),
+      item("m2-oil", "Cooking oil (soybean)", 5, 884, 0, 0, 100),
     ],
   },
   {
     id: "meal-3",
-    title: "Meal 3 — Afternoon / Pre-Workout",
-    subtitle: "Light carb, fruit & nut top-up",
+    title: "Afternoon / Pre-Workout",
     items: [
-      { id: "m3-bread", label: "Brown bread", grams: 60, unitLabel: "60g Brown bread", p: 6, c: 26, f: 2, kcal: 150, tag: "Carb", swapHint: "or 150g boiled potato" },
-      { id: "m3-guava", label: "Guava (peyara)", grams: 150, unitLabel: "150g Guava (peyara)", p: 4, c: 21, f: 2, kcal: 110, tag: "Fruit" },
-      { id: "m3-peanuts", label: "Peanuts / china badam", grams: 15, unitLabel: "15g Peanuts / china badam (unsalted, not roasted)", p: 4, c: 2, f: 7, kcal: 85, tag: "Fat" },
+      item("m3-bread", "Brown bread", 60, 247, 9, 44, 3.2),
+      item("m3-guava", "Guava (peyara)", 150, 68, 2.6, 14, 1),
+      item("m3-peanuts", "Peanuts / china badam", 15, 567, 26, 16, 49),
     ],
   },
   {
     id: "meal-4",
-    title: "Meal 4 — Dinner",
-    subtitle: "Evening recovery — rui fish, rice, cucumber & mustard oil",
+    title: "Dinner",
     items: [
-      { id: "m4-rui", label: "Rui fish", grams: 180, unitLabel: "180g Rui fish", p: 34, c: 0, f: 6, kcal: 195, tag: "Protein", swapHint: "or chicken breast / lean fish" },
-      { id: "m4-rice", label: "White rice", grams: 200, unitLabel: "200g White rice", p: 5, c: 56, f: 1, kcal: 255, tag: "Carb" },
-      { id: "m4-cucumber", label: "Cucumber (shosha)", grams: 100, unitLabel: "100g Cucumber (shosha)", p: 1, c: 4, f: 0, kcal: 17, tag: "Vegetable" },
-      { id: "m4-oil", label: "Mustard oil (shorisher tel)", grams: 5, unitLabel: "5g Mustard oil (shorisher tel)", p: 0, c: 0, f: 5, kcal: 45, tag: "Fat" },
+      item("m4-rui", "Rui fish, raw", 180, 112, 19, 0, 3.5),
+      item("m4-rice", "White rice (cooked)", 200, 130, 2.7, 28, 0.3),
+      item("m4-cucumber", "Cucumber (shosha)", 100, 15, 0.7, 3.6, 0.1),
+      item("m4-oil", "Mustard oil (shorisher tel)", 5, 884, 0, 0, 100),
     ],
   },
 ];
 
 const EGG_GRAMS = 50;
+/** Whole eggs, by name. Not egg dishes, which are weighed. */
+export const isEgg = (name: string) => /^(whole egg|boiled egg)/i.test(name);
 
-/** Amounts people can weigh easily: whole eggs, tens of grams, or fives for oil and nuts. */
+/** The smallest change people can weigh easily: a whole egg, 5 g of oil or nuts, otherwise 10 g. */
+export const gramStep = (grams: number, food: string) => (isEgg(food) ? EGG_GRAMS : grams < 20 ? 5 : 10);
+
+/** Rounds to an amount people can weigh easily. */
 export function easyGrams(grams: number, food: string): number {
-  const step = /\beggs?\b/i.test(food) ? EGG_GRAMS : grams < 20 ? 5 : 10;
+  const step = gramStep(grams, food);
   return Math.max(step, Math.round(grams / step) * step);
 }
 
-export function sumMeals(meals: PlanMeal[]): MacroTargets {
-  let kcal = 0, p = 0, c = 0, f = 0;
-  for (const meal of meals) {
-    for (const item of meal.items) {
-      kcal += item.kcal;
-      p += item.p;
-      c += item.c;
-      f += item.f;
+export function foodMacros({ grams, per }: Pick<PlanFood, "grams" | "per">): MacroTargets {
+  const x = grams / 100;
+  return { kcal: per[0] * x, p: per[1] * x, c: per[2] * x, f: per[3] * x };
+}
+
+export function addUp(list: MacroTargets[]): MacroTargets {
+  return list.reduce(
+    (sum, m) => ({ kcal: sum.kcal + m.kcal, p: sum.p + m.p, c: sum.c + m.c, f: sum.f + m.f }),
+    { kcal: 0, p: 0, c: 0, f: 0 }
+  );
+}
+
+type Kind = "protein" | "carb" | "fat" | "light";
+/** What a food mostly gives. Vegetables and other light foods barely move the numbers. */
+export function foodKind([kcal, p, , f]: Per100): Kind {
+  if (kcal < 45) return "light";
+  if (p * 4 >= kcal * 0.33) return "protein";
+  return f * 9 > kcal * 0.5 ? "fat" : "carb";
+}
+
+/** How far a day is from its targets. Calories and protein matter most; `rest` is how much carbs and fat count. */
+function miss(day: MacroTargets, t: MacroTargets, rest = 1) {
+  const off = (a: number, b: number) => ((a - b) / Math.max(b, 1)) ** 2;
+  return off(day.kcal, t.kcal) * 4 + off(day.p, t.p) * 2 + (off(day.c, t.c) + off(day.f, t.f)) * rest;
+}
+
+const MIN_SHARE = 0.25;
+const MAX_SHARE = 4;
+
+/**
+ * Changes portions until the day meets the targets. Foods of the same kind grow and shrink together, so meals keep
+ * their shape. Vegetables stay as they are, and so does anything in `keep`.
+ */
+export function fitToTarget<T extends PlanItem>(items: T[], targets: MacroTargets, keep: string[] = []): T[] {
+  const list = items.map((it) => ({ ...it }));
+  const movable = list.flatMap((it, i) => {
+    const kind = foodKind(it.per);
+    return kind === "light" || keep.includes(it.id) || it.grams <= 0 ? [] : [{ i, kind, from: it.grams }];
+  });
+  const day = addUp(list.map(foodMacros));
+
+  /** Zero when every food of a kind changed by the same share. */
+  function uneven() {
+    let total = 0;
+    for (const kind of ["protein", "carb", "fat"]) {
+      const shares = movable.filter((m) => m.kind === kind).map((m) => Math.log(list[m.i].grams / m.from));
+      const mean = shares.reduce((a, b) => a + b, 0) / (shares.length || 1);
+      for (const s of shares) total += (s - mean) ** 2;
+    }
+    return total * 0.05;
+  }
+  const move = (i: number, by: number) => {
+    const { per } = list[i];
+    list[i].grams += by;
+    day.kcal += (per[0] * by) / 100;
+    day.p += (per[1] * by) / 100;
+    day.c += (per[2] * by) / 100;
+    day.f += (per[3] * by) / 100;
+  };
+  const steps = () =>
+    movable.flatMap(({ i, from }) => {
+      const { grams, name } = list[i];
+      return [gramStep(grams, name), -gramStep(grams - 1, name)]
+        .filter((by) => grams + by >= Math.max(5, from * MIN_SHARE) && grams + by <= from * MAX_SHARE)
+        .map((by) => ({ i, by }));
+    });
+
+  for (let round = 0; round < 400; round++) {
+    const now = miss(day, targets) + uneven();
+    let best: { i: number; by: number }[] | null = null;
+    let least = now - 1e-7;
+    const tryMoves = (moves: { i: number; by: number }[]) => {
+      moves.forEach((m) => move(m.i, m.by));
+      const score = miss(day, targets) + uneven();
+      moves.forEach((m) => move(m.i, -m.by));
+      if (score < least) {
+        least = score;
+        best = moves;
+      }
+    };
+    const single = steps();
+    single.forEach((m) => tryMoves([m]));
+    // Only when no single change helps: one food up while another goes down.
+    for (const a of single) for (const b of single) if (a.i < b.i) tryMoves([a, b]);
+    if (!best) break;
+    (best as { i: number; by: number }[]).forEach((m) => move(m.i, m.by));
+  }
+  return list;
+}
+
+export type Fix = { id: string; name: string; from: number; to: number; day: MacroTargets };
+
+/** The one portion change that brings a day closest to its targets, or null when none helps much. */
+export function bestFix(items: PlanItem[], targets: MacroTargets, keep: string[] = []): Fix | null {
+  const day = addUp(items.map(foodMacros));
+  const now = miss(day, targets, 0.1);
+  let best: (Fix & { score: number }) | null = null;
+  for (const it of items) {
+    if (keep.includes(it.id) || foodKind(it.per) === "light") continue;
+    const rest = addUp(items.filter((o) => o.id !== it.id).map(foodMacros));
+    for (const share of [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2]) {
+      const to = easyGrams(it.grams * share, it.name);
+      if (to === it.grams) continue;
+      const next = addUp([rest, foodMacros({ grams: to, per: it.per })]);
+      // Never fixes the calories by taking away protein the day needs.
+      if (to < it.grams && next.p < targets.p && foodKind(it.per) === "protein") continue;
+      const score = miss(next, targets, 0.1);
+      if (score < now * 0.75 && (!best || score < best.score)) best = { id: it.id, name: it.name, from: it.grams, to, day: next, score };
     }
   }
-  return { kcal: Math.round(kcal), p: Math.round(p), c: Math.round(c), f: Math.round(f) };
+  return best && { id: best.id, name: best.name, from: best.from, to: best.to, day: best.day };
 }
 
-export function buildScaledStarterMeals(targets: MacroTargets, basis: WeightBasis = "raw"): PlanMeal[] {
-  const pScale = targets.p > 0 ? targets.p / BASE_TARGETS.p : 1;
-  const cScale = targets.c > 0 ? targets.c / BASE_TARGETS.c : 1;
-  const fScale = targets.f > 0 ? targets.f / BASE_TARGETS.f : 1;
-  const basisNote = basis === "cooked" ? "cooked" : "raw";
+const made = new Map<string, PlanMeal[]>();
 
-  const scaled = BASE_MEALS.map((meal) => ({
-    ...meal,
-    items: meal.items.map((item) => {
-      const dominant =
-        item.tag === "Protein" ? pScale :
-        item.tag === "Carb" || item.tag === "Fruit" ? cScale :
-        item.tag === "Fat" ? fScale : 1;
-      const grams = easyGrams(item.grams * dominant, item.label);
-      const p = Math.round(item.p * pScale);
-      const c = Math.round(item.c * cScale);
-      const f = Math.round(item.f * fScale);
-      const kcal = Math.round(p * 4 + c * 4 + f * 9);
-      const suffix = item.label.toLowerCase().includes("rice") ? ` (${basisNote})` : "";
-      return {
-        ...item,
-        grams,
-        p,
-        c,
-        f,
-        kcal,
-        unitLabel: `${grams}g ${item.label}${suffix}`,
-      };
-    }),
-  }));
-
-  // Lock total macros to targets so 100% ticked = 0g gap and exact kcal parity
-  const current = sumMeals(scaled);
-  const dp = targets.p - current.p;
-  const dc = targets.c - current.c;
-  const df = targets.f - current.f;
-
-  const pItem = scaled[1]?.items[0];
-  const cItem = scaled[1]?.items[1];
-  const fItem = scaled[1]?.items[3];
-  if (pItem) pItem.p = Math.max(0, pItem.p + dp);
-  if (cItem) cItem.c = Math.max(0, cItem.c + dc);
-  if (fItem) fItem.f = Math.max(0, fItem.f + df);
-  for (const it of [pItem, cItem, fItem]) {
-    if (it) it.kcal = Math.max(0, Math.round(it.p * 4 + it.c * 4 + it.f * 9));
+/** The everyday plan with its portions set for these targets. */
+export function buildMeals(targets: MacroTargets): PlanMeal[] {
+  const key = [targets.kcal, targets.p, targets.c, targets.f].join("-");
+  let meals = made.get(key);
+  if (!meals) {
+    const sized = new Map(fitToTarget(BASE_MEALS.flatMap((m) => m.items), targets).map((it) => [it.id, it]));
+    meals = BASE_MEALS.map((m) => ({ ...m, items: m.items.map((it) => sized.get(it.id)!) }));
+    made.set(key, meals);
   }
-
-  return scaled;
-}
-
-export function buildDietPlanSnapshot(
-  week: number,
-  basis: WeightBasis,
-  targets: MacroTargets
-): DietPlanSnapshot {
-  const cleanTargets: MacroTargets = {
-    kcal: Math.round(targets.kcal),
-    p: Math.round(targets.p),
-    c: Math.round(targets.c),
-    f: Math.round(targets.f),
-  };
-  const meals = buildScaledStarterMeals(cleanTargets, basis);
-  const signature = `w${week}_${basis}_${cleanTargets.kcal}-${cleanTargets.p}-${cleanTargets.c}-${cleanTargets.f}`;
-  return { week, basis, targets: cleanTargets, meals, signature };
+  return meals;
 }

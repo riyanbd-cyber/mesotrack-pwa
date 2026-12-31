@@ -20,23 +20,36 @@ function portion(food: Food, amount: number, unit: Unit): ExtraFood {
   };
 }
 
+type Planned = { id: string; label: string };
+/** Extra food, or the id of the planned food it was eaten instead of. */
+type Place = { planned: Planned[]; instead: string; setInstead: (id: string) => void };
+
 const howMuch = (food: ExtraFood) => food.amount ?? (food.grams ? `${food.grams} g` : "");
 
 /** Anything eaten outside the planned meals. */
 export default function FoodLog({
   foods,
   recent,
+  planned,
   onChange,
+  onInstead,
 }: {
   foods: ExtraFood[];
   recent: ExtraFood[];
+  /** Planned foods that aren't eaten yet. */
+  planned: Planned[];
   onChange: (next: ExtraFood[]) => void;
+  /** Eaten in place of a planned food. */
+  onInstead: (plannedId: string, food: ExtraFood) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [instead, setInstead] = useState("");
   const total = foods.reduce((sum, f) => sum + f.kcal, 0);
 
   function add(...added: ExtraFood[]) {
-    onChange([...foods, ...added].slice(0, MAX_FOODS));
+    if (instead && added.length === 1) onInstead(instead, added[0]);
+    else onChange([...foods, ...added].slice(0, MAX_FOODS));
+    setInstead("");
     setOpen(false);
   }
 
@@ -67,7 +80,7 @@ export default function FoodLog({
           </div>
         ))}
         {open ? (
-          <AddFood recent={recent} onAdd={add} onClose={() => setOpen(false)} />
+          <AddFood recent={recent} place={{ planned, instead, setInstead }} onAdd={add} onClose={() => { setInstead(""); setOpen(false); }} />
         ) : foods.length < MAX_FOODS && (
           <button type="button" onClick={() => setOpen(true)} className="w-full cursor-pointer py-4 text-sm font-medium text-muted hover:text-fg">
             + Add food
@@ -78,7 +91,7 @@ export default function FoodLog({
   );
 }
 
-function AddFood({ recent, onAdd, onClose }: { recent: ExtraFood[]; onAdd: (...foods: ExtraFood[]) => void; onClose: () => void }) {
+function AddFood({ recent, place, onAdd, onClose }: { recent: ExtraFood[]; place: Place; onAdd: (...foods: ExtraFood[]) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Food | null>(null);
   const [custom, setCustom] = useState(false);
@@ -108,9 +121,9 @@ function AddFood({ recent, onAdd, onClose }: { recent: ExtraFood[]; onAdd: (...f
   const typed = query.trim();
   const matches = searchFoods(foods, typed);
 
-  if (custom) return <CustomFood name={typed} onAdd={onAdd} onClose={() => setCustom(false)} />;
+  if (custom) return <CustomFood name={typed} place={place} onAdd={onAdd} onClose={() => { place.setInstead(""); setCustom(false); }} />;
 
-  if (picked) return <Portion food={picked} onAdd={onAdd} onBack={() => setPicked(null)} />;
+  if (picked) return <Portion food={picked} place={place} onAdd={onAdd} onBack={() => { place.setInstead(""); setPicked(null); }} />;
 
   const photo = photos.on && (
     <PlatePhoto
@@ -182,7 +195,7 @@ function AddFood({ recent, onAdd, onClose }: { recent: ExtraFood[]; onAdd: (...f
 }
 
 /** Pick an amount in grams, pieces, cups, spoons or ml. */
-function Portion({ food, onAdd, onBack }: { food: Food; onAdd: (food: ExtraFood) => void; onBack: () => void }) {
+function Portion({ food, place, onAdd, onBack }: { food: Food; place: Place; onAdd: (food: ExtraFood) => void; onBack: () => void }) {
   const units = foodUnits(food);
   const [unit, setUnit] = useState(units[0]);
   const [text, setText] = useState(units[0].label === "g" ? "100" : "1");
@@ -235,12 +248,13 @@ function Portion({ food, onAdd, onBack }: { food: Food; onAdd: (food: ExtraFood)
           <span className="font-semibold text-fg">{preview.kcal} kcal</span> · {preview.p}g protein · {preview.c}g carbs · {preview.f}g fat
         </p>
       )}
+      <PlaceField {...place} />
       <Buttons onBack={onBack} />
     </form>
   );
 }
 
-function CustomFood({ name: startName, onAdd, onClose }: { name: string; onAdd: (food: ExtraFood) => void; onClose: () => void }) {
+function CustomFood({ name: startName, place, onAdd, onClose }: { name: string; place: Place; onAdd: (food: ExtraFood) => void; onClose: () => void }) {
   const [name, setName] = useState(startName);
   const [values, setValues] = useState({ kcal: "", p: "", c: "", f: "" });
   const fields = [["kcal", "Calories"], ["p", "Protein (g)"], ["c", "Carbs (g)"], ["f", "Fat (g)"]] as const;
@@ -267,8 +281,21 @@ function CustomFood({ name: startName, onAdd, onClose }: { name: string; onAdd: 
           </Field>
         ))}
       </div>
+      <PlaceField {...place} />
       <Buttons onBack={onClose} />
     </form>
+  );
+}
+
+function PlaceField({ planned, instead, setInstead }: Place) {
+  if (!planned.length) return null;
+  return (
+    <Field label="Extra, or instead of something?">
+      <select value={instead} onChange={(e) => setInstead(e.target.value)} className={INPUT}>
+        <option value="">Extra food</option>
+        {planned.map((p) => <option key={p.id} value={p.id}>Instead of {p.label}</option>)}
+      </select>
+    </Field>
   );
 }
 

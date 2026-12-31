@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { PlanFood, PlanMeal } from "@/lib/dietPlanEngine";
 import type { DietProfile } from "@/lib/dietProfile";
 
 /**
@@ -9,15 +10,32 @@ import type { DietProfile } from "@/lib/dietProfile";
  */
 /** `amount` is how the person measured it, e.g. "2 × medium". Without it, grams are shown. */
 export type ExtraFood = { name: string; amount?: string; grams?: number; kcal: number; p: number; c: number; f: number };
-export type DietDay = { eaten?: Record<string, boolean>; extra?: ExtraFood[]; weightKg?: string; waistIn?: string };
+/** A food to eat instead of a planned one. `was` and `wasGrams` say which, in case the plan changes. */
+export type Swap = PlanFood & { was: string; wasGrams: number };
+/** By planned item. A word instead of a food is from before people could pick any food. */
+export type Swaps = Record<string, Swap | string>;
+export type DietDay = {
+  eaten?: Record<string, boolean>;
+  /** What each ticked item was, so it stays the same when the plan changes. */
+  ate?: Record<string, ExtraFood>;
+  /** Swaps for this day only. */
+  swaps?: Swaps;
+  extra?: ExtraFood[];
+  weightKg?: string;
+  waistIn?: string;
+};
+/** Meals written by a coach. While it's locked, only the coach can change them or the targets. */
+export type CoachPlan = { meals: PlanMeal[]; coachName: string; note: string; locked: boolean; sentAt: string };
 
-export type DietKey = "profile" | "weeks" | `swaps:${number}` | `day:${number}:${number}`;
+export type DietKey = "profile" | "plan" | "weeks" | `swaps:${number}` | `day:${number}:${number}`;
 type ValueOf<K extends DietKey> = K extends "profile"
   ? DietProfile
+  : K extends "plan"
+  ? CoachPlan
   : K extends "weeks"
     ? number[]
     : K extends `swaps:${number}`
-      ? Record<string, string>
+      ? Swaps
       : DietDay;
 
 type Data = Record<string, unknown>;
