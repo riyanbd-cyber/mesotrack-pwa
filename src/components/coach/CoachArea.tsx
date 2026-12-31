@@ -9,6 +9,7 @@ import { getLastWorkouts, getMyCoachPage, getUnread, getUserId, listClients, lis
 import { getMyCertificate, type Certificate } from "@/lib/certificates";
 import { isNews, listCalls } from "@/lib/calls";
 import { getCheckInNews } from "@/lib/checkins";
+import { getNeeds, type Need } from "@/lib/needsYou";
 import { useLoad } from "@/lib/useLoad";
 
 type CoachData = {
@@ -25,6 +26,8 @@ type CoachData = {
   certificate: Certificate | null | "off";
   /** A client booked or cancelled a call and the coach hasn't looked yet. */
   callNews: boolean;
+  /** Clients who could use some help today. */
+  needs: Need[];
   reload: () => Promise<void>;
 };
 const CoachContext = createContext<CoachData | null>(null);
@@ -37,9 +40,9 @@ export function useCoach(): CoachData {
 
 async function loadCoach() {
   const uid = await getUserId();
-  if (!uid) return { uid: null, page: null, callNews: false, certificate: null, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [] };
+  if (!uid) return { uid: null, page: null, callNews: false, certificate: null, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [], needs: [] };
   const page = await getMyCoachPage(uid);
-  if (!page) return { uid, page, callNews: false, certificate: null, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [] };
+  if (!page) return { uid, page, callNews: false, certificate: null, clients: [], payments: [], claims: [], lastWorkouts: {}, unread: {}, toAnswer: [], needs: [] };
   const [clients, payments, claims, certificate] = await Promise.all([
     listClients(uid), listPayments(uid), listWaitingClaims(uid), getMyCertificate(uid),
   ]);
@@ -51,7 +54,8 @@ async function loadCoach() {
     getCheckInNews(uid).then((n) => n.toAnswer, (): string[] => []),
     listCalls().then((calls) => calls.some((c) => c.coach_id === uid && isNews(c, uid)), () => false),
   ]);
-  return { uid, page, clients, payments, claims, lastWorkouts, unread, toAnswer, certificate, callNews };
+  const needs = await getNeeds(clients.filter((c) => c.status === "active"), lastWorkouts).catch((): Need[] => []);
+  return { uid, page, clients, payments, claims, lastWorkouts, unread, toAnswer, certificate, callNews, needs };
 }
 
 const TABS = [
@@ -97,7 +101,7 @@ export default function CoachArea({ children }: { children: ReactNode }) {
   }
 
   return (
-    <CoachContext value={{ uid: data.uid, page: data.page, clients: data.clients, payments: data.payments, claims: data.claims, lastWorkouts: data.lastWorkouts, unread: data.unread, toAnswer: data.toAnswer, certificate: data.certificate, callNews: data.callNews, reload }}>
+    <CoachContext value={{ uid: data.uid, page: data.page, clients: data.clients, payments: data.payments, claims: data.claims, lastWorkouts: data.lastWorkouts, unread: data.unread, toAnswer: data.toAnswer, certificate: data.certificate, callNews: data.callNews, needs: data.needs, reload }}>
       <main className="mx-auto max-w-2xl px-4 py-6">
         {!pathname.startsWith("/coach/clients/") && (
           <>

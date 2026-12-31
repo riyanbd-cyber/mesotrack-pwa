@@ -8,7 +8,12 @@ import { useLoad } from "@/lib/useLoad";
 const CHECK_EVERY_MS = 10_000;
 
 /** The conversation between a coach and one client. New messages show up while it's open. */
-export default function Chat({ linkId, uid, name }: { linkId: string; uid: string; name: string }) {
+export default function Chat({ linkId, uid, name, start = "", onSent }: {
+  linkId: string; uid: string; name: string;
+  /** A message to begin with, which can be changed before sending. */
+  start?: string;
+  onSent?: () => void;
+}) {
   const load = useCallback(async () => {
     const messages = await listMessages(linkId);
     // Only clears the "new" mark, so the messages still show if it fails.
@@ -16,7 +21,7 @@ export default function Chat({ linkId, uid, name }: { linkId: string; uid: strin
     return messages;
   }, [linkId, uid]);
   const { data: messages, error, reload } = useLoad(load);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(start);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState("");
   const list = useRef<HTMLUListElement>(null);
@@ -46,6 +51,7 @@ export default function Chat({ linkId, uid, name }: { linkId: string; uid: strin
     try {
       await sendMessage(linkId, text.trim());
       setText("");
+      onSent?.();
       await reload();
     } catch {
       setProblem("That didn't send. Check your connection and try again.");

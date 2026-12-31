@@ -12,6 +12,11 @@ export type PlanActions = {
   updateSet: (setId: string, patch: Partial<PrescribedSet>) => void;
   deleteSet: (slot: RoutineSlot, setId: string) => Promise<boolean>;
   applyProgram: (programId: string) => Promise<boolean>;
+  /** A coach's saved plan. */
+  applyTemplate: (templateId: string) => Promise<boolean>;
+  saveTip: (slot: RoutineSlot, tip: string, video: string) => Promise<boolean>;
+  saveClientNote: (slot: RoutineSlot, note: string) => Promise<boolean>;
+  readClientNote: (slot: RoutineSlot) => Promise<boolean>;
 };
 
 export const postWorkout = (payload: WorkoutPayload) =>
@@ -40,7 +45,7 @@ function sortSchedule(schedule: Schedule): Schedule {
 
 /** The weekly plan and everything that changes it. Pass a client's id to work on their plan as their coach. */
 export function useWorkoutPlan(clientId?: string) {
-  const [plan, setPlan] = useState<{ exercises: Exercise[]; days: ScheduleDay[] } | null>(null);
+  const [plan, setPlan] = useState<{ exercises: Exercise[]; days: ScheduleDay[]; coached: boolean } | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(0);
 
@@ -51,7 +56,7 @@ export function useWorkoutPlan(clientId?: string) {
       const data = await res.json();
       const schedules: Schedule[] = data.schedules ?? [];
       const active = schedules.find((s) => s.is_active) ?? schedules[0];
-      setPlan({ exercises: data.exercises ?? [], days: active ? sortSchedule(active).schedule_days : [] });
+      setPlan({ exercises: data.exercises ?? [], days: active ? sortSchedule(active).schedule_days : [], coached: Boolean(data.coached) });
       setError("");
     } catch {
       setError("Couldn't load the workout plan. Check your connection and try again.");
@@ -125,6 +130,10 @@ export function useWorkoutPlan(clientId?: string) {
     updateSet: (setId, patch) => void change({ action: "update_set", setId, patch }),
     deleteSet: async (slot, setId) => Boolean(await change({ action: "delete_set", slotId: slot.id, setId })),
     applyProgram: async (programId) => Boolean(await change({ action: "apply_program", programId, clientId })),
+    applyTemplate: async (templateId) => Boolean(await change({ action: "apply_template", templateId, clientId })),
+    saveTip: async (slot, tip, video) => Boolean(await change({ action: "slot_tip", slotId: slot.id, tip, video })),
+    saveClientNote: async (slot, note) => Boolean(await change({ action: "client_note", slotId: slot.id, note })),
+    readClientNote: async (slot) => Boolean(await change({ action: "read_client_note", slotId: slot.id })),
   };
 
   return { plan, error, load, actions, saving: pending > 0 };

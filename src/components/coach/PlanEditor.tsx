@@ -1,10 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import AboutClient from "@/components/coach/AboutClient";
+import ExerciseTip from "@/components/coach/ExerciseTip";
+import SavedPlans from "@/components/coach/SavedPlans";
 import ExerciseNameInput from "@/components/workout/ExerciseNameInput";
 import SavingNote from "@/components/workout/SavingNote";
 import Programs from "@/components/workout/Programs";
 import { LoadError } from "@/components/ui";
+import type { ClientAnswers } from "@/lib/clientAnswers";
+import { saveTemplate, toTemplate } from "@/lib/templates";
 import { useWorkoutPlan } from "@/lib/useWorkoutPlan";
 import { DAY_LABELS, SET_TYPES, SPLITS, setType, splitOf, type PrescribedSet, type SetType } from "@/lib/workoutLog";
 
@@ -14,9 +19,15 @@ const CELL =
   "w-full min-w-0 rounded-lg bg-field px-1.5 py-2.5 text-center text-base text-fg outline-none placeholder:text-muted/60 focus:ring-1 focus:ring-accent tabular-nums-ui sm:text-sm";
 
 /** A coach's view of one client's weekly plan. Every change saves straight away. */
-export default function PlanEditor({ clientId }: { clientId: string }) {
+export default function PlanEditor({ clientId, name: client, answers, startDay }: {
+  clientId: string;
+  name: string;
+  answers: ClientAnswers | null | undefined;
+  startDay?: number;
+}) {
   const { plan, error, load, saving, actions } = useWorkoutPlan(clientId);
-  const [dayIndex, setDayIndex] = useState(() => new Date().getDay());
+  const [dayIndex, setDayIndex] = useState(() => startDay ?? new Date().getDay());
+  const [tipFor, setTipFor] = useState("");
   const [adding, setAdding] = useState(false);
 
   if (!plan) return error ? <LoadError message={error} onRetry={() => void load()} /> : <p className="text-sm text-muted">Loading...</p>;
@@ -26,10 +37,12 @@ export default function PlanEditor({ clientId }: { clientId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <SavingNote show={saving} />
+      <AboutClient answers={answers} name={client} part="workout" />
       {error && <LoadError message={error} onRetry={() => void load()} />}
       <div className="grid grid-cols-7 gap-1">
         {DAY_LABELS.map((label, i) => {
-          const count = plan.days.find((d) => d.day_index === i)?.routine_slots.length ?? 0;
+          const slots = plan.days.find((d) => d.day_index === i)?.routine_slots ?? [];
+          const news = slots.some((s) => s.client_note_new);
           return (
             <button
               key={label}
@@ -42,7 +55,8 @@ export default function PlanEditor({ clientId }: { clientId: string }) {
               className={`cursor-pointer rounded-xl py-2.5 text-xs font-medium ${i === dayIndex ? "bg-panel text-fg" : "text-muted hover:text-fg"}`}
             >
               {label}
-              <span aria-hidden="true" className={`mx-auto mt-1.5 block h-1.5 w-1.5 rounded-full ${count ? "bg-accent" : "bg-field"}`} />
+              <span aria-hidden="true" className={`mx-auto mt-1.5 block h-1.5 w-1.5 rounded-full ${news ? "bg-amber-300" : slots.length ? "bg-accent" : "bg-field"}`} />
+              {news && <span className="sr-only">, new note</span>}
             </button>
           );
         })}
@@ -78,6 +92,7 @@ export default function PlanEditor({ clientId }: { clientId: string }) {
                   onSubmit={(next) => actions.changeExercise(slot, next)}
                   className="w-full rounded-lg bg-transparent py-1 text-lg font-semibold text-fg outline-none focus:bg-field focus:px-2"
                 />
+                <ExerciseTip slot={slot} name={name} client={client} actions={actions} open={tipFor === slot.id} onClose={() => setTipFor("")} />
                 <div aria-hidden="true" className={`${GRID} mb-1.5 mt-2 text-center text-[11px] text-muted`}>
                   <span>Set</span>
                   <span>Reps</span>
@@ -97,6 +112,9 @@ export default function PlanEditor({ clientId }: { clientId: string }) {
                 <div className="mt-2 flex gap-5 text-sm font-medium">
                   <button type="button" onClick={() => actions.addSet(slot, "WK")} className="cursor-pointer py-3">+ Set</button>
                   <button type="button" onClick={() => actions.addSet(slot, "D")} className="cursor-pointer py-3 text-accent">+ Drop set</button>
+                  <button type="button" aria-label={`Tip for ${name}`} onClick={() => setTipFor(slot.id)} className="cursor-pointer py-3 text-muted hover:text-fg">
+                    {slot.cue_override || slot.video_url ? "Edit tip" : "+ Tip"}
+                  </button>
                   <button
                     type="button"
                     aria-label={`Remove ${name}`}
@@ -135,6 +153,12 @@ export default function PlanEditor({ clientId }: { clientId: string }) {
           )}
         </>
       )}
+      <SavedPlans
+        kind="workout"
+        warning={`Use this plan for ${client}? It replaces every exercise in their current weekly plan. Finished workouts are kept.`}
+        onSave={plan.days.some((d) => d.routine_slots.length) ? (name) => saveTemplate("workout", name, toTemplate(plan.days, plan.exercises)) : null}
+        onUse={(saved) => actions.applyTemplate(saved.id)}
+      />
       <Programs isNew={false} onPick={actions.applyProgram} />
     </div>
   );

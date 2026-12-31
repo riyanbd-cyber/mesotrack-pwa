@@ -107,6 +107,7 @@ export default function WorkoutClient({ userId }: { userId: string }) {
             prevKey={`mesotrack_workout_prev_${userId}`}
             days={plan.days}
             exercises={plan.exercises}
+            coached={plan.coached}
             actions={actions}
             onSetDone={() => timer.current?.start()}
           />

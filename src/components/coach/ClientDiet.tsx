@@ -1,16 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import SavedPlans from "@/components/coach/SavedPlans";
 import DailyTarget from "@/components/DailyTarget";
 import DietSetup from "@/components/DietSetup";
 import FoodPicker, { targetNote } from "@/components/FoodPicker";
 import { CARD, Field, INPUT, PRIMARY } from "@/components/ui";
+import { avoids } from "@/lib/clientAnswers";
 import { sendDietPlan } from "@/lib/coach";
 import { dietPlan, foodLabel } from "@/lib/dietDay";
 import { addUp, bestFix, buildMeals, fitMeals, foodMacros, type MacroTargets, type PlanFood, type PlanMeal } from "@/lib/dietPlanEngine";
 import { DEFAULT_DIET_PROFILE, computeBodyStats, type DietProfile } from "@/lib/dietProfile";
 import { getDietValue, type CoachPlan } from "@/lib/dietStore";
 import { splitCalories, type DietGoal } from "@/lib/nutritionTargets";
+import { saveTemplate } from "@/lib/templates";
 
 const GOALS: { id: DietGoal; label: string }[] = [
   { id: "cut", label: "Lose fat" },
@@ -61,11 +64,13 @@ function current(data: Record<string, unknown>): Draft | null {
   };
 }
 
-export default function ClientDiet({ clientId, name, coachName, data, onSaved }: {
+export default function ClientDiet({ clientId, name, coachName, data, avoid, onSaved }: {
   clientId: string;
   name: string;
   coachName: string;
   data: Record<string, unknown>;
+  /** Foods the client said they don't eat. */
+  avoid: string;
   onSaved: () => Promise<void>;
 }) {
   const [draft, setDraft] = useState(() => readDraft(clientId));
@@ -92,17 +97,18 @@ export default function ClientDiet({ clientId, name, coachName, data, onSaved }:
   return (
     <Editor
       clientId={clientId} name={name} coachName={coachName} sent={getDietValue(data, "plan")} draft={shown}
-      changed={Boolean(draft)} onChange={change} onDiscard={() => change(null)} onSaved={onSaved}
+      avoid={avoid} changed={Boolean(draft)} onChange={change} onDiscard={() => change(null)} onSaved={onSaved}
     />
   );
 }
 
-function Editor({ clientId, name, coachName, sent, draft, changed, onChange, onDiscard, onSaved }: {
+function Editor({ clientId, name, coachName, sent, draft, avoid, changed, onChange, onDiscard, onSaved }: {
   clientId: string;
   name: string;
   coachName: string;
   sent: CoachPlan | null;
   draft: Draft;
+  avoid: string;
   changed: boolean;
   onChange: (next: Draft) => void;
   onDiscard: () => void;
@@ -111,6 +117,7 @@ function Editor({ clientId, name, coachName, sent, draft, changed, onChange, onD
   const [editing, setEditing] = useState<{ meal: string; item?: string } | null>(null);
   const [status, setStatus] = useState("");
   const { profile, meals } = draft;
+  const avoided = avoids(avoid);
   const targets = targetsOf(profile);
   const items = useMemo(() => meals.flatMap((m) => m.items), [meals]);
   const day = addUp(items.map(foodMacros));
@@ -234,6 +241,7 @@ function Editor({ clientId, name, coachName, sent, draft, changed, onChange, onD
                     <span className="block text-xs text-muted tabular-nums-ui">
                       {Math.round(m.kcal)} kcal · {Math.round(m.p)}P · {Math.round(m.c)}C · {Math.round(m.f)}F
                     </span>
+                    {avoided(it.name) && <span className="block text-xs text-amber-300">{name} doesn&apos;t eat this</span>}
                   </button>
                   <button
                     type="button" aria-label={`Remove ${it.name}`}
@@ -271,6 +279,15 @@ function Editor({ clientId, name, coachName, sent, draft, changed, onChange, onD
           + Add meal
         </button>
       )}
+      <SavedPlans
+        kind="diet"
+        warning={`Use this plan for ${name}? The portions are changed to fit their calories. They won't see it until you send it.`}
+        onSave={items.length ? (planName) => saveTemplate("diet", planName, { meals: meals.filter((m) => m.items.length) }) : null}
+        onUse={async (saved) => {
+          update({ meals: fitMeals(saved.data.meals, targets) });
+          return true;
+        }}
+      />
 
       <section className={`${CARD} flex flex-col gap-4`}>
         <Field label={`Note to ${name} (optional)`}>

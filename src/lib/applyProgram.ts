@@ -1,10 +1,24 @@
 import type { Program } from "@/data/programs";
 import type { createClient } from "@/lib/supabase/server";
+import type { PlanDay, WorkoutTemplate } from "@/lib/templates";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-/** Swaps a person's weekly plan for a ready-made one. The old plan is only removed once the new one is saved. */
-export async function applyProgram(supabase: Supabase, owner: string, program: Program): Promise<string | null> {
+/** A ready-made program in the same shape as a coach's saved plan. */
+export function programPlan(program: Program): WorkoutTemplate {
+  return {
+    days: Object.fromEntries(Object.entries(program.days).map(([index, day]): [string, PlanDay] => [index, {
+      title: `Day ${Number(index) + 1} — ${day.split}`,
+      type: "workout",
+      exercises: day.exercises.map(([name, muscle, count, min, max]) => ({
+        name, muscle, sets: Array.from({ length: count }, (_, i) => ({ type: "WK", min, max, rir: i === count - 1 ? 1 : 2 })),
+      })),
+    }])),
+  };
+}
+
+/** Swaps a person's weekly plan for another one. The old plan is only removed once the new one is saved. */
+export async function applyPlan(supabase: Supabase, owner: string, plan: WorkoutTemplate): Promise<string | null> {
   const { data: schedules, error } = await supabase
     .from("workout_schedules").select("id, is_active")
     .eq("user_id", owner).order("created_at", { ascending: false });
@@ -21,7 +35,7 @@ export async function applyProgram(supabase: Supabase, owner: string, program: P
   for (const e of known ?? []) {
     if (e.user_id === owner || e.user_id === null) ids.set(e.name.toLowerCase(), e.id);
   }
-  const wanted = new Map(Object.values(program.days).flatMap((d) => d.exercises).map(([name, muscle]) => [name, muscle]));
+  const wanted = new Map(Object.values(plan.days).flatMap((d) => d.exercises).map((e) => [e.name, e.muscle]));
   const missing = [...wanted].filter(([name]) => !ids.has(name.toLowerCase()));
   if (missing.length) {
     const { data: created, error: addErr } = await supabase.from("exercises").insert(
@@ -38,8 +52,9 @@ export async function applyProgram(supabase: Supabase, owner: string, program: P
   if (oldErr) return oldErr.message;
 
   const slots = days.flatMap((day) =>
-    (program.days[day.day_index]?.exercises ?? []).map(([name], i) => ({
-      schedule_day_id: day.id, exercise_id: ids.get(name.toLowerCase()), sort_order: i, rest_seconds: 150,
+    (plan.days[day.day_index]?.exercises ?? []).map((e, i) => ({
+      schedule_day_id: day.id, exercise_id: ids.get(e.name.toLowerCase()), sort_order: i, rest_seconds: 150,
+      cue_override: e.tip ?? null, video_url: e.video ?? null,
     }))
   );
   const { data: added, error: slotErr } = await supabase
@@ -52,10 +67,9 @@ export async function applyProgram(supabase: Supabase, owner: string, program: P
   };
   const sets = added.flatMap((slot) => {
     const day = days.find((d) => d.id === slot.schedule_day_id)!;
-    const [, , count, min, max] = program.days[day.day_index].exercises[slot.sort_order];
-    return Array.from({ length: count }, (_, i) => ({
-      routine_slot_id: slot.id, set_number: i + 1, set_type: "WK",
-      target_reps_min: min, target_reps_max: max, target_rir: i === count - 1 ? 1 : 2,
+    return plan.days[day.day_index].exercises[slot.sort_order].sets.map((s, i) => ({
+      routine_slot_id: slot.id, set_number: i + 1, set_type: s.type,
+      target_reps_min: s.min, target_reps_max: s.max, target_rir: s.rir,
     }));
   });
   const { error: setErr } = await supabase.from("prescribed_sets").insert(sets);
@@ -66,10 +80,10 @@ export async function applyProgram(supabase: Supabase, owner: string, program: P
     if (delErr) return undo(delErr.message);
   }
   const titles = await Promise.all(days.map((day) => {
-    const split = program.days[day.day_index]?.split;
+    const next = plan.days[day.day_index];
     return supabase.from("schedule_days").update({
-      title: split ? `Day ${day.day_index + 1} — ${split}` : "Rest & Recovery",
-      day_type: split ? "workout" : "rest",
+      title: next?.title ?? "Rest & Recovery",
+      day_type: next?.type ?? "rest",
     }).eq("id", day.id);
   }));
   return titles.find((t) => t.error)?.error?.message ?? null;

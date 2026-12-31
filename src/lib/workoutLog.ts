@@ -14,6 +14,12 @@ export type RoutineSlot = {
   id: string;
   exercise_id: string;
   sort_order: number;
+  /** The coach's tip for this exercise, and a video to watch. */
+  cue_override?: string | null;
+  video_url?: string | null;
+  /** What the client wrote back, and whether the coach has yet to read it. */
+  client_note?: string | null;
+  client_note_new?: boolean;
   prescribed_sets: PrescribedSet[];
 };
 export type ScheduleDay = {

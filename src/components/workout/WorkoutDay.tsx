@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import CoachNote from "@/components/workout/CoachNote";
 import ExerciseNameInput from "@/components/workout/ExerciseNameInput";
 import Programs from "@/components/workout/Programs";
 import WorkoutSummary from "@/components/workout/WorkoutSummary";
@@ -44,6 +45,7 @@ export default function WorkoutDay({
   prevKey,
   days,
   exercises,
+  coached,
   actions,
   onSetDone,
 }: {
@@ -51,6 +53,8 @@ export default function WorkoutDay({
   prevKey: string;
   days: ScheduleDay[];
   exercises: Exercise[];
+  /** Has a coach right now, who can read notes. */
+  coached: boolean;
   actions: WorkoutActions;
   onSetDone: () => void;
 }) {
@@ -58,6 +62,7 @@ export default function WorkoutDay({
   const [logs, setLogs] = useState<WeekLogs>(() => readJson(storageKey, {}));
   const [prev, setPrev] = useState<Record<string, PrevSet>>(() => readPrev(prevKey));
   const [adding, setAdding] = useState(false);
+  const [writing, setWriting] = useState("");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [summary, setSummary] = useState<{ dayId: string; bests: NewBest[]; streak: number } | null>(null);
@@ -234,13 +239,29 @@ export default function WorkoutDay({
             const name = exercises.find((e) => e.id === slot.exercise_id)?.name ?? "";
             return (
               <section key={slot.id} aria-label={name} className="rounded-2xl bg-panel px-4 pb-2 pt-4 sm:px-5">
-                <ExerciseNameInput
-                  key={name}
-                  name={name}
-                  listId={EXERCISE_LIST_ID}
-                  onSubmit={(next) => actions.changeExercise(slot, next)}
-                  className="w-full rounded-lg bg-transparent py-1 text-lg font-semibold text-fg outline-none focus:bg-field focus:px-2"
-                />
+                <div className="flex items-center gap-2">
+                  <ExerciseNameInput
+                    key={name}
+                    name={name}
+                    listId={EXERCISE_LIST_ID}
+                    onSubmit={(next) => actions.changeExercise(slot, next)}
+                    className="w-full min-w-0 rounded-lg bg-transparent py-1 text-lg font-semibold text-fg outline-none focus:bg-field focus:px-2"
+                  />
+                  {coached && (
+                    <button
+                      type="button"
+                      aria-label={`Tell your coach about ${name}`}
+                      aria-expanded={writing === slot.id}
+                      onClick={() => setWriting(writing === slot.id ? "" : slot.id)}
+                      className="-mr-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center text-muted hover:text-fg"
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5c-1.3 0-2.5-.3-3.5-.9L4 20l1.6-4.5A7.5 7.5 0 1 1 20 11.5Z" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+                <CoachNote slot={slot} name={name} actions={actions} open={writing === slot.id} onClose={() => setWriting("")} />
                 <div aria-hidden="true" className={`${SET_GRID} mt-3 text-center text-[11px] font-medium text-muted`}>
                   <span>Set</span>
                   <span>Kg</span>

@@ -4,13 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useCoach } from "@/components/coach/CoachArea";
 import InviteLink from "@/components/coach/InviteLink";
+import NeedsYou from "@/components/coach/NeedsYou";
 import PaymentCheck from "@/components/coach/PaymentCheck";
 import { CARD, INPUT, PRIMARY, SECONDARY } from "@/components/ui";
 import { answerRequest, daysAgo, isoDate, money, owedThisMonth, sum } from "@/lib/coach";
 import { mayCoach } from "@/lib/certificates";
 
 export default function CoachClientsPage() {
-  const { uid, page, clients, payments, claims, lastWorkouts, unread, toAnswer, certificate, reload } = useCoach();
+  const { uid, page, clients, payments, claims, lastWorkouts, unread, toAnswer, certificate, needs, reload } = useCoach();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -69,6 +70,8 @@ export default function CoachClientsPage() {
           </div>
         ))}
       </dl>
+
+      <NeedsYou needs={needs} />
 
       {requests.length > 0 && (
         <section>

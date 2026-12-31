@@ -2,7 +2,8 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import AboutClient from "@/components/coach/AboutClient";
 import ClientDiet from "@/components/coach/ClientDiet";
 import ClientFood from "@/components/coach/ClientFood";
 import CoachCheckIns from "@/components/coach/CoachCheckIns";
@@ -13,6 +14,8 @@ import { useCoach } from "@/components/coach/CoachArea";
 import PlanEditor from "@/components/coach/PlanEditor";
 import { LoadError, Pills } from "@/components/ui";
 import { getClientDiet, getProgress, type CoachLink } from "@/lib/coach";
+import { getAnswers, type ClientAnswers } from "@/lib/clientAnswers";
+import { hideNeed, readyMessage } from "@/lib/needsYou";
 import { useLoad } from "@/lib/useLoad";
 
 type Tab = "progress" | "workout" | "diet" | "chat" | "account";
@@ -39,7 +42,14 @@ export default function ClientPage() {
 
 function Client({ client }: { client: CoachLink }) {
   const { uid, unread, reload } = useCoach();
-  const [tab, setTab] = useState<Tab>(unread[client.id] ? "chat" : "progress");
+  // "Needs you today" opens the right place, with a message ready to send.
+  const params = useSearchParams();
+  const asked = TABS.find((t) => t.id === params.get("tab"))?.id;
+  const about = params.get("about");
+  const day = Number(params.get("day") ?? NaN);
+  const [tab, setTab] = useState<Tab>(asked ?? (unread[client.id] ? "chat" : "progress"));
+  const loadAnswers = useCallback(() => getAnswers(client.id), [client.id]);
+  const { data: answers } = useLoad(loadAnswers);
 
   return (
     <>
@@ -54,9 +64,14 @@ function Client({ client }: { client: CoachLink }) {
           <Progress clientId={client.client_id} />
         </div>
       )}
-      {tab === "workout" && <PlanEditor clientId={client.client_id} />}
-      {tab === "diet" && <Diet client={client} />}
-      {tab === "chat" && <Chat linkId={client.id} uid={uid} name={client.client_name} />}
+      {tab === "workout" && <PlanEditor clientId={client.client_id} name={client.client_name} answers={answers} startDay={day >= 0 && day <= 6 ? day : undefined} />}
+      {tab === "diet" && <Diet client={client} answers={answers} />}
+      {tab === "chat" && (
+        <Chat
+          linkId={client.id} uid={uid} name={client.client_name} start={readyMessage(about, client.client_name)}
+          onSent={() => about && hideNeed(`${client.id}:${about}:`)}
+        />
+      )}
       {tab === "account" && (
         <div className="flex flex-col gap-8">
           <ClientPayments client={client} />
@@ -74,7 +89,7 @@ function Progress({ clientId }: { clientId: string }) {
   return <ProgressView {...data} />;
 }
 
-function Diet({ client }: { client: CoachLink }) {
+function Diet({ client, answers }: { client: CoachLink; answers: ClientAnswers | null | undefined }) {
   const { page } = useCoach();
   const clientId = client.client_id;
   const load = useCallback(() => getClientDiet(clientId), [clientId]);
@@ -82,8 +97,9 @@ function Diet({ client }: { client: CoachLink }) {
   if (!data) return error ? <LoadError message={error} onRetry={() => void reload()} /> : <p className="text-sm text-muted">Loading...</p>;
   return (
     <div className="flex flex-col gap-8">
+      <AboutClient answers={answers} name={client.client_name} part="diet" />
       <ClientFood data={data} />
-      <ClientDiet clientId={clientId} name={client.client_name} coachName={page.name} data={data} onSaved={reload} />
+      <ClientDiet clientId={clientId} name={client.client_name} coachName={page.name} data={data} avoid={answers?.avoid_foods ?? ""} onSaved={reload} />
     </div>
   );
 }

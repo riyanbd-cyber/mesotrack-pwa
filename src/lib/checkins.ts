@@ -59,6 +59,20 @@ export async function seeCheckInReplies(linkId: string) {
   check(await db().rpc("see_checkin_replies", { p_link: linkId }));
 }
 
+/** Pain written in a client's latest check-in, while it has no reply. "No" and the like don't count. */
+export async function getUnansweredPain(linkIds: string[]): Promise<Pick<CheckIn, "id" | "link_id" | "pain">[]> {
+  const rows = check<Pick<CheckIn, "id" | "link_id" | "pain" | "replied_at">[]>(
+    await db().from("coach_checkins").select("id, link_id, pain, replied_at").in("link_id", linkIds)
+      .order("created_at", { ascending: false }).limit(1000)
+  );
+  const seen = new Set<string>();
+  return rows.filter((r) => {
+    if (seen.has(r.link_id)) return false;
+    seen.add(r.link_id);
+    return !r.replied_at && r.pain.trim() !== "" && !/^(no|none|nope|nothing|nil|na|n\/a|not? pain|not really|all good|-+|0)\W*$/i.test(r.pain.trim());
+  });
+}
+
 /** For a coach: which clients' latest check-in has no reply. For a client: whether a reply is waiting. */
 export async function getCheckInNews(uid: string): Promise<{ toAnswer: string[]; reply: boolean }> {
   type Row = Pick<CheckIn, "link_id" | "replied_at" | "reply_seen_at"> & { client_id: string };

@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import { PROGRAMS } from '@/data/programs';
-import { applyProgram } from '@/lib/applyProgram';
+import { applyPlan, programPlan } from '@/lib/applyProgram';
 import { createClient } from '@/lib/supabase/server';
+import type { WorkoutTemplate } from '@/lib/templates';
 
 const FETCH_SELECT = `
   id, name, is_active,
   schedule_days (
     id, schedule_id, day_index, day_type, title, notes,
     routine_slots (
-      id, schedule_day_id, exercise_id, sort_order, rest_seconds, cue_override,
+      id, schedule_day_id, exercise_id, sort_order, rest_seconds, cue_override, video_url, client_note, client_note_new,
       prescribed_sets (
         id, routine_slot_id, set_number, set_type, target_reps_min, target_reps_max, target_load, target_rir
       )
@@ -34,11 +35,12 @@ export async function GET(req: Request) {
 
   // All at once: each trip to the database adds a noticeable wait.
   const wanted = new URL(req.url).searchParams.get('client') || user.id;
-  const [owner, { data: allExercises, error: exErr }, { data: clients }, { data: found, error: scErr }] = await Promise.all([
+  const [owner, { data: allExercises, error: exErr }, { data: clients }, { data: found, error: scErr }, { data: myCoach }] = await Promise.all([
     planOwner(supabase, user.id, wanted),
     supabase.from('exercises').select('*').order('name'),
     supabase.from('coach_clients').select('client_id').eq('coach_id', user.id),
     supabase.from('workout_schedules').select(FETCH_SELECT).eq('user_id', wanted).order('created_at', { ascending: false }),
+    supabase.from('coach_clients').select('id').eq('client_id', user.id).eq('status', 'active').limit(1),
   ]);
   if (!owner) return NextResponse.json({ error: 'Not your client' }, { status: 403 });
   if (exErr) return NextResponse.json({ error: exErr.message }, { status: 400 });
@@ -95,7 +97,7 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({ userId: user.id, exercises: exercises ?? [], schedules: schedules ?? [] });
+  return NextResponse.json({ userId: user.id, exercises: exercises ?? [], schedules: schedules ?? [], coached: Boolean(myCoach?.length) });
 }
 
 export async function POST(req: Request) {
@@ -167,7 +169,10 @@ export async function POST(req: Request) {
 
 
   if (body.action === 'swap_exercise') {
-    const { error } = await supabase.from('routine_slots').update({ exercise_id: body.exerciseId }).eq('id', body.slotId);
+    const { error } = await supabase.from('routine_slots').update({
+      // Notes are about the exercise that was here before.
+      exercise_id: body.exerciseId, cue_override: null, video_url: null, client_note: null, client_note_new: false,
+    }).eq('id', body.slotId);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
@@ -262,8 +267,31 @@ export async function POST(req: Request) {
     if (!owner) return NextResponse.json({ error: 'Not your client' }, { status: 403 });
     const program = PROGRAMS.find((p) => p.id === body.programId);
     if (!program) return NextResponse.json({ error: 'Unknown program' }, { status: 400 });
-    const problem = await applyProgram(supabase, owner, program);
+    const problem = await applyPlan(supabase, owner, programPlan(program));
     if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+    return NextResponse.json({ ok: true });
+  }
+  if (body.action === 'apply_template') {
+    const owner = await planOwner(supabase, user.id, body.clientId);
+    if (!owner) return NextResponse.json({ error: 'Not your client' }, { status: 403 });
+    const { data: saved } = await supabase
+      .from('coach_templates').select('data').eq('id', body.templateId).eq('coach_id', user.id).eq('kind', 'workout').maybeSingle();
+    const plan = saved?.data as WorkoutTemplate | undefined;
+    if (!plan?.days) return NextResponse.json({ error: 'Unknown plan' }, { status: 400 });
+    const problem = await applyPlan(supabase, owner, plan);
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+    return NextResponse.json({ ok: true });
+  }
+  if (['slot_tip', 'client_note', 'read_client_note'].includes(body.action)) {
+    const text = (value: unknown, max: number) => String(value ?? '').trim().slice(0, max) || null;
+    const note = text(body.note, 500);
+    const patch =
+      body.action === 'slot_tip' ? { cue_override: text(body.tip, 500), video_url: text(body.video, 300) }
+      : body.action === 'client_note' ? { client_note: note, client_note_new: Boolean(note) }
+      : { client_note_new: false };
+    // Nothing comes back when the exercise isn't theirs to change, or was removed.
+    const { data: changed, error } = await supabase.from('routine_slots').update(patch).eq('id', body.slotId).select('id');
+    if (error || !changed?.length) return NextResponse.json({ error: error?.message ?? 'Not found' }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
   if (body.action === 'save_session') {
