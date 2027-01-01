@@ -150,7 +150,7 @@ export default function PoseCamera({ sides, onPicture, onClose }: { sides: Side[
 
   const running = left !== null;
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Take your check-in pictures" className="fixed inset-0 z-50 flex flex-col bg-black text-fg">
+    <div data-theme="dark" role="dialog" aria-modal="true" aria-label="Take your check-in pictures" className="fixed inset-0 z-50 flex flex-col bg-black text-fg">
       <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <button type="button" autoFocus onClick={onClose} className="-ml-2 cursor-pointer p-2 text-sm text-muted hover:text-fg">Close</button>
         <ol aria-label={`Picture ${at + 1} of ${sides.length}`} className="flex gap-1.5">

@@ -61,7 +61,7 @@ function List<K extends TemplateKind>({ kind, warning, onSave, onUse, onClose }:
                   <button
                     type="button" aria-label={`Use ${plan.name}`} disabled={Boolean(busy)}
                     onClick={() => window.confirm(warning) && void run(plan.id, async () => ((await onUse(plan)) ? `${plan.name} is in.` : "Couldn't use that plan. Try again."))}
-                    className="shrink-0 cursor-pointer rounded-xl bg-field px-4 py-2.5 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
+                    className="shrink-0 cursor-pointer rounded-xl bg-field px-4 py-2.5 text-sm font-semibold hover:bg-fg/10 disabled:opacity-40"
                   >
                     {busy === plan.id ? "Adding..." : "Use"}
                   </button>

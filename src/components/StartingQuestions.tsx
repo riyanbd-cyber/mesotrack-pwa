@@ -92,7 +92,7 @@ function Choice<T extends string | number>({ label, options, value, onChange }: 
         {options.map(([id, text]) => (
           <button
             key={id} type="button" aria-pressed={id === value} onClick={() => onChange(id)}
-            className={`cursor-pointer rounded-full py-2.5 ${options.length === 7 ? "" : "px-3"} text-sm font-medium ${id === value ? "bg-accent text-ink" : "bg-field hover:bg-white/10"}`}
+            className={`cursor-pointer rounded-full py-2.5 ${options.length === 7 ? "" : "px-3"} text-sm font-medium ${id === value ? "bg-accent text-ink" : "bg-field hover:bg-fg/10"}`}
           >
             {text}
           </button>

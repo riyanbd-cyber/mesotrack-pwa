@@ -72,7 +72,7 @@ export default function LineChart({ title, points, unit }: { title: string; poin
           {ticks.map((t) => (
             <span key={t} className="absolute inset-x-0 h-px bg-line" style={{ top: `${y(t)}%` }} />
           ))}
-          {active !== null && <span className="absolute inset-y-0 w-px bg-white/30" style={{ left: `${x(index)}%` }} />}
+          {active !== null && <span className="absolute inset-y-0 w-px bg-fg/30" style={{ left: `${x(index)}%` }} />}
           <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
             <polyline
               points={line} fill="none" stroke="var(--color-accent)" strokeWidth="2"

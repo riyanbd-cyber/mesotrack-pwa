@@ -131,7 +131,7 @@ export default function CertificateForm() {
               <Field label={WORDS[kind].photo}>
                 <input
                   key={kind} type="file" accept="image/*" onChange={(e) => void pick(e.target.files?.[0])}
-                  className={`${INPUT} file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-sm file:text-fg`}
+                  className={`${INPUT} file:mr-3 file:rounded-lg file:border-0 file:bg-fg/10 file:px-3 file:py-1.5 file:text-sm file:text-fg`}
                 />
               </Field>
               {photo && (

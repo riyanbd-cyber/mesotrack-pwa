@@ -44,7 +44,7 @@ export default function DeleteAccountPage() {
         <button
           type="submit"
           disabled={typed.trim().toLowerCase() !== "delete" || status === "deleting"}
-          className="cursor-pointer rounded-xl bg-rose-500 px-5 py-3 text-sm font-semibold text-white disabled:cursor-default disabled:opacity-40"
+          className="cursor-pointer rounded-xl bg-rose-600 px-5 py-3 text-sm font-semibold text-white disabled:cursor-default disabled:opacity-40"
         >
           {status === "deleting" ? "Deleting..." : "Delete my account for good"}
         </button>

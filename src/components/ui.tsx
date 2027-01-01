@@ -5,7 +5,7 @@ export const INPUT =
 export const PRIMARY =
   "cursor-pointer rounded-xl bg-accent px-5 py-3 text-center text-sm font-semibold text-ink transition hover:brightness-110 disabled:cursor-default disabled:opacity-40";
 export const SECONDARY =
-  "cursor-pointer rounded-xl bg-field px-5 py-3 text-center text-sm font-semibold text-fg transition hover:bg-white/10 disabled:opacity-40";
+  "cursor-pointer rounded-xl bg-field px-5 py-3 text-center text-sm font-semibold text-fg transition hover:bg-fg/10 disabled:opacity-40";
 export const CARD = "rounded-2xl bg-panel p-5";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {

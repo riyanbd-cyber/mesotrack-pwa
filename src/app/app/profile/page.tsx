@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import InstallApp from '@/components/InstallApp';
+import ThemePicker from '@/components/ThemePicker';
 import { CONTACT_EMAIL } from '@/lib/contact';
 import { createClient } from '@/lib/supabase/server';
 
@@ -41,6 +42,7 @@ async function Profile() {
           </Link>
         ))}
       </div>
+      <ThemePicker className="mt-6" />
       <InstallApp className="mt-6" />
       <a href="/api/account/export" download className="mt-6 block rounded-2xl bg-panel px-5 py-4 text-sm font-medium">
         Download my data

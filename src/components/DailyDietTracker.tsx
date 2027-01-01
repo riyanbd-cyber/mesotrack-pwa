@@ -217,7 +217,7 @@ export function DailyDietTracker({
                     <span
                       aria-hidden="true"
                       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
-                        checked ? "border-accent bg-accent text-ink" : "border-white/30 text-transparent"
+                        checked ? "border-accent bg-accent text-ink" : "border-fg/40 text-transparent"
                       }`}
                     >
                       ✓

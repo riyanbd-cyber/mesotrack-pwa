@@ -86,7 +86,7 @@ function AuthForm() {
             type="button"
             disabled={loading}
             onClick={() => void withGoogle()}
-            className="flex cursor-pointer items-center justify-center gap-3 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#1f1f1f] hover:bg-white/90 disabled:opacity-60"
+            className="flex cursor-pointer items-center justify-center gap-3 rounded-xl border border-line bg-white px-5 py-3 text-sm font-semibold text-[#1f1f1f] hover:bg-white/90 disabled:opacity-60"
           >
             <GoogleLogo />
             Continue with Google

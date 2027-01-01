@@ -102,7 +102,7 @@ export default function FoodPicker({ old, day, eaten = [], targets, actions, onC
     amount(String(Math.max(5, picked.grams + way * by)));
   };
   const unit = picked && foods.find((f) => f.name === picked.name)?.units.find((u) => u.label !== "ml");
-  const round = "h-11 w-11 shrink-0 cursor-pointer rounded-full bg-field text-xl font-medium hover:bg-white/10";
+  const round = "h-11 w-11 shrink-0 cursor-pointer rounded-full bg-field text-xl font-medium hover:bg-fg/10";
 
   return (
     <Sheet

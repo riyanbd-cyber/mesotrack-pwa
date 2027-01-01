@@ -40,7 +40,7 @@ export default function Programs({ isNew, onPick }: { isNew: boolean; onPick: (i
                 setBusy("");
                 if (ok) setOpen(false);
               }}
-              className="shrink-0 cursor-pointer rounded-xl bg-field px-4 py-2.5 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
+              className="shrink-0 cursor-pointer rounded-xl bg-field px-4 py-2.5 text-sm font-semibold hover:bg-fg/10 disabled:opacity-40"
             >
               {busy === p.id ? "Adding..." : "Use"}
             </button>

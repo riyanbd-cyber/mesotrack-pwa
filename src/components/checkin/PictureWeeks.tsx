@@ -75,9 +75,9 @@ export default function PictureWeeks({ load, empty, canDelete = false }: { load:
                             <img src={src} alt={`${SIDE_NAME[side]}, week ${week}`} loading="lazy" className="h-full w-full object-cover" />
                           </button>
                         ) : (
-                          <BodyOutline side={side} className="h-full w-full text-white/10" />
+                          <BodyOutline side={side} className="h-full w-full text-fg/15" />
                         )}
-                        <span aria-hidden="true" className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px]">{SIDE_NAME[side]}</span>
+                        <span aria-hidden="true" className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] text-white">{SIDE_NAME[side]}</span>
                       </div>
                     </td>
                   );
@@ -125,7 +125,7 @@ function Viewer({ weeks, start, side, link, onClose, onDelete }: {
 
   return (
     <dialog
-      ref={dialog} aria-label={`${SIDE_NAME[side]}, week by week`} onClose={onClose}
+      ref={dialog} data-theme="dark" aria-label={`${SIDE_NAME[side]}, week by week`} onClose={onClose}
       onKeyDown={(e) => { if (e.key === "ArrowLeft") go(at - 1); if (e.key === "ArrowRight") go(at + 1); }}
       className="m-0 h-dvh max-h-none w-screen max-w-none bg-black text-fg"
     >

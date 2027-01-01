@@ -268,7 +268,7 @@ export function RhythmAdaptationCard() {
         <button
           type="button"
           onClick={() => setActiveRule("window")}
-          className="group rounded-xl border border-line bg-field p-3 text-left transition hover:border-white/20 active:scale-[0.99] cursor-pointer"
+          className="group rounded-xl border border-line bg-field p-3 text-left transition hover:border-fg/20 active:scale-[0.99] cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-[10px] uppercase tracking-wider text-muted">Meal Window</p>
@@ -282,7 +282,7 @@ export function RhythmAdaptationCard() {
         <button
           type="button"
           onClick={() => setActiveRule("carbNote")}
-          className="group rounded-xl border border-line bg-field p-3 text-left transition hover:border-white/20 active:scale-[0.99] cursor-pointer"
+          className="group rounded-xl border border-line bg-field p-3 text-left transition hover:border-fg/20 active:scale-[0.99] cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-[10px] uppercase tracking-wider text-muted">Carb &amp; Protein Rule</p>
@@ -337,7 +337,7 @@ export function RhythmAdaptationCard() {
                 type="button"
                 onClick={() => setActiveRule(null)}
                 aria-label="Close"
-                className="rounded-full border border-line bg-field px-2.5 py-1 text-xs font-semibold text-muted transition hover:bg-white/5 hover:text-fg cursor-pointer"
+                className="rounded-full border border-line bg-field px-2.5 py-1 text-xs font-semibold text-muted transition hover:bg-fg/5 hover:text-fg cursor-pointer"
               >
                 ✕
               </button>

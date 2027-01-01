@@ -53,7 +53,7 @@ export default function DailyTarget({ profile, forClient, onChange }: {
       if (e.target.value && inRange(key, value)) change(key, value);
     },
   });
-  const round = "h-11 w-11 shrink-0 cursor-pointer rounded-full bg-field text-xl font-medium hover:bg-white/10";
+  const round = "h-11 w-11 shrink-0 cursor-pointer rounded-full bg-field text-xl font-medium hover:bg-fg/10";
 
   return (
     <div role="group" aria-label="Daily target">

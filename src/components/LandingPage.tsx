@@ -16,7 +16,8 @@ const SETS = [
 
 export default function LandingPage() {
   return (
-    <div className="isolate mx-auto max-w-5xl overflow-x-clip px-5">
+    <div className="isolate overflow-x-clip">
+    <div className="mx-auto max-w-5xl px-5">
       <header className="flex h-16 items-center justify-between">
         <Logo />
         <Link href="/auth?mode=login" className="py-2 text-sm font-medium text-muted hover:text-fg">Sign in</Link>
@@ -70,6 +71,7 @@ export default function LandingPage() {
           <Link href="/terms" className="py-1 hover:text-fg">Terms</Link>
         </nav>
       </footer>
+    </div>
     </div>
   );
 }

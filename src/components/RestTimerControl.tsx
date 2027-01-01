@@ -252,7 +252,7 @@ export function RestTimerControl({ ref, defaultSeconds = 150 }: { ref?: Ref<Rest
               className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                 repeatRing
                   ? "border-accent bg-accent text-ink"
-                  : "border-white/30 bg-transparent text-transparent"
+                  : "border-fg/40 bg-transparent text-transparent"
               }`}
             >
               <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5">
