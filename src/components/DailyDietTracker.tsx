@@ -5,11 +5,14 @@ import { useMemo, useState } from "react";
 
 import FoodLog, { howMuch } from "@/components/FoodLog";
 import FoodPicker, { targetNote } from "@/components/FoodPicker";
-import PlateSheet, { EXTRA } from "@/components/PlateSheet";
+import FoodAsked from "@/components/FoodAsked";
+import PlateSheet from "@/components/PlateSheet";
 import { QUICK, SECONDARY } from "@/components/ui";
 import { asEaten, dayBefore, dayOf, dayView, foodLabel } from "@/lib/dietDay";
 import { addUp, type DietPlanSnapshot, type Fix, type PlanFood, type PlanItem } from "@/lib/dietPlanEngine";
 import { fitRest, mealNow } from "@/lib/fitDay";
+import { EXTRA, sendFoodRequest } from "@/lib/foodRequests";
+import type { AskCoach } from "@/lib/useFoodRequests";
 import { USUAL_KEY, dayFits, getDietValue, setDietValue, type DietDay, type DietSnapshot, type ExtraFood, type Swap, type Swaps } from "@/lib/dietStore";
 
 // Day 1 is Sunday, the same week start as the workout tracker.
@@ -49,6 +52,7 @@ export function DailyDietTracker({
   plan,
   locked,
   coached,
+  ask,
   waterL,
   data,
 }: {
@@ -59,6 +63,8 @@ export function DailyDietTracker({
   locked: boolean;
   /** With a coach, nothing in the plan changes by itself: what was eaten goes under Other food. */
   coached: boolean;
+  /** Sends food outside the plan to the coach. Empty when that can't be done now. */
+  ask: AskCoach | null;
   waterL: string;
   data: DietSnapshot["data"];
 }) {
@@ -72,6 +78,8 @@ export function DailyDietTracker({
   const today = dayOf(data, week, selectedDay);
   const updateDay = (patch: DietDay) => setDietValue(`day:${week}:${selectedDay}`, { ...today, ...patch });
   const isToday = selectedDay === new Date().getDay() + 1;
+  const asking = isToday ? ask : null;
+  const requests = (ask?.requests ?? []).filter((r) => r.week === week && r.day === selectedDay);
 
   /** Saves what was eaten outside the plan, and fits the rest of today to it. False when the day is full. */
   function eat(patch: Pick<DietDay, "plates" | "extra" | "eaten" | "ate" | "keep">): boolean {
@@ -264,21 +272,25 @@ export function DailyDietTracker({
         <button
           type="button"
           onClick={() => {
-            const at = coached || locked ? undefined : plan.meals[mealNow(plan.meals, hourNow())];
+            const at = (coached || locked) && !asking ? undefined : plan.meals[mealNow(plan.meals, hourNow())];
             setPlate({ meal: at?.id ?? EXTRA });
           }}
           className={`${SECONDARY} mt-5 w-full`}
         >
-          + Add what I ate
+          {asking ? "+ Food outside my plan" : "+ Add what I ate"}
         </button>
       </section>
+
+      {ask && requests.map((r) => (
+        <FoodAsked key={r.id} request={r} coach={ask.name} onChanged={ask.reload} day={today} onDay={(next) => setDietValue(`day:${week}:${selectedDay}`, next)} />
+      ))}
 
       {(fitted.length > 0 || couldFit || (!coached && !locked && offPlan && isToday && over > 100)) && (
         <section aria-label="The rest of today" role="status" className="rounded-2xl bg-panel p-5 text-sm">
           {fitted.length > 0 && (
             <>
-              <p className="font-semibold">{smaller ? "The rest of today is smaller" : "The rest of today is bigger"}</p>
-              <p className="mt-1 text-muted">We fitted it to what you ate.{smaller && " Your protein stays."}</p>
+              <p className="font-semibold">{coached ? `${ask?.name ?? "Your coach"} changed the rest of today` : smaller ? "The rest of today is smaller" : "The rest of today is bigger"}</p>
+              {!coached && <p className="mt-1 text-muted">We fitted it to what you ate.{smaller && " Your protein stays."}</p>}
               <ul className="mt-3 flex flex-col gap-1.5">
                 {fitted.map(({ meal, it }) => (
                   <li key={it.id} className="flex justify-between gap-4">
@@ -289,12 +301,12 @@ export function DailyDietTracker({
               </ul>
             </>
           )}
-          {over > 100 && (
+          {over > 100 && !coached && (
             <p className={fitted.length > 0 ? "mt-3 text-muted" : "text-muted"}>
               Today {fitted.length > 0 ? "is still" : "is"} about {(Math.round(over / 10) * 10).toLocaleString()} kcal over your target. That&apos;s OK. Tomorrow is your normal plan again.
             </p>
           )}
-          {fitted.length > 0 && (
+          {fitted.length > 0 && !coached && (
             <button type="button" onClick={() => updateDay({ fit: {}, keep: true })} className="mt-3 min-h-11 cursor-pointer font-medium text-accent">
               Undo, keep my normal meals
             </button>
@@ -331,7 +343,7 @@ export function DailyDietTracker({
                 <span className="text-xs text-muted tabular-nums-ui">{Math.round(addUp(meal.plate).kcal).toLocaleString()} kcal</span>
               </div>
               <div className="rounded-2xl bg-panel px-4 py-3">
-                <p className="text-xs font-medium text-accent">✓ What you ate</p>
+                <p className="text-xs font-medium text-accent">{coached && requests.some((r) => r.meal === meal.id && r.status === "yes" && !r.ate) ? `✓ ${ask?.name} said yes` : "✓ What you ate"}</p>
                 <ul className="mt-1">
                   {meal.plate.map((food, i) => (
                     <li key={i} className="py-2 text-sm">
@@ -342,10 +354,10 @@ export function DailyDietTracker({
                     </li>
                   ))}
                 </ul>
-                <div className="flex gap-5 text-sm font-medium">
+                {!coached && <div className="flex gap-5 text-sm font-medium">
                   <button type="button" aria-label={`Change ${meal.title}`} onClick={() => setPlate({ meal: meal.id, saved: meal.plate })} className="min-h-11 cursor-pointer text-accent">Change</button>
                   <button type="button" aria-label={`Remove this and use the planned ${meal.title}`} onClick={() => dropPlate(meal.id)} className="min-h-11 cursor-pointer text-muted hover:text-fg">Use the plan again</button>
-                </div>
+                </div>}
               </div>
             </section>
           );
@@ -414,9 +426,9 @@ export function DailyDietTracker({
                 ✓ {sameAs}
               </button>
             )}
-            {!coached && !locked && !meal.items.every((it) => it.eaten) && (
-              <button type="button" aria-label={`${meal.title}: I ate something else`} onClick={() => setPlate({ meal: meal.id })} className="min-h-11 cursor-pointer px-1 text-sm font-medium text-muted hover:text-fg">
-                I ate something else
+            {((!coached && !locked) || asking) && !meal.items.every((it) => it.eaten) && (
+              <button type="button" aria-label={`${meal.title}: ${asking ? "ask for" : "I ate"} something else`} onClick={() => setPlate({ meal: meal.id })} className="min-h-11 cursor-pointer px-1 text-sm font-medium text-muted hover:text-fg">
+                {asking ? "Ask for something else" : "I ate something else"}
               </button>
             )}
           </div>
@@ -441,7 +453,22 @@ export function DailyDietTracker({
         </section>
       )}
 
-      <FoodLog
+      {asking ? extra.length > 0 && (
+        <section>
+          <h2 className="mb-2 px-1 text-base font-semibold">Extra food</h2>
+          <ul className="divide-y divide-line rounded-2xl bg-panel">
+            {extra.map((food, i) => (
+              <li key={i} className="flex items-center justify-between gap-3 py-3 pl-4 pr-2 text-sm">
+                <span className="min-w-0">
+                  {food.name}
+                  <span className="block text-xs text-muted tabular-nums-ui">{howMuch(food) && `${howMuch(food)} · `}{food.kcal} kcal</span>
+                </span>
+                <button type="button" aria-label={`Remove ${food.name}`} onClick={() => eat({ extra: extra.filter((_, at) => at !== i) })} className="h-10 w-10 shrink-0 cursor-pointer text-lg text-muted hover:text-rose-300">×</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : <FoodLog
         key={`${week}:${selectedDay}`}
         open={adding}
         setOpen={setAdding}
@@ -454,15 +481,26 @@ export function DailyDietTracker({
         planned={allItems.filter((it) => !it.eaten).map((it) => ({ id: it.id, label: it.label }))}
         onChange={(next) => eat({ extra: next })}
         onInstead={(id, food) => setEaten({ [id]: food })}
-      />
+      />}
 
       {full && <p role="alert" className="text-sm text-rose-300">This day is full. Remove some food first.</p>}
 
       {plate && (
         <PlateSheet
-          meals={coached || locked ? [] : plan.meals.map((m) => ({ id: m.id, title: m.title, hasPlate: Boolean(today.plates?.[m.id]) }))}
+          meals={(coached || locked) && !asking ? [] : plan.meals.map((m) => ({ id: m.id, title: m.title, hasPlate: Boolean(today.plates?.[m.id]) }))}
           startAt={plate.meal}
           saved={plate.saved}
+          coach={asking?.name}
+          onAsk={async ({ place, foods, ate, note: text, photo }) => {
+            if (!asking) return "Please try again.";
+            try {
+              await sendFoodRequest({ linkId: asking.linkId, week, day: selectedDay, meal: place, title: plan.meals.find((m) => m.id === place)?.title.split(" / ")[0] ?? "Extra", foods, ate, note: text, photo });
+            } catch (e) {
+              return e instanceof Error ? e.message : "That didn't work. Try again.";
+            }
+            setPlate(null);
+            await asking.reload();
+          }}
           usual={getDietValue(data, USUAL_KEY)?.usual ?? []}
           onSave={(place, foods) => savePlate(place, foods, Boolean(plate.saved))}
           onClose={() => setPlate(null)}

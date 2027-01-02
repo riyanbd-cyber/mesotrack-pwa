@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CARD, Field, INPUT } from "@/components/ui";
 import { deleteAllPictures } from "@/lib/checkinPictures";
+import { deleteAllFoodPhotos } from "@/lib/foodRequests";
 import { deleteMyAccount, getUserId } from "@/lib/coach";
 import { createClient } from "@/lib/supabase/client";
 
@@ -16,7 +17,7 @@ export default function DeleteAccountPage() {
     setStatus("deleting");
     try {
       const uid = await getUserId();
-      if (uid) await deleteAllPictures(uid);
+      if (uid) await Promise.all([deleteAllPictures(uid), deleteAllFoodPhotos(uid)]);
       await deleteMyAccount();
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "That didn't work.");

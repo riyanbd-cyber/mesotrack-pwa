@@ -7,6 +7,7 @@ import Logo from '@/components/Logo';
 import { hasCallNews } from '@/lib/calls';
 import { hasCheckInNews } from '@/lib/checkins';
 import { hasCoachNews } from '@/lib/coach';
+import { getFoodNews } from '@/lib/foodRequests';
 import '@/lib/install';
 
 const TABS = [
@@ -51,14 +52,15 @@ const TABS = [
 /** Shared frame for every app page: menu on top (desktop) or at the bottom (phone). */
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [news, setNews] = useState(false);
+  const [news, setNews] = useState<string[]>([]);
   useEffect(() => {
     let current = true;
     const quiet = () => false;
     const look = () => {
       if (document.visibilityState !== 'visible') return;
-      void Promise.all([hasCoachNews().catch(quiet), hasCheckInNews().catch(quiet), hasCallNews().catch(quiet)])
-        .then((yes) => current && setNews(yes.some(Boolean)));
+      const food = getFoodNews().catch(() => ({ coach: false, client: false }));
+      void Promise.all([food, hasCoachNews().catch(quiet), hasCheckInNews().catch(quiet), hasCallNews().catch(quiet)])
+        .then(([{ coach, client }, ...yes]) => current && setNews([...(coach || yes.some(Boolean) ? ['Coach'] : []), ...(client ? ['Diet'] : [])]));
     };
     look();
     // Also when coming back to the app, and every 2 minutes while it's open.
@@ -91,7 +93,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                   }`}
                 >
                   {tab.label}
-                  {news && !active && tab.label === 'Coach' && <Dot />}
+                  {news.includes(tab.label) && !active && <Dot />}
                 </Link>
               );
             })}
@@ -129,7 +131,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 {tab.icon}
               </svg>
               {tab.label}
-              {news && !active && tab.label === 'Coach' && <Dot />}
+              {news.includes(tab.label) && !active && <Dot />}
             </Link>
           );
         })}

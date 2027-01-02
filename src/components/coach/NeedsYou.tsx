@@ -22,10 +22,10 @@ export default function NeedsYou({ needs }: { needs: Need[] }) {
                 {theirs.map((n) => (
                   <li key={n.id} className="flex items-center text-sm">
                     <Link href={n.href} className="min-w-0 flex-1 py-2">
-                      <span className={`break-words ${n.kind === "pain" ? "text-amber-300" : "text-muted"}`}>{n.text}</span>{" "}
-                      <span className="whitespace-nowrap font-medium text-accent">{n.kind === "workout" || n.kind === "protein" ? "Message" : "Look"}</span>
+                      <span className={`break-words ${n.kind === "pain" || n.kind === "food" ? "text-amber-300" : "text-muted"}`}>{n.text}</span>{" "}
+                      <span className="whitespace-nowrap font-medium text-accent">{n.kind === "food" ? "Answer" : n.kind === "workout" || n.kind === "protein" ? "Message" : "Look"}</span>
                     </Link>
-                    <button
+                    {n.kind !== "food" && <button
                       type="button" aria-label={`Hide: ${n.name}, ${n.text}`}
                       onClick={() => {
                         hideNeed(n.id);
@@ -34,7 +34,7 @@ export default function NeedsYou({ needs }: { needs: Need[] }) {
                       className="h-11 w-12 shrink-0 cursor-pointer text-lg text-muted hover:text-fg"
                     >
                       ×
-                    </button>
+                    </button>}
                   </li>
                 ))}
               </ul>

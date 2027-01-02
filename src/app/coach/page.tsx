@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useCoach } from "@/components/coach/CoachArea";
+import AlertsSwitch from "@/components/AlertsSwitch";
 import InviteLink from "@/components/coach/InviteLink";
 import NeedsYou from "@/components/coach/NeedsYou";
 import PaymentCheck from "@/components/coach/PaymentCheck";
@@ -71,7 +72,10 @@ export default function CoachClientsPage() {
         ))}
       </dl>
 
-      <NeedsYou needs={needs} />
+      <div className="flex flex-col gap-3 empty:hidden">
+        <NeedsYou needs={needs} />
+        {active.length > 0 && <AlertsSwitch showOff text="Get an alert on this phone when a client asks about food" />}
+      </div>
 
       {requests.length > 0 && (
         <section>

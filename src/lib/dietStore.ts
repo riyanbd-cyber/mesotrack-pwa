@@ -34,7 +34,9 @@ export type DietDay = {
   /** What was eaten instead of a whole planned meal, by meal. */
   plates?: Record<string, ExtraFood[]>;
   /** New portions for the rest of the day, to make up for what was eaten. By planned item. */
-  fit?: Record<string, { name: string; from: number; to: number }>;
+  fit?: Record<string, { name: string; from: number; to: number; /** Decided by the coach. */ coach?: true }>;
+  /** Food requests already worked into this day: 1 the food, 2 the coach's answer too. */
+  asked?: Record<string, 1 | 2>;
   /** Keep the planned portions today, whatever was eaten. */
   keep?: boolean;
   weightKg?: string;

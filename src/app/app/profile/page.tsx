@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import InstallApp from '@/components/InstallApp';
+import SignOut from '@/components/SignOut';
 import ThemePicker from '@/components/ThemePicker';
 import { CONTACT_EMAIL } from '@/lib/contact';
 import { createClient } from '@/lib/supabase/server';
@@ -47,11 +48,7 @@ async function Profile() {
       <a href="/api/account/export" download className="mt-6 block rounded-2xl bg-panel px-5 py-4 text-sm font-medium">
         Download my data
       </a>
-      <form action="/auth/signout" method="POST" className="mt-6">
-        <button type="submit" className="w-full cursor-pointer rounded-2xl bg-panel px-5 py-4 text-left text-sm font-medium text-rose-300">
-          Sign out
-        </button>
-      </form>
+      <SignOut className="w-full cursor-pointer rounded-2xl bg-panel px-5 py-4 text-left text-sm font-medium text-rose-300">Sign out</SignOut>
       <nav aria-label="More" className="mt-8 flex flex-wrap gap-x-6 gap-y-2 px-1 text-sm text-muted">
         <a href={`mailto:${CONTACT_EMAIL}`} className="py-1 hover:text-fg">Contact us</a>
         <Link href="/privacy" className="py-1 hover:text-fg">Privacy</Link>

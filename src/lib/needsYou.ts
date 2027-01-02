@@ -1,10 +1,11 @@
 import { getUnansweredPain } from "@/lib/checkins";
 import { check, type CoachLink } from "@/lib/coach";
 import { dayOf, dayView, dietPlan } from "@/lib/dietDay";
+import { EXTRA, listWaitingFood, mealWords } from "@/lib/foodRequests";
 import { getDietValue } from "@/lib/dietStore";
 import { createClient } from "@/lib/supabase/client";
 
-export type NeedKind = "pain" | "note" | "workout" | "protein";
+export type NeedKind = "food" | "pain" | "note" | "workout" | "protein";
 /** One client who needs their coach, and why. */
 export type Need = { id: string; linkId: string; name: string; kind: NeedKind; text: string; href: string };
 
@@ -54,23 +55,28 @@ export async function getNeeds(clients: CoachLink[], lastWorkouts: Record<string
   const weekAgo = new Date(now.getTime() - 8 * DAY_MS).toISOString();
   const none = () => [];
   // One part failing shouldn't hide the others.
-  const [pain, notes, dietRows] = await Promise.all([
+  const [pain, notes, food, dietRows] = await Promise.all([
     getUnansweredPain(clients.map((c) => c.id)).catch(none),
     db.from("routine_slots")
       .select("id, client_note, exercises(name), schedule_days!inner(day_index, workout_schedules!inner(user_id))")
       .eq("client_note_new", true).limit(200)
       .then((r) => check(r) as unknown as NoteRow[]).then((r) => r, none),
+    listWaitingFood(clients.map((c) => c.id)).catch(none),
     Promise.all([
       db.from("diet_data").select("user_id, key, value, updated_at").in("user_id", ids).in("key", ["profile", "plan"]).limit(1000),
       db.from("diet_data").select("user_id, key, value, updated_at").in("user_id", ids).like("key", "day:%").gte("updated_at", weekAgo).limit(1000),
       db.from("diet_data").select("user_id, key, value, updated_at").in("user_id", ids).like("key", "swaps:%").limit(1000),
     ]).then((all) => all.flatMap((r) => check<DietRow[]>(r))).then((r) => r, none),
-  ]) as [{ link_id: string; id: string; pain: string }[], NoteRow[], DietRow[]];
+  ]) as [{ link_id: string; id: string; pain: string }[], NoteRow[], Awaited<ReturnType<typeof listWaitingFood>>, DietRow[]];
 
-  return clients.flatMap((c): Need[] => {
+  const all = clients.flatMap((c): Need[] => {
     const page = `/coach/clients/${c.id}`;
     const about = (kind: NeedKind, key: string, text: string, query: string): Need => ({ id: `${c.id}:${kind}:${key}`, linkId: c.id, name: c.client_name, kind, text, href: `${page}?${query}` });
-    const needs: Need[] = pain.filter((p) => p.link_id === c.id).map((p) => about("pain", p.id, `Pain: ${shorten(p.pain)}`, "tab=progress"));
+    const needs: Need[] = food.filter((f) => f.link_id === c.id).map((f) => {
+      const meal = f.meal === EXTRA ? "" : ` ${mealWords(f)}`;
+      return about("food", f.id, f.ate ? `Ate something else${meal}. Adjust the rest of the day` : `Asks to eat something else${meal}`, "tab=diet");
+    });
+    needs.push(...pain.filter((p) => p.link_id === c.id).map((p) => about("pain", p.id, `Pain: ${shorten(p.pain)}`, "tab=progress")));
     for (const n of notes) {
       const day = n.schedule_days;
       if (day.workout_schedules.user_id !== c.client_id) continue;
@@ -85,6 +91,9 @@ export async function getNeeds(clients: CoachLink[], lastWorkouts: Record<string
     if (low) needs.push(about("protein", "", `Eating ${low.eaten}g of ${low.goal}g protein a day`, "tab=chat&about=protein"));
     return needs;
   });
+  // Someone may be waiting with the food in front of them.
+  const hungry = new Set(all.filter((n) => n.kind === "food").map((n) => n.linkId));
+  return [...all.filter((n) => hungry.has(n.linkId)), ...all.filter((n) => !hungry.has(n.linkId))];
 }
 
 /** A message to start from. The coach can change it before sending. */

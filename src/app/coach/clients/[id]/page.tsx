@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import AboutClient from "@/components/coach/AboutClient";
 import ClientDiet from "@/components/coach/ClientDiet";
 import ClientFood from "@/components/coach/ClientFood";
+import FoodRequests from "@/components/coach/FoodRequests";
 import CoachCheckIns from "@/components/coach/CoachCheckIns";
 import Chat from "@/components/Chat";
 import { ClientNotes, ClientPayments } from "@/components/coach/ClientDetails";
@@ -97,6 +98,7 @@ function Diet({ client, answers }: { client: CoachLink; answers: ClientAnswers |
   if (!data) return error ? <LoadError message={error} onRetry={() => void reload()} /> : <p className="text-sm text-muted">Loading...</p>;
   return (
     <div className="flex flex-col gap-8">
+      <FoodRequests client={client} data={data} onFresh={reload} />
       <AboutClient answers={answers} name={client.client_name} part="diet" />
       <ClientFood data={data} />
       <ClientDiet clientId={clientId} name={client.client_name} coachName={page.name} data={data} avoid={answers?.avoid_foods ?? ""} onSaved={reload} />

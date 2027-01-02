@@ -16,15 +16,24 @@ export function mealNow(meals: { title: string }[], hour: number): number {
 }
 
 /**
+ * The first meal that can still change: not eaten yet, and not before the last one eaten.
+ * `ahead` are meals with food that's allowed but not eaten yet, like a dinner asked about in the morning.
+ */
+export function restStarts(plan: DietPlanSnapshot, day: DietDay, weekSwaps: Swaps, hour: number, locked = false, ahead: string[] = []): number {
+  const now = dayView(plan, day, weekSwaps, locked);
+  return Math.max(mealNow(plan.meals, hour), now.meals.reduce((last, m, i) => ((m.plate && !ahead.includes(m.id)) || m.items.some((it) => it.eaten) ? i + 1 : last), 0));
+}
+
+/**
  * New portions for the meals still to come, after someone ate something that wasn't in the plan.
  * Protein is never cut, nothing goes below half, and small differences are left alone.
  * Meals before the last one eaten count as planned: people often forget to tick them.
  */
-export function fitRest(plan: DietPlanSnapshot, day: DietDay, weekSwaps: Swaps, hour: number): NonNullable<DietDay["fit"]> {
+export function fitRest(plan: DietPlanSnapshot, day: DietDay, weekSwaps: Swaps, hour: number, locked = false, ahead: string[] = []): NonNullable<DietDay["fit"]> {
   if (!Object.keys(day.plates ?? {}).length && !day.extra?.length) return {};
-  const now = dayView(plan, day, weekSwaps);
-  const plain = dayView(plan, { ...day, fit: undefined }, weekSwaps);
-  const from = Math.max(mealNow(plan.meals, hour), now.meals.reduce((last, m, i) => (m.plate || m.items.some((it) => it.eaten) ? i + 1 : last), 0));
+  const now = dayView(plan, day, weekSwaps, locked);
+  const plain = dayView(plan, { ...day, fit: undefined }, weekSwaps, locked);
+  const from = restStarts(plan, day, weekSwaps, hour, locked, ahead);
 
   const later = plain.meals.slice(from).flatMap((m) => m.items.map((it): PlanItem => ({ ...it.food, id: it.id })));
   const ids = new Set(later.map((it) => it.id));
@@ -32,7 +41,7 @@ export function fitRest(plan: DietPlanSnapshot, day: DietDay, weekSwaps: Swaps, 
   if (!later.length) return fit;
 
   const left = addUp(later.map(foodMacros));
-  const fixed = addUp([...now.meals.slice(0, from).flatMap((m) => [...m.items.map((it) => it.macros), ...(m.plate ?? [])]), ...now.before.map((b) => b.food), ...(day.extra ?? [])]);
+  const fixed = addUp([...now.meals.slice(0, from).flatMap((m) => [...m.items.map((it) => it.macros), ...(m.plate ?? [])]), ...now.meals.slice(from).flatMap((m) => m.plate ?? []), ...now.before.map((b) => b.food), ...(day.extra ?? [])]);
   const over = fixed.kcal + left.kcal - plan.targets.kcal;
   if (Math.abs(over) <= CLOSE) return fit;
 

@@ -18,8 +18,10 @@ const PROBLEMS: Record<string, string> = {
 };
 
 /** "Take a photo of your plate": gives back the foods it could see. */
-export default function PlatePhoto({ access, onFound, onLeft }: {
+export default function PlatePhoto({ access, onPhoto, onFound, onLeft }: {
   access: PhotoAccess;
+  /** The small copy, in base64. */
+  onPhoto?: (base64: string) => void;
   onFound: (foods: PlateFood[]) => void;
   onLeft: (left: number) => void;
 }) {
@@ -36,6 +38,7 @@ export default function PlatePhoto({ access, onFound, onLeft }: {
         issue = "format";
         return;
       }
+      onPhoto?.(photo);
       const res = await fetch("/api/plate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

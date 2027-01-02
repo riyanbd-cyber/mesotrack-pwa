@@ -59,6 +59,7 @@ const one = (n: number) => Math.round(n * 10) / 10;
 /** "3 whole eggs (150g)" or "220g White rice (cooked)". */
 export function foodLabel({ name, grams, amount }: { name: string; grams?: number; amount?: string }): string {
   if (amount) return `${name}, ${amount}`;
+  if (grams === 0) return `No ${name}`;
   if (!grams) return name;
   const eggs = Math.max(1, Math.round(grams / 50));
   if (isEgg(name)) return `${eggs} ${/^boiled/i.test(name) ? "boiled" : "whole"} ${eggs === 1 ? "egg" : "eggs"} (${grams}g)`;
@@ -82,7 +83,9 @@ export function dayView(plan: DietPlanSnapshot, day: DietDay, weekSwaps: Swaps, 
     items: (day.plates?.[meal.id] ? [] : meal.items).map((planned): DayItem => {
       known.add(planned.id);
       const chosen = locked ? planned : applySwap(planned, day.swaps?.[planned.id] ?? weekSwaps[planned.id]);
-      const fit = locked ? undefined : day.fit?.[planned.id];
+      const own = day.fit?.[planned.id];
+      // In a locked plan only the coach's own changes count.
+      const fit = locked && !own?.coach ? undefined : own;
       // Only while it's still the same food and portion it was worked out for.
       const fits = fit?.name === chosen.name && fit.from === chosen.grams;
       const food = fits ? { ...chosen, grams: fit.to } : chosen;
@@ -98,7 +101,7 @@ export function dayView(plan: DietPlanSnapshot, day: DietDay, weekSwaps: Swaps, 
         macros,
         eaten,
         swapped,
-        ...(fits && !eaten && { wasGrams: fit.from }),
+        ...(fits && !eaten && fit.to !== fit.from && { wasGrams: fit.from }),
         kcalChange: swapped ? Math.round(macros.kcal) - Math.round(foodMacros(planned).kcal) : 0,
       };
     }),

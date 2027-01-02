@@ -2,10 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import Counter from "@/components/Counter";
 import PlatePhoto, { type PhotoAccess } from "@/components/PlatePhoto";
 import Sheet from "@/components/Sheet";
-import { INPUT, PRIMARY, Pills } from "@/components/ui";
+import { INPUT, PRIMARY, Pills, SECONDARY } from "@/components/ui";
 import type { ExtraFood, UsualMeal } from "@/lib/dietStore";
+import { EXTRA } from "@/lib/foodRequests";
+import { shrinkPhoto } from "@/lib/shrinkPhoto";
 import { BD_LIST, loadFoods, searchFoods, type Food } from "@/lib/foods";
 import {
   EVERYDAY, IFTAR, OILY, countOf, foodGroups, guessedOil, lineOf, lineSaved, lineSeen, oilOf, readFoods, shortName, step, toFood, withCount,
@@ -13,22 +16,30 @@ import {
 } from "@/lib/plateLines";
 
 const MAX_LINES = 20;
-/** The value for food that doesn't take the place of a planned meal. */
-export const EXTRA = "extra";
 
-const ROUND = "h-11 w-11 shrink-0 cursor-pointer rounded-full bg-field text-xl font-medium hover:bg-fg/10";
 const CHIP = "min-h-11 cursor-pointer rounded-full px-4 py-2 text-sm font-medium transition";
 
+type Picture = { blob: Blob; url: string };
+/** The address is the picture itself, so there's nothing to clean up after. */
+function jpeg(base64: string): Picture {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  return { blob: new Blob([bytes], { type: "image/jpeg" }), url: `data:image/jpeg;base64,${base64}` };
+}
+
 /** What someone really ate: from a photo, by typing or by tapping. Everything can be changed before it's saved. */
-export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClose }: {
-  /** Meals this can take the place of. Empty when a coach decides the plan. */
+export default function PlateSheet({ meals, startAt, saved, heading, coach, usual, onSave, onAsk, onClose }: {
+  /** Meals this can take the place of. Empty when it can't. */
   meals: { id: string; title: string; hasPlate: boolean }[];
   startAt: string;
   /** The plate to change. Leave out for a new one. */
   saved?: ExtraFood[];
+  heading?: string;
+  /** The coach's name, when they decide. Then it's sent to them instead of saved. */
+  coach?: string;
   usual: UsualMeal[];
   /** Returns what went wrong, or nothing when it's saved. */
-  onSave: (place: string, foods: ExtraFood[]) => string | undefined;
+  onSave?: (place: string, foods: ExtraFood[]) => string | undefined;
+  onAsk?: (asked: { place: string; foods: ExtraFood[]; ate: boolean; note: string; photo: Blob | null }) => Promise<string | undefined>;
   onClose: () => void;
 }) {
   const [lines, setLines] = useState<PlateLine[]>(() => (saved ?? []).map(lineSaved));
@@ -45,6 +56,9 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
   const [photos, setPhotos] = useState<PhotoAccess>({ on: false });
   const [fromPhoto, setFromPhoto] = useState(false);
   const [problem, setProblem] = useState("");
+  const [note, setNote] = useState("");
+  const [picture, setPicture] = useState<Picture | null>(null);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     let gone = false;
@@ -90,10 +104,16 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
     if (scroller) scroller.scrollTop += button.getBoundingClientRect().top - top;
   }
 
+  async function ask(ate: boolean) {
+    setSending(true);
+    setProblem((await onAsk?.({ place, foods: ready, ate, note: note.trim(), photo: picture?.blob ?? null })) ?? "");
+    setSending(false);
+  }
+
   const placed = meals.find((m) => m.id === place);
   return (
     <Sheet
-      title={saved ? `Change your ${title?.toLowerCase() ?? "food"}` : "What did you eat?"}
+      title={heading ?? (saved ? `Change your ${title?.toLowerCase() ?? "food"}` : coach ? "What is it?" : "What did you eat?")}
       onClose={onClose}
       top={
         lines.length > 0 && (
@@ -108,7 +128,7 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
           <div className="flex flex-col gap-3">
             {meals.length > 0 && !saved && (
               <div>
-                <p className="mb-2 text-sm font-medium">Which meal was this?</p>
+                <p className="mb-2 text-sm font-medium">{coach ? "Which meal is this for?" : "Which meal was this?"}</p>
                 <div role="group" aria-label="Which meal was this?" className="flex gap-2 overflow-x-auto">
                   {[...meals, { id: EXTRA, title: "Extra" }].map((m) => (
                     <button
@@ -120,14 +140,21 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
                   ))}
                 </div>
                 <p className="mt-2 text-xs text-muted">
-                  {!placed ? "Added to your day. Your planned meals stay." : placed.hasPlate ? "Added to what you saved for this meal." : "Takes the place of this meal in today's plan."}
+                  {coach ? (placed ? "Takes the place of this meal today." : "On top of your planned meals.") : !placed ? "Added to your day. Your planned meals stay." : placed.hasPlate ? "Added to what you saved for this meal." : "Takes the place of this meal in today's plan."}
                 </p>
               </div>
             )}
             {problem && <p role="alert" className="text-sm text-rose-300">{problem}</p>}
-            <button type="button" onClick={() => setProblem(onSave(place, ready) ?? "")} className={PRIMARY}>
-              {saved ? "Save" : "Yes, this is right"}
-            </button>
+            {coach ? (
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" disabled={sending} onClick={() => void ask(true)} className={SECONDARY}>I already ate it</button>
+                <button type="button" disabled={sending} onClick={() => void ask(false)} className={PRIMARY}>{sending ? "Sending..." : "Ask my coach"}</button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setProblem(onSave?.(place, ready) ?? "")} className={PRIMARY}>
+                {saved ? "Save" : "Yes, this is right"}
+              </button>
+            )}
           </div>
         )
       }
@@ -136,6 +163,7 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
         {photos.on && !fromPhoto && (
           <PlatePhoto
             access={photos}
+            onPhoto={(base64) => coach && setPicture(jpeg(base64))}
             onLeft={(left) => setPhotos((now) => ({ ...now, left }))}
             onFound={(found) => {
               setFromPhoto(true);
@@ -143,6 +171,35 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
             }}
           />
         )}
+
+        {coach && (picture ? (
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a picture from this phone */}
+            <img src={picture.url} alt="Your picture" className="h-20 w-20 rounded-xl object-cover" />
+            <p className="min-w-0 flex-1 text-sm">
+              {coach} will see this picture.
+              <button type="button" onClick={() => setPicture(null)} className="block min-h-11 cursor-pointer text-left text-sm font-medium text-muted hover:text-fg">Remove picture</button>
+            </p>
+          </div>
+        ) : (!photos.on || fromPhoto) && (
+          <label className="block w-full cursor-pointer rounded-2xl border border-dashed border-line px-4 py-4 text-center text-sm font-medium text-accent focus-within:border-accent hover:bg-field">
+            Take a picture for {coach}
+            <span className="mt-0.5 block text-xs font-normal text-muted">If you like. Then add the foods below.</span>
+            <input
+              type="file" accept="image/*" className="sr-only"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                try {
+                  setPicture(jpeg(await shrinkPhoto(file, 1024)));
+                } catch {
+                  setProblem("We couldn't open that picture. Try another one.");
+                }
+              }}
+            />
+          </label>
+        ))}
 
         {lines.length > 0 && (
           <section aria-label="On your plate">
@@ -226,6 +283,13 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
               </div>
             )}
           </section>
+        )}
+
+        {coach && lines.length > 0 && (
+          <label className="order-last flex flex-col gap-1.5 text-sm font-medium">
+            Say something to {coach}
+            <input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="I'm at a family dinner" className={INPUT} />
+          </label>
         )}
 
         <section ref={addBox} aria-label="Add food" className="scroll-mt-3">
@@ -315,28 +379,6 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
         </section>
       </div>
     </Sheet>
-  );
-}
-
-/** − number +, where the number can be typed too. */
-function Counter({ label, value, onLess, onMore, onType }: { label: string; value: number; onLess: () => void; onMore: () => void; onType: (n: number) => void }) {
-  const [text, setText] = useState<string | null>(null);
-  return (
-    <div className="flex shrink-0 items-center gap-1">
-      <button type="button" aria-label={`Less: ${label}`} onClick={() => { setText(null); onLess(); }} className={ROUND}>−</button>
-      <input
-        type="number" inputMode="decimal" min={0} step="any" aria-label={label}
-        value={text ?? value}
-        onFocus={(e) => e.target.select()}
-        onBlur={() => setText(null)}
-        onChange={(e) => {
-          setText(e.target.value);
-          if (e.target.value !== "" && Number.isFinite(Number(e.target.value))) onType(Number(e.target.value));
-        }}
-        className="h-11 w-14 rounded-lg bg-transparent text-center text-base font-semibold text-fg outline-none [appearance:textfield] focus:bg-field tabular-nums-ui [&::-webkit-inner-spin-button]:appearance-none"
-      />
-      <button type="button" aria-label={`More: ${label}`} onClick={() => { setText(null); onMore(); }} className={ROUND}>+</button>
-    </div>
   );
 }
 
