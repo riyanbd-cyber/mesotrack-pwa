@@ -68,6 +68,12 @@ export default function DietClient() {
         <Link href="/app/profile/body" className="text-sm text-muted hover:text-fg">{diet.locked ? "My details" : "Change target"}</Link>
       </div>
       {diet.coach && <CoachPlanNote plan={diet.coach} asks={Boolean(ask)} />}
+      {diet.ramadan && (
+        <Link href="/app/ramadan" className="mb-4 flex items-center justify-between gap-4 rounded-2xl bg-panel px-5 py-4 text-sm">
+          <span><span className="font-semibold">Ramadan meals</span><span className="mt-0.5 block text-xs text-muted">Each day has its sehri, iftar and dinner.</span></span>
+          <span aria-hidden="true" className="text-muted">›</span>
+        </Link>
+      )}
       <WeekSelector
         weeks={weeks}
         activeWeek={week}

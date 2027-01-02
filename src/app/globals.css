@@ -116,3 +116,11 @@ input::-webkit-date-and-time-value {
   from { opacity: 0.9; }
   to { opacity: 0; }
 }
+
+/* Stars on the Ramadan page. */
+.twinkle {
+  animation: twinkle 3.6s ease-in-out infinite;
+}
+@keyframes twinkle {
+  50% { opacity: 0.2; }
+}

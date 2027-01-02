@@ -1,5 +1,6 @@
 import { addUp, buildMeals, resizeMeals, easyGrams, foodMacros, isEgg, type DietPlanSnapshot, type MacroTargets, type PlanFood, type PlanItem } from "@/lib/dietPlanEngine";
 import { DEFAULT_DIET_PROFILE, computeBodyStats } from "@/lib/dietProfile";
+import { isFastingDay } from "@/lib/ramadan";
 import { getDietValue, type DietDay, type DietSnapshot, type ExtraFood, type Swap, type Swaps } from "@/lib/dietStore";
 
 /** Swaps saved before people could pick any food were just one of these words. */
@@ -54,6 +55,12 @@ export type DayView = {
   total: MacroTargets;
 };
 
+/** Small foods people count. */
+const COUNTED = [
+  { is: /^dates/i, grams: 8, one: "date", many: "dates" },
+  { is: /^piyaju/i, grams: 25, one: "piyaju", many: "piyaju" },
+];
+
 const one = (n: number) => Math.round(n * 10) / 10;
 
 /** "3 whole eggs (150g)" or "220g White rice (cooked)". */
@@ -61,6 +68,11 @@ export function foodLabel({ name, grams, amount }: { name: string; grams?: numbe
   if (amount) return `${name}, ${amount}`;
   if (grams === 0) return `No ${name}`;
   if (!grams) return name;
+  const counted = COUNTED.find((c) => c.is.test(name));
+  if (counted) {
+    const n = Math.max(1, Math.round(grams / counted.grams));
+    return `${n} ${n === 1 ? counted.one : counted.many} (${grams}g)`;
+  }
   const eggs = Math.max(1, Math.round(grams / 50));
   if (isEgg(name)) return `${eggs} ${/^boiled/i.test(name) ? "boiled" : "whole"} ${eggs === 1 ? "egg" : "eggs"} (${grams}g)`;
   return `${grams}g ${name}`;
@@ -130,7 +142,7 @@ export function activeDietWeek(data: DietSnapshot["data"], chosen?: number | nul
 }
 
 /** Body stats and the meal plan, or null before the diet is set up. A coach's plan replaces the everyday one. */
-export function dietPlan(data: DietSnapshot["data"]) {
+export function dietPlan(data: DietSnapshot["data"], now = Date.now()) {
   const profile = getDietValue(data, "profile");
   if (!profile) return null;
   const stats = computeBodyStats({ ...DEFAULT_DIET_PROFILE, ...profile });
@@ -141,8 +153,9 @@ export function dietPlan(data: DietSnapshot["data"]) {
     c: Math.round(stats.carbs),
     f: Math.round(stats.fat),
   };
-  const plan: DietPlanSnapshot = { targets, meals: coach ? resizeMeals(coach.meals, coach.targets, targets) : buildMeals(targets) };
-  return { stats, plan, coach, locked: Boolean(coach?.locked) };
+  const ramadan = !coach && isFastingDay(getDietValue(data, "ramadan"), now);
+  const plan: DietPlanSnapshot = { targets, meals: coach ? resizeMeals(coach.meals, coach.targets, targets) : buildMeals(targets, ramadan) };
+  return { stats, plan, coach, ramadan, locked: Boolean(coach?.locked) };
 }
 
 export function dayOf(data: DietSnapshot["data"], week: number, day: number): DietDay {
@@ -159,7 +172,7 @@ export function dayBefore(data: DietSnapshot["data"], weeks: number[], week: num
 /** What's eaten and what the target is for today, the same numbers the Diet page opens with. */
 export function dietToday(data: DietSnapshot["data"], now = new Date()) {
   const { week } = activeDietWeek(data);
-  const diet = dietPlan(data);
+  const diet = dietPlan(data, now.getTime());
   if (!diet) return null;
   const view = dayView(diet.plan, dayOf(data, week, now.getDay() + 1), getDietValue(data, `swaps:${week}`) ?? {}, diet.locked);
   return { eaten: view.eaten, goal: diet.plan.targets };

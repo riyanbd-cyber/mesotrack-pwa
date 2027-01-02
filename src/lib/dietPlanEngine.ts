@@ -57,6 +57,43 @@ const BASE_MEALS: PlanMeal[] = [
   },
 ];
 
+/** The same idea for a day of fasting. Small things that go with iftar stay as they are. */
+const RAMADAN_MEALS: PlanMeal[] = [
+  {
+    id: "ramadan-sehri",
+    title: "Sehri",
+    items: [
+      item("rs-rice", "White rice (cooked)", 200, 130, 2.7, 28, 0.3),
+      item("rs-rui", "Rui fish, raw", 120, 112, 19, 0, 3.5),
+      item("rs-dal", "Thick dal (masoor/moong)", 150, 116, 9, 20, 0.4),
+      item("rs-doi", "Unsweetened curd / doi", 150, 61, 3.5, 4.7, 3.3),
+      item("rs-banana", "Banana (kola)", 120, 89, 1.1, 23, 0.3),
+    ],
+  },
+  {
+    id: "ramadan-iftar",
+    title: "Iftar",
+    items: [
+      item("ri-dates", "Dates (khejur)", 24, 277, 1.8, 75, 0.2),
+      item("ri-chola", "Chola / boot (boiled)", 100, 164, 8.9, 27.4, 2.6),
+      item("ri-egg", "Boiled egg", 100, 155, 12.6, 1.1, 10.6),
+      item("ri-piyaju", "Piyaju", 25, 304, 9, 26.4, 18.8),
+      item("ri-papaya", "Papaya (pepe)", 150, 43, 0.5, 11, 0.3),
+    ],
+  },
+  {
+    id: "ramadan-dinner",
+    title: "Dinner",
+    items: [
+      item("rd-rice", "White rice (cooked)", 200, 130, 2.7, 28, 0.3),
+      item("rd-chicken", "Chicken breast, raw (skinless)", 180, 120, 23, 0, 2.6),
+      item("rd-lau", "Bottle gourd (lau)", 150, 15, 0.6, 3.4, 0.1),
+      item("rd-oil", "Cooking oil (soybean)", 10, 884, 0, 0, 100),
+    ],
+  },
+];
+const RAMADAN_KEEP = ["ri-dates", "ri-egg", "ri-piyaju"];
+
 const EGG_GRAMS = 50;
 /** Whole eggs, by name. Not egg dishes, which are weighed. */
 export const isEgg = (name: string) => /^(whole egg|boiled egg)/i.test(name);
@@ -187,11 +224,11 @@ export function bestFix(items: PlanItem[], targets: MacroTargets, keep: string[]
 const made = new Map<string, PlanMeal[]>();
 
 /** The everyday plan with its portions set for these targets. */
-export function buildMeals(targets: MacroTargets): PlanMeal[] {
-  const key = [targets.kcal, targets.p, targets.c, targets.f].join("-");
+export function buildMeals(targets: MacroTargets, ramadan = false): PlanMeal[] {
+  const key = [ramadan, targets.kcal, targets.p, targets.c, targets.f].join("-");
   let meals = made.get(key);
   if (!meals) {
-    meals = fitMeals(BASE_MEALS, targets);
+    meals = ramadan ? fitMeals(RAMADAN_MEALS, targets, RAMADAN_KEEP) : fitMeals(BASE_MEALS, targets);
     made.set(key, meals);
   }
   return meals;
@@ -209,7 +246,7 @@ export function resizeMeals(meals: PlanMeal[], madeFor: MacroTargets | undefined
 }
 let last: { meals: PlanMeal[]; targets: MacroTargets; made: PlanMeal[] } | null = null;
 
-export function fitMeals(meals: PlanMeal[], targets: MacroTargets): PlanMeal[] {
-  const sized = new Map(fitToTarget(meals.flatMap((m) => m.items), targets).map((it) => [it.id, it]));
+export function fitMeals(meals: PlanMeal[], targets: MacroTargets, keep: string[] = []): PlanMeal[] {
+  const sized = new Map(fitToTarget(meals.flatMap((m) => m.items), targets, keep).map((it) => [it.id, it]));
   return meals.map((m) => ({ ...m, items: m.items.map((it) => sized.get(it.id)!) }));
 }

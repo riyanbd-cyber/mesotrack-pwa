@@ -12,6 +12,7 @@ const OWNER_LINK = { href: '/app/coaches', title: 'Manage coaches', desc: 'Add c
 
 const LINKS = [
   { href: '/app/profile/body', title: 'Body stats & goal', desc: 'Weight, measurements and calorie target' },
+  { href: '/app/ramadan', title: 'Ramadan mode', desc: 'Sehri, iftar, training and water' },
   { href: '/coach', title: 'For coaches', desc: 'Clients, plans and revenue' },
   { href: '/app/profile/password', title: 'Change password', desc: 'Pick a new one' },
   { href: '/app/feedback', title: 'Send feedback', desc: "Tell us what's wrong or missing" },

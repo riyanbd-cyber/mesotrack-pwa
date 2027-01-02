@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import CallReminder from "@/components/calls/CallReminder";
 import CheckInReminder from "@/components/CheckInReminder";
+import RamadanToday, { RamadanInvite } from "@/components/ramadan/RamadanToday";
 import InstallApp from "@/components/InstallApp";
 import Welcome from "@/components/Welcome";
 import { CARD, LoadError, PRIMARY, SECONDARY } from "@/components/ui";
@@ -11,8 +12,10 @@ import { getWorkoutDates } from "@/lib/coach";
 import { dietToday } from "@/lib/dietDay";
 import { getDietValue, useDietStore } from "@/lib/dietStore";
 import { isPlanNew } from "@/lib/planNews";
+import { ramadanView, weekdayOf } from "@/lib/ramadan";
 import { trainedThisWeek, weekStreak } from "@/lib/stats";
 import { useLoad } from "@/lib/useLoad";
+import { useNow } from "@/lib/useNow";
 import { useWorkoutPlan } from "@/lib/useWorkoutPlan";
 import { DAY_LABELS, splitOf, type Exercise, type ScheduleDay } from "@/lib/workoutLog";
 
@@ -34,6 +37,11 @@ export default function TodayClient({ userId }: { userId: string }) {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [reload]);
   const [welcome, setWelcome] = useState<"auto" | "open" | "closed">("auto");
+  const diet = useDietStore();
+  const ramadan = diet.phase === "ready" ? getDietValue(diet.data, "ramadan") : null;
+  const clockNow = useNow();
+  const fasting = ramadan?.on ? ramadanView(ramadan, clockNow) : null;
+  const evening = fasting && "evening" in fasting ? fasting.evening : null;
   const skipKey = `mesotrack_welcome_done_${userId}`;
 
   const ready = plan && (history.data || history.error);
@@ -64,7 +72,14 @@ export default function TodayClient({ userId }: { userId: string }) {
       <h1 className="mb-5 text-2xl font-bold tracking-tight">Today</h1>
       {ready ? (
         <div className="flex flex-col gap-4">
-          <WorkoutCard days={plan.days} exercises={plan.exercises} dates={history.data ?? []} now={now} />
+          {ramadan && evening !== null ? (
+            <RamadanToday settings={ramadan} now={clockNow} data={diet.data} workout={eveningWorkout(plan.days, history.data ?? [], now, weekdayOf(evening))} />
+          ) : (
+            <>
+              {diet.phase === "ready" && <RamadanInvite settings={ramadan} now={clockNow} />}
+              <WorkoutCard days={plan.days} exercises={plan.exercises} dates={history.data ?? []} now={now} />
+            </>
+          )}
           <DietCard now={now} />
           <CallReminder userId={userId} />
           <CheckInReminder userId={userId} />
@@ -82,6 +97,13 @@ export default function TodayClient({ userId }: { userId: string }) {
 }
 
 const isRest = (day?: ScheduleDay) => !day || day.day_type === "rest" || splitOf(day.title) === "Rest & Recovery";
+
+/** The workout for an evening, or null on a rest day. */
+function eveningWorkout(days: ScheduleDay[], dates: string[], now: Date, weekday: number) {
+  const day = days.find((d) => d.day_index === weekday);
+  if (!day || isRest(day) || !day.routine_slots.length) return null;
+  return { title: splitOf(day.title) || "Workout", exercises: day.routine_slots.length, done: trainedThisWeek(dates, now).has(weekday) };
+}
 
 function WorkoutCard({ days, exercises, dates, now }: { days: ScheduleDay[]; exercises: Exercise[]; dates: string[]; now: Date }) {
   const today = days.find((d) => d.day_index === now.getDay());

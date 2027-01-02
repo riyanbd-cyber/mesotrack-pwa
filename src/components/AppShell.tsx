@@ -14,7 +14,7 @@ const TABS = [
   {
     label: 'Today',
     href: '/app/today',
-    match: ['/app/today'],
+    match: ['/app/today', '/app/ramadan'],
     icon: <path d="M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z" />,
   },
   {

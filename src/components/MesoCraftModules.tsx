@@ -64,7 +64,7 @@ const GUARDRAIL_DEEP_DIVE: Record<
       summary:
         "Trying to cram a full day’s food into one sitting at Maghrib kills training performance and causes bloating.",
       points: [
-        "Suhoor anchor: Slow-digesting carbs, solid protein, and steady water to hold muscle through the fast.",
+        "Sehri anchor: Slow-digesting carbs, solid protein, and steady water to hold muscle through the fast.",
         "Iftar split + lift: Break fast lightly (dates, water, light protein/carbs), then train fed instead of stuffed.",
         "Post-Taraweeh refuel: Close out your remaining rice/carbs and protein after lifting to fuel overnight recovery.",
       ],
@@ -74,25 +74,25 @@ const GUARDRAIL_DEEP_DIVE: Record<
       eyebrow: "Ramadan · Carb & Protein Rule",
       title: "Slow fuel at dawn, split fuel at night",
       summary:
-        "Pair slow-digesting carbs with protein at Suhoor, then divide evening carbs before and after your workout.",
+        "Pair slow-digesting carbs with protein at Sehri, then divide evening carbs before and after your workout.",
       points: [
-        "Suhoor: Oats, brown bread, lentils, eggs, chicken, or fish digest slower and keep energy steadier.",
+        "Sehri: Oats, brown bread, lentils, eggs, chicken, or fish digest slower and keep energy steadier.",
         "Before gym: Keep Iftar light so blood stays in your muscles—not your stomach.",
         "After gym: Save your main rice portion for post-workout when your body absorbs carbs best.",
       ],
-      takeaway: "Eat slow at Suhoor to survive the fast; split evening carbs around the gym.",
+      takeaway: "Eat slow at Sehri to survive the fast; split evening carbs around the gym.",
     },
     hydrationNote: {
       eyebrow: "Ramadan · Hydration Anchor",
       title: "Rehydrate slowly, not all at once",
       summary:
-        "Chugging water at Iftar or Suhoor just sends you to the bathroom instead of actually rehydrating your muscles.",
+        "Chugging water at Iftar or Sehri just sends you to the bathroom instead of actually rehydrating your muscles.",
       points: [
         "Start Iftar with 1–2 glasses of water + electrolytes/ORS, not a full bottle in 30 seconds.",
-        "Sip steadily between Iftar, the gym, Taraweeh, and Suhoor.",
+        "Sip steadily between Iftar, the gym, Taraweeh, and Sehri.",
         "Avoid heavy tea/coffee right before bed if it disrupts your short sleep window.",
       ],
-      takeaway: "Steady sips + electrolytes between Iftar and Suhoor beat last-minute chugging.",
+      takeaway: "Steady sips + electrolytes between Iftar and Sehri beat last-minute chugging.",
     },
   },
   eid: {
@@ -190,9 +190,9 @@ const RHYTHM_META: Record<
   },
   ramadan: {
     label: "Ramadan",
-    window: "Suhoor anchor → Iftar split + lift → Post-Taraweeh refuel",
-    carbNote: "Front-load slow carbs & protein at Suhoor; split post-Iftar carbs around lifting.",
-    hydrationNote: "Electrolytes + steady water between Iftar and Suhoor.",
+    window: "Sehri anchor → Iftar split + lift → Post-Taraweeh refuel",
+    carbNote: "Front-load slow carbs & protein at Sehri; split post-Iftar carbs around lifting.",
+    hydrationNote: "Electrolytes + steady water between Iftar and Sehri.",
   },
   eid: {
     label: "Eid",

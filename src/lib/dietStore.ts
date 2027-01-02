@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { MacroTargets, PlanFood, PlanMeal } from "@/lib/dietPlanEngine";
 import type { DietProfile } from "@/lib/dietProfile";
+import type { RamadanSettings } from "@/lib/ramadan";
 
 /**
  * Diet data lives in this browser first and is copied to the account (table `diet_data`).
@@ -67,13 +68,15 @@ export type CoachPlan = {
   ended?: boolean;
 };
 
-export type DietKey = "profile" | "plan" | "weeks" | `swaps:${number}` | `day:${number}:${number}`;
+export type DietKey = "profile" | "plan" | "weeks" | "ramadan" | `swaps:${number}` | `day:${number}:${number}`;
 type ValueOf<K extends DietKey> = K extends "profile"
   ? DietProfile
   : K extends "plan"
   ? CoachPlan
   : K extends "weeks"
     ? number[]
+    : K extends "ramadan"
+    ? RamadanSettings
     : K extends `swaps:${number}`
       ? Swaps
       : DietDay;
