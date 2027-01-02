@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import PlatePhoto, { type PhotoAccess } from "@/components/PlatePhoto";
 import Sheet from "@/components/Sheet";
 import { INPUT, PRIMARY, Pills } from "@/components/ui";
 import type { ExtraFood, UsualMeal } from "@/lib/dietStore";
 import { BD_LIST, loadFoods, searchFoods, type Food } from "@/lib/foods";
 import {
-  EVERYDAY, IFTAR, OILY, countOf, guessedOil, lineOf, lineSaved, lineSeen, oilOf, readFoods, shortName, step, toFood, withCount,
+  EVERYDAY, IFTAR, OILY, countOf, foodGroups, guessedOil, lineOf, lineSaved, lineSeen, oilOf, readFoods, shortName, step, toFood, withCount,
   type Oily, type PlateLine,
 } from "@/lib/plateLines";
 
@@ -36,6 +37,9 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
   const title = meals.find((m) => m.id === place)?.title;
   const [list, setList] = useState<"iftar" | "everyday">(() => (/iftar/i.test(title ?? "") ? "iftar" : "everyday"));
   const [query, setQuery] = useState("");
+  /** Looking through the whole list. */
+  const [more, setMore] = useState(false);
+  const addBox = useRef<HTMLElement>(null);
   const [changing, setChanging] = useState<number | null>(null);
   const [foods, setFoods] = useState(BD_LIST);
   const [photos, setPhotos] = useState<PhotoAccess>({ on: false });
@@ -76,6 +80,14 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
       return next;
     });
     setQuery("");
+  }
+
+  /** Adds a food and keeps its button under the finger, though the plate above it grows. */
+  function addInPlace(button: HTMLElement, food: Food) {
+    const top = button.getBoundingClientRect().top;
+    flushSync(() => add(lineOf(food)));
+    const scroller = button.closest(".overflow-y-auto");
+    if (scroller) scroller.scrollTop += button.getBoundingClientRect().top - top;
   }
 
   const placed = meals.find((m) => m.id === place);
@@ -216,7 +228,7 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
           </section>
         )}
 
-        <section aria-label="Add food">
+        <section ref={addBox} aria-label="Add food" className="scroll-mt-3">
           <h3 className="mb-2 text-sm font-medium">{lines.length ? "Did we miss something?" : photos.on ? "Or type it" : "Type it"}</h3>
           <input
             type="search" aria-label="Type what you ate" placeholder={list === "iftar" ? "3 dates, chola, 2 beguni" : "2 roti, dal, chicken curry"}
@@ -251,12 +263,41 @@ export default function PlateSheet({ meals, startAt, saved, usual, onSave, onClo
                 {quick.map((food) => {
                   const on = lines.find((line) => line.name === food.name);
                   return (
-                    <button key={food.name} type="button" aria-label={`Add ${shortName(food)}`} onClick={() => add(lineOf(food))} className={`${CHIP} ${on ? "bg-accent/15 text-fg" : "bg-panel text-fg hover:bg-field"}`}>
+                    <button key={food.name} type="button" aria-label={`Add ${shortName(food)}`} onClick={(e) => addInPlace(e.currentTarget, food)} className={`${CHIP} ${on ? "bg-accent/15 text-fg" : "bg-panel text-fg hover:bg-field"}`}>
                       {shortName(food)} <span className="text-accent">{on && on.unit.grams > 1 ? countOf(on) : "+"}</span>
                     </button>
                   );
                 })}
+                <button
+                  type="button" aria-expanded={more}
+                  onClick={() => {
+                    flushSync(() => setMore(!more));
+                    if (!more) addBox.current?.scrollIntoView({ block: "start" });
+                  }}
+                  className={`${CHIP} border border-accent text-accent hover:bg-accent/10`}
+                >
+                  {more ? "Fewer foods" : "More foods"}
+                </button>
               </div>
+              {more && (
+                <div className="mt-4">
+                  <p className="text-xs text-muted">Tap a food to add it. Can&apos;t see yours? Type its name above to search thousands more.</p>
+                  {foodGroups(list === "iftar").map((group) => (
+                    <details key={group.title} className="border-b border-line">
+                      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm font-medium">
+                        {group.title}
+                        <span className="text-muted tabular-nums-ui">{group.foods.length} <span aria-hidden="true">⌄</span></span>
+                      </summary>
+                      <div className="pb-2">
+                        {group.foods.map((food) => {
+                          const on = lines.find((line) => line.name === food.name);
+                          return <Row key={food.name} food={food} added={on && `${countOf(on)} × ${on.unit.label}`} onPick={(button) => addInPlace(button, food)} />;
+                        })}
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              )}
               {usual.length > 0 && (
                 <>
                   <p className="mb-2 mt-4 text-xs text-muted">Your usual meals</p>
@@ -299,11 +340,14 @@ function Counter({ label, value, onLess, onMore, onType }: { label: string; valu
   );
 }
 
-function Row({ food, onPick }: { food: Food; onPick: () => void }) {
+function Row({ food, added, onPick }: { food: Food; added?: string; onPick: (button: HTMLElement) => void }) {
   const one = lineOf(food);
   return (
-    <button type="button" onClick={onPick} className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl px-2 py-3 text-left text-sm hover:bg-field">
-      <span className="min-w-0">{food.name}</span>
+    <button type="button" onClick={(e) => onPick(e.currentTarget)} className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl px-2 py-3 text-left text-sm hover:bg-field">
+      <span className="min-w-0">
+        {food.name}
+        {added && <span className="block text-xs font-medium text-accent">✓ Added, {added}</span>}
+      </span>
       <span className="shrink-0 text-right text-xs text-muted tabular-nums-ui">
         {toFood(one, "normal").kcal} kcal
         <span className="block">{one.unit.label === "g" ? "100 g" : `1 × ${one.unit.label}`}</span>

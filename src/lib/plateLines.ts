@@ -177,3 +177,27 @@ export function readFoods(text: string, foods: Food[], first: Food[]): { found: 
   }
   return { found, missed, listed: parts.length > 1 || counted };
 }
+
+const GROUPS: [string, RegExp][] = [
+  ["Drinks", /\btea\b|coffee|whole milk|toned milk|\bcola\b|lassi|borhani|sherbet|coconut water/i],
+  ["Sweets", /jilapi|payesh|shemai|roshogolla|chomchom|kalojam|sandesh|mishti doi|pitha|naru|halua|chocolate|honey|^sugar|jaggery|condensed milk$|sweet biscuit/i],
+  ["Fried food and snacks", /singara|samosa|piyaju|beguni|chop|fuchka|chotpoti|jhalmuri|fries|chips|chanachur|burger|pizza|shawarma|fried chicken|biscuit|noodles|luchi|dal puri|haleem|kabab|chola|muri\)|chira|khoi/i],
+  ["Fruit and nuts", /banana|mango|jackfruit|guava|papaya|litchi|watermelon|pineapple|apple|orange|grapes|dates \(|pomegranate|hog plum|boroi|java plum|pomelo|sapodilla|custard apple|lemon|raisins|almond|peanut|cashew|walnut|coconut/i],
+  ["Rice and bread", /rice|roti|paratha|bread|naan|khichuri|polao|biryani|tehari|panta|oats|corn flakes|pasta/i],
+  ["Meat, fish and egg", /chicken|beef|mutton|duck|fish|hilsa|tilapia|pangash|prawn|shutki|egg(?!plant)|omelette|tuna|salmon/i],
+  ["Dal, vegetables and more", /./],
+];
+const IFTAR_ORDER = ["Fried food and snacks", "Fruit and nuts", "Drinks", "Sweets"];
+
+/** Everything on our own list that can be on a plate, in groups to look through. Iftar foods come first at iftar. */
+export function foodGroups(iftar: boolean): { title: string; foods: Food[] }[] {
+  const groups = GROUPS.map(([title]) => ({ title, foods: [] as Food[] }));
+  for (const food of BD_LIST) {
+    // Meat and fish are eaten cooked, and oil is counted in each food.
+    if (/(meat|fish|chicken|beef|mutton|hilsa|salmon|prawns|egg|shak\)).*\braw\b|\boil\b|powder|\(dry\)$/i.test(food.name) && !/^oats/i.test(food.name)) continue;
+    groups[GROUPS.findIndex(([, is]) => is.test(food.name))].foods.push(food);
+  }
+  const first = iftar ? IFTAR_ORDER : ["Rice and bread", "Meat, fish and egg", "Dal, vegetables and more"];
+  const place = (title: string) => (first.includes(title) ? first.indexOf(title) : first.length);
+  return groups.sort((a, b) => place(a.title) - place(b.title));
+}
