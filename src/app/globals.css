@@ -1,41 +1,50 @@
 @import "tailwindcss";
 
-/* Shared look: calm surfaces and one evergreen accent, in a dark and a light version.
-   "ink" is the page, and also the text on accent buttons, so it always stands out there. */
+/* Shared look: calm surfaces and one burgundy accent, in a dark and a light version.
+   "ink" is the page, and also the text on accent buttons, so it always stands out there.
+   "rose" is for mistakes and deleting. It is orange-red, so it never looks like the burgundy accent. */
 @theme {
-  --color-ink: #0b0f0d;
-  --color-panel: #131916;
-  --color-field: #1d2521;
-  --color-line: rgba(241, 245, 242, 0.1);
-  --color-fg: #f1f5f2;
-  --color-muted: #9eaba4;
-  --color-accent: #7fd0ad;
+  --color-ink: #110c0d;
+  --color-panel: #1a1315;
+  --color-field: #261d1f;
+  --color-line: rgba(248, 242, 242, 0.1);
+  --color-fg: #f8f2f2;
+  --color-muted: #b3a3a6;
+  --color-accent: #e893a5;
 }
 
 /* On <html> for the whole site, or on one part, such as the camera, that is always dark. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-ink: #0b0f0d;
-  --color-panel: #131916;
-  --color-field: #1d2521;
-  --color-line: rgba(241, 245, 242, 0.1);
-  --color-fg: #f1f5f2;
-  --color-muted: #9eaba4;
-  --color-accent: #7fd0ad;
-  --color-rose-300: #fda4af;
+  --color-ink: #110c0d;
+  --color-panel: #1a1315;
+  --color-field: #261d1f;
+  --color-line: rgba(248, 242, 242, 0.1);
+  --color-fg: #f8f2f2;
+  --color-muted: #b3a3a6;
+  --color-accent: #e893a5;
+  --color-rose-300: #ff9a6b;
+  --color-rose-600: #c2410c;
   --color-amber-300: #fcd34d;
 }
 [data-theme="light"] {
   color-scheme: light;
-  --color-ink: #f5f7f4;
+  --color-ink: #f9f6f5;
   --color-panel: #ffffff;
-  --color-field: #e9eeea;
-  --color-line: rgba(21, 32, 27, 0.12);
-  --color-fg: #15201b;
-  --color-muted: #56635c;
-  --color-accent: #0e5a43;
-  --color-rose-300: #b42337;
+  --color-field: #f1eae8;
+  --color-line: rgba(38, 22, 25, 0.12);
+  --color-fg: #261619;
+  --color-muted: #6d595c;
+  --color-accent: #7d2239;
+  --color-rose-300: #b83a08;
+  --color-rose-600: #c2410c;
   --color-amber-300: #8a5200;
+}
+
+/* On dark pages the accent is a light rose, so small words stay easy to read. Buttons keep the real burgundy. */
+[data-theme="dark"] .bg-accent.text-ink {
+  background-color: #94304c;
+  color: #fbf3f4;
 }
 
 html,

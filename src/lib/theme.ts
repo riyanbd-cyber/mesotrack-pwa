@@ -2,7 +2,7 @@
 export type ThemeChoice = "auto" | "light" | "dark";
 
 const KEY = "mesotrack_theme";
-const PAGE = { light: "#f5f7f4", dark: "#0b0f0d" };
+const PAGE = { light: "#f9f6f5", dark: "#110c0d" };
 const CHANGED = "mesotrack-theme";
 
 /** Runs before the first paint, so the wrong colours never show. */
