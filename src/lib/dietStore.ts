@@ -9,7 +9,17 @@ import type { DietProfile } from "@/lib/dietProfile";
  * Each account has its own copy here; people who aren't signed in use the "guest" copy.
  */
 /** `amount` is how the person measured it, e.g. "2 × medium". Without it, grams are shown. */
-export type ExtraFood = { name: string; amount?: string; grams?: number; kcal: number; p: number; c: number; f: number };
+export type ExtraFood = {
+  name: string;
+  amount?: string;
+  grams?: number;
+  /** Cooking oil in it, in ml. Already part of the calories and fat. */
+  oil?: number;
+  kcal: number;
+  p: number;
+  c: number;
+  f: number;
+};
 /** A food to eat instead of a planned one. `was` and `wasGrams` say which, in case the plan changes. */
 export type Swap = PlanFood & { was: string; wasGrams: number };
 /** By planned item. A word instead of a food is from before people could pick any food. */
@@ -21,9 +31,27 @@ export type DietDay = {
   /** Swaps for this day only. */
   swaps?: Swaps;
   extra?: ExtraFood[];
+  /** What was eaten instead of a whole planned meal, by meal. */
+  plates?: Record<string, ExtraFood[]>;
+  /** New portions for the rest of the day, to make up for what was eaten. By planned item. */
+  fit?: Record<string, { name: string; from: number; to: number }>;
+  /** Keep the planned portions today, whatever was eaten. */
+  keep?: boolean;
   weightKg?: string;
   waistIn?: string;
+  /** Only in USUAL_KEY. */
+  usual?: UsualMeal[];
 };
+/** Foods someone eats together often, saved under a name to add in one tap. */
+export type UsualMeal = { name: string; foods: ExtraFood[] };
+/**
+ * Usual meals are kept in a day that doesn't exist (weeks start at 1), because the database only
+ * accepts the keys it knows and one unknown key would stop everything else from saving.
+ */
+export const USUAL_KEY = "day:0:1";
+/** The database refuses entries over 8 KB. Bangla letters take 3 bytes, and it adds spaces. */
+export const dayFits = (day: DietDay) => new TextEncoder().encode(JSON.stringify(day)).length < 6500;
+export const usualFits = (usual: UsualMeal[]) => new TextEncoder().encode(JSON.stringify(usual)).length < 6500;
 /** Meals written by a coach. While it's locked, only the coach can change them or the targets. */
 export type CoachPlan = {
   meals: PlanMeal[];

@@ -6,6 +6,9 @@ export const PRIMARY =
   "cursor-pointer rounded-xl bg-accent px-5 py-3 text-center text-sm font-semibold text-ink transition hover:brightness-110 disabled:cursor-default disabled:opacity-40";
 export const SECONDARY =
   "cursor-pointer rounded-xl bg-field px-5 py-3 text-center text-sm font-semibold text-fg transition hover:bg-fg/10 disabled:opacity-40";
+/** A button that adds a whole meal in one tap. */
+export const QUICK =
+  "min-h-11 max-w-full cursor-pointer rounded-full border border-line px-4 py-2 text-left text-sm font-medium text-fg transition hover:bg-panel";
 export const CARD = "rounded-2xl bg-panel p-5";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {

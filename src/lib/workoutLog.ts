@@ -69,7 +69,7 @@ export const SET_TYPES: { id: SetType; label: string; short: string }[] = [
 
 export const setType = (set: PrescribedSet): SetType => (set.set_type === "N" ? "WK" : set.set_type || "WK");
 
-const LOAD_STEP_KG = 2.5;
+export const LOAD_STEP_KG = 2.5;
 const roundLoad = (kg: number) => Math.round(kg * 2) / 2;
 
 /**
@@ -93,6 +93,16 @@ export function suggestSet(set: PrescribedSet, prev?: PrevSet) {
     reps: String(addWeight ? set.target_reps_min : prev.reps + 1),
     rir,
   };
+}
+
+/**
+ * The numbers a set starts with, saved as they are by one tap on the tick: the same as last time.
+ * What to try next comes from suggestSet and is only shown as a tip.
+ */
+export function startSet(set: PrescribedSet, prev?: PrevSet) {
+  const aim = suggestSet(set, prev);
+  if (!prev || (set.target_load && prev.load !== Number(set.target_load))) return aim;
+  return { ...aim, load: prev.load > 0 ? String(prev.load) : "", reps: String(prev.reps) };
 }
 
 /** About 20% lighter than the drop before it. */

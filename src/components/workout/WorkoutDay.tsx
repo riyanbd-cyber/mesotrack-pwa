@@ -61,6 +61,8 @@ export default function WorkoutDay({
   const [dayIndex, setDayIndex] = useState(() => new Date().getDay());
   const [logs, setLogs] = useState<WeekLogs>(() => readJson(storageKey, {}));
   const [prev, setPrev] = useState<Record<string, PrevSet>>(() => readPrev(prevKey));
+  /** The set touched last. Its buttons stay until it's ticked; then the next set gets them. */
+  const [touched, setTouched] = useState("");
   const [adding, setAdding] = useState(false);
   const [writing, setWriting] = useState("");
   const [saving, setSaving] = useState(false);
@@ -94,6 +96,11 @@ export default function WorkoutDay({
   const done = sets.filter((s) => s.log.done);
   const unsaved = done.filter((s) => !s.log.savedAt);
   const lastSaved = done.map((s) => s.log.savedAt ?? "").sort().at(-1);
+  const open = sets.filter((s) => !s.log.done && !s.log.savedAt);
+  const slotOfTouched = sets.find((s) => s.set.id === touched)?.slot.id;
+  const activeId = (
+    open.find((s) => s.set.id === touched) ?? open.find((s) => s.slot.id === slotOfTouched) ?? open[0]
+  )?.set.id;
   const split = splitOf(day?.title);
   const volume = Math.round(done.reduce((sum, s) => sum + setVolume(setType(s.set), s.log), 0));
   const better = done.filter((s) => beatsLast(s.log, s.prev)).length;
@@ -279,12 +286,15 @@ export default function WorkoutDay({
                         log={log}
                         prev={last}
                         nudge={swipeHint && set.id === sets[0].set.id}
-                        onLog={(patch) =>
+                        active={set.id === activeId}
+                        hint={!done.length}
+                        onLog={(patch) => {
+                          setTouched(set.id);
                           changeLogs((current) => ({
                             ...current,
                             [set.id]: { ...EMPTY_LOG, ...current[set.id], ...patch },
-                          }))
-                        }
+                          }));
+                        }}
                         onDone={onSetDone}
                         onUpdateSet={(patch) => actions.updateSet(set.id, patch)}
                         onDelete={() => remove(slot, set.id, actions.deleteSet)}

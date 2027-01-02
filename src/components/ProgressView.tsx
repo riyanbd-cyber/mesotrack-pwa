@@ -27,7 +27,7 @@ function dietWeeks(days: ReturnType<typeof dietDays>) {
     const logs = days.filter((d) => d.week === week).map((d) => d.log);
     return {
       week,
-      logged: logs.filter((d) => Object.values(d.eaten ?? {}).some(Boolean) || d.extra?.length).length,
+      logged: logs.filter((d) => Object.values(d.eaten ?? {}).some(Boolean) || d.extra?.length || Object.keys(d.plates ?? {}).length).length,
       weight: avg(logs.map((d) => Number(d.weightKg)).filter((n) => n > 0)),
       waist: avg(logs.map((d) => Number(d.waistIn)).filter((n) => n > 0)),
     };

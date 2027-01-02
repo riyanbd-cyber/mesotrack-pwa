@@ -101,9 +101,10 @@ const MAX_SHARE = 4;
 
 /**
  * Changes portions until the day meets the targets. Foods of the same kind grow and shrink together, so meals keep
- * their shape. Vegetables stay as they are, and so does anything in `keep`.
+ * their shape. Vegetables stay as they are, and so does anything in `keep`. The last part is how small and how big a
+ * portion may get, as a share of what it was.
  */
-export function fitToTarget<T extends PlanItem>(items: T[], targets: MacroTargets, keep: string[] = []): T[] {
+export function fitToTarget<T extends PlanItem>(items: T[], targets: MacroTargets, keep: string[] = [], [least, most] = [MIN_SHARE, MAX_SHARE]): T[] {
   const list = items.map((it) => ({ ...it }));
   const movable = list.flatMap((it, i) => {
     const kind = foodKind(it.per);
@@ -133,20 +134,20 @@ export function fitToTarget<T extends PlanItem>(items: T[], targets: MacroTarget
     movable.flatMap(({ i, from }) => {
       const { grams, name } = list[i];
       return [gramStep(grams, name), -gramStep(grams - 1, name)]
-        .filter((by) => grams + by >= Math.max(5, from * MIN_SHARE) && grams + by <= from * MAX_SHARE)
+        .filter((by) => grams + by >= Math.max(5, from * least) && grams + by <= from * most)
         .map((by) => ({ i, by }));
     });
 
   for (let round = 0; round < 400; round++) {
     const now = miss(day, targets) + uneven();
     let best: { i: number; by: number }[] | null = null;
-    let least = now - 1e-7;
+    let lowest = now - 1e-7;
     const tryMoves = (moves: { i: number; by: number }[]) => {
       moves.forEach((m) => move(m.i, m.by));
       const score = miss(day, targets) + uneven();
       moves.forEach((m) => move(m.i, -m.by));
-      if (score < least) {
-        least = score;
+      if (score < lowest) {
+        lowest = score;
         best = moves;
       }
     };

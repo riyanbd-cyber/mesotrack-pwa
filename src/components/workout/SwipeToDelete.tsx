@@ -81,7 +81,7 @@ export default function SwipeToDelete({ nudge, onDelete, children }: { nudge: bo
         aria-hidden="true"
         tabIndex={-1}
         onClick={() => void remove()}
-        className="absolute inset-y-1 left-0 right-0 flex cursor-pointer justify-end rounded-xl bg-rose-600 text-white"
+        className="absolute inset-x-0.5 inset-y-1 flex cursor-pointer justify-end rounded-xl bg-rose-600 text-white"
       >
         <span
           style={{ width: BUTTON }}

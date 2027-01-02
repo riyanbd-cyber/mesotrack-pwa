@@ -23,7 +23,10 @@ export default function ClientFood({ data }: { data: Record<string, unknown> }) 
       ...items.filter((it) => it.eaten).map((it) => ({ id: it.id, label: it.label, kcal: it.macros.kcal, instead: it.swapped ? it.planned.name : "" })),
       ...view.before.map(({ id, food }) => ({ id, label: foodLabel(food), kcal: food.kcal, instead: "" })),
     ];
-    const extra = log.extra ?? [];
+    const extra = [
+      ...view.meals.flatMap((m) => (m.plate ?? []).map((food) => ({ food, note: `${m.title.toLowerCase()}, not the plan` }))),
+      ...(log.extra ?? []).map((food) => ({ food, note: "added" })),
+    ];
     return {
       label,
       ticked,
@@ -73,8 +76,8 @@ export default function ClientFood({ data }: { data: Record<string, unknown> }) 
                         {d.ticked.map((it) => (
                           <Food key={it.id} name={it.label} kcal={it.kcal} note={it.instead && `instead of ${it.instead}`} />
                         ))}
-                        {d.extra.map((food, i) => (
-                          <Food key={`extra-${i}`} name={`${food.name}${food.amount ? `, ${food.amount}` : food.grams ? `, ${food.grams}g` : ""}`} kcal={food.kcal} note="added" />
+                        {d.extra.map(({ food, note }, i) => (
+                          <Food key={`extra-${i}`} name={`${food.name}${food.amount ? `, ${food.amount}` : food.grams ? `, ${food.grams}g` : ""}${food.oil ? `, ${food.oil} ml oil` : ""}`} kcal={food.kcal} note={note} />
                         ))}
                         {d.skipped.length > 0 && (
                           <li className="mt-1 text-xs leading-relaxed text-muted">Not ticked: {d.skipped.map((it) => it.food.name).join(", ")}</li>

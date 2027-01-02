@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PlatePhoto, { type PhotoAccess } from "@/components/PlatePhoto";
 import { Field, INPUT, PRIMARY } from "@/components/ui";
-import type { ExtraFood } from "@/lib/dietStore";
+import UsualMeals from "@/components/UsualMeals";
+import type { ExtraFood, UsualMeal } from "@/lib/dietStore";
 import { BD_LIST, foodUnits, loadFoods, searchFoods, type Food, type Unit } from "@/lib/foods";
 
 const MAX_FOODS = 40;
@@ -24,25 +24,39 @@ type Planned = { id: string; label: string };
 /** Extra food, or the id of the planned food it was eaten instead of. */
 type Place = { planned: Planned[]; instead: string; setInstead: (id: string) => void };
 
-const howMuch = (food: ExtraFood) => food.amount ?? (food.grams ? `${food.grams} g` : "");
+export const howMuch = (food: ExtraFood) => food.amount ?? (food.grams ? `${food.grams} g` : "");
 
 /** Anything eaten outside the planned meals. */
 export default function FoodLog({
+  open,
+  setOpen,
   foods,
   recent,
+  before,
+  sameAs,
+  usual,
+  onUsual,
   planned,
   onChange,
   onInstead,
 }: {
+  /** Whether the box for adding food is open. */
+  open: boolean;
+  setOpen: (open: boolean) => void;
   foods: ExtraFood[];
   recent: ExtraFood[];
+  /** Other food from the day before, and what to call that day. */
+  before: ExtraFood[];
+  sameAs: string;
+  usual: UsualMeal[];
+  /** Saves the list of usual meals. */
+  onUsual: (next: UsualMeal[]) => void;
   /** Planned foods that aren't eaten yet. */
   planned: Planned[];
   onChange: (next: ExtraFood[]) => void;
   /** Eaten in place of a planned food. */
   onInstead: (plannedId: string, food: ExtraFood) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [instead, setInstead] = useState("");
   const total = foods.reduce((sum, f) => sum + f.kcal, 0);
 
@@ -53,19 +67,35 @@ export default function FoodLog({
     setOpen(false);
   }
 
+  const quick = (
+    <UsualMeals
+      foods={foods}
+      usual={usual}
+      yesterday={foods.length ? [] : before}
+      sameAs={sameAs}
+      room={MAX_FOODS - foods.length}
+      onAdd={(added) => {
+        onChange([...foods, ...added]);
+        setOpen(false);
+      }}
+      onUsual={onUsual}
+    />
+  );
+
   return (
-    <section aria-label="Other food">
+    <section id="other-food" aria-label="Other food" className="scroll-mt-4">
       <div className="mb-2 flex items-baseline justify-between px-1">
         <h2 className="text-base font-semibold">Other food</h2>
         {foods.length > 0 && <span className="text-xs text-muted tabular-nums-ui">{Math.round(total)} kcal</span>}
       </div>
+      {open && <div className="mb-3">{quick}</div>}
       <div className="divide-y divide-line rounded-2xl bg-panel">
         {foods.map((food, i) => (
           <div key={i} className="flex items-center gap-3 py-3 pl-4 pr-2">
             <div className="min-w-0 flex-1">
               <p className="text-sm">{food.name}</p>
               <p className="mt-0.5 text-xs text-muted tabular-nums-ui">
-                {howMuch(food) && `${howMuch(food)} · `}
+                {howMuch(food) && `${howMuch(food)} · `}{food.oil ? `${food.oil} ml oil · ` : ""}
                 {food.kcal} kcal · {Math.round(food.p)}P · {Math.round(food.c)}C · {Math.round(food.f)}F
               </p>
             </div>
@@ -87,6 +117,7 @@ export default function FoodLog({
           </button>
         )}
       </div>
+      {!open && <div className="mt-3">{quick}</div>}
     </section>
   );
 }
@@ -97,14 +128,9 @@ function AddFood({ recent, place, onAdd, onClose }: { recent: ExtraFood[]; place
   const [custom, setCustom] = useState(false);
   const [foods, setFoods] = useState(BD_LIST);
   const [list, setList] = useState<"loading" | "ready" | "failed">("loading");
-  const [photos, setPhotos] = useState<PhotoAccess>({ on: false });
-  const [photoOpen, setPhotoOpen] = useState(false);
 
   useEffect(() => {
     let gone = false;
-    fetch("/api/plate")
-      .then((res) => (res.ok ? res.json() : { on: false }))
-      .then((access: PhotoAccess) => !gone && setPhotos(access), () => {});
     loadFoods().then(
       (all) => {
         if (gone) return;
@@ -125,23 +151,9 @@ function AddFood({ recent, place, onAdd, onClose }: { recent: ExtraFood[]; place
 
   if (picked) return <Portion food={picked} place={place} onAdd={onAdd} onBack={() => { place.setInstead(""); setPicked(null); }} />;
 
-  const photo = photos.on && (
-    <PlatePhoto
-      access={photos}
-      foods={foods}
-      onAdd={(found) => onAdd(...found)}
-      onOpen={setPhotoOpen}
-      onLeft={(left) => setPhotos((now) => ({ ...now, left }))}
-    />
-  );
-
   const row = "flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg px-2 py-3 text-left text-sm hover:bg-field";
   return (
-    <div>
-      {/* Stays in the same place, so the photo's results aren't lost when the search hides. */}
-      {photo && <div className={photoOpen ? "" : "px-4 pt-4"}>{photo}</div>}
-      {!photoOpen && (
-        <div className={photo ? "px-4 pb-4" : "p-4"}>
+        <div className="p-4">
           <input
             type="search" aria-label="Search foods" placeholder="Search ভাত, dim, chicken curry..." autoFocus
             value={query} onChange={(e) => setQuery(e.target.value)} className={INPUT}
@@ -189,8 +201,6 @@ function AddFood({ recent, place, onAdd, onClose }: { recent: ExtraFood[]; place
             <button type="button" onClick={onClose} className="cursor-pointer px-2 py-2 text-muted hover:text-fg">Cancel</button>
           </div>
         </div>
-      )}
-    </div>
   );
 }
 

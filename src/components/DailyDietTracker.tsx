@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import FoodLog from "@/components/FoodLog";
+import FoodLog, { howMuch } from "@/components/FoodLog";
 import FoodPicker, { targetNote } from "@/components/FoodPicker";
-import { asEaten, dayOf, dayView, foodLabel } from "@/lib/dietDay";
+import PlateSheet, { EXTRA } from "@/components/PlateSheet";
+import { QUICK, SECONDARY } from "@/components/ui";
+import { asEaten, dayBefore, dayOf, dayView, foodLabel } from "@/lib/dietDay";
 import { addUp, type DietPlanSnapshot, type Fix, type PlanFood, type PlanItem } from "@/lib/dietPlanEngine";
-import { getDietValue, setDietValue, type DietDay, type DietSnapshot, type ExtraFood, type Swap, type Swaps } from "@/lib/dietStore";
+import { fitRest, mealNow } from "@/lib/fitDay";
+import { USUAL_KEY, dayFits, getDietValue, setDietValue, type DietDay, type DietSnapshot, type ExtraFood, type Swap, type Swaps } from "@/lib/dietStore";
 
 // Day 1 is Sunday, the same week start as the workout tracker.
 const DAYS = [
@@ -19,6 +22,11 @@ const DAYS = [
   { day: 6, label: "Fri" },
   { day: 7, label: "Sat" },
 ];
+const hourNow = () => {
+  const now = new Date();
+  return now.getHours() + now.getMinutes() / 60;
+};
+
 function Bar({ label, value, goal }: { label: string; value: number; goal: number }) {
   const pct = goal > 0 ? Math.min(100, Math.round((value / goal) * 100)) : 0;
   return (
@@ -37,23 +45,76 @@ function Bar({ label, value, goal }: { label: string; value: number; goal: numbe
 
 export function DailyDietTracker({
   week,
+  weeks,
   plan,
   locked,
+  coached,
   waterL,
   data,
 }: {
   week: number;
+  weeks: number[];
   plan: DietPlanSnapshot;
   /** The coach decides the foods, so there's nothing to swap. */
   locked: boolean;
+  /** With a coach, nothing in the plan changes by itself: what was eaten goes under Other food. */
+  coached: boolean;
   waterL: string;
   data: DietSnapshot["data"];
 }) {
   const [selectedDay, setSelectedDay] = useState(() => new Date().getDay() + 1);
+  const [adding, setAdding] = useState(false);
+  /** The plate being added or changed, and the meal it's for. */
+  const [plate, setPlate] = useState<{ meal: string; saved?: ExtraFood[] } | null>(null);
+  const [full, setFull] = useState(false);
   const [swapping, setSwapping] = useState<string | null>(null);
   const weekSwaps = getDietValue(data, `swaps:${week}`) ?? {};
   const today = dayOf(data, week, selectedDay);
   const updateDay = (patch: DietDay) => setDietValue(`day:${week}:${selectedDay}`, { ...today, ...patch });
+  const isToday = selectedDay === new Date().getDay() + 1;
+
+  /** Saves what was eaten outside the plan, and fits the rest of today to it. False when the day is full. */
+  function eat(patch: Pick<DietDay, "plates" | "extra" | "eaten" | "ate" | "keep">): boolean {
+    const next: DietDay = { ...today, ...patch };
+    if (!coached && !locked && isToday && !next.keep) {
+      next.fit = fitRest(plan, next, weekSwaps, hourNow());
+    }
+    // Taking food away always works.
+    const fits = dayFits(next) || JSON.stringify(next).length < JSON.stringify(today).length;
+    setFull(!fits);
+    if (fits) setDietValue(`day:${week}:${selectedDay}`, next);
+    return fits;
+  }
+
+  function savePlate(place: string, foods: ExtraFood[], replace = false): string | undefined {
+    const meal = plan.meals.find((m) => m.id === place);
+    let ok: boolean;
+    if (!meal) {
+      ok = eat({ extra: [...(today.extra ?? []), ...foods] });
+    } else {
+      // The plate takes the meal's place, so its ticks go.
+      const eaten = { ...today.eaten };
+      const ate = { ...today.ate };
+      for (const { id } of meal.items) {
+        delete eaten[id];
+        delete ate[id];
+      }
+      ok = eat({ eaten, ate, plates: { ...today.plates, [place]: replace ? foods : [...(today.plates?.[place] ?? []), ...foods] } });
+    }
+    if (!ok) return "This day is full. Remove some food first.";
+    setPlate(null);
+  }
+  function dropPlate(id: string) {
+    const plates = { ...today.plates };
+    delete plates[id];
+    eat({ plates });
+  }
+
+  const before = dayBefore(data, weeks, week, selectedDay);
+  const sameAs = `Same as ${isToday ? "yesterday" : DAYS[(selectedDay + 5) % 7].label}`;
+  /** What was eaten for these planned foods the day before. */
+  const eatenBefore = (items: { id: string }[]) =>
+    Object.fromEntries(items.flatMap(({ id }) => (before?.eaten?.[id] && before.ate?.[id] ? [[id, before.ate[id]]] : [])));
 
   const view = dayView(plan, today, weekSwaps, locked);
   const { meals, eaten } = view;
@@ -61,8 +122,14 @@ export function DailyDietTracker({
   const goal = plan.targets;
   const extra = today.extra ?? [];
   const allDone = allItems.every((it) => it.eaten);
-  const hasSwaps = !locked && allItems.some((it) => !it.eaten && it.food !== it.planned);
+  const hasSwaps = !locked && allItems.some((it) => !it.eaten && it.swapped);
   const note = targetNote(view.total, goal);
+  const fitted = meals.flatMap((m) => m.items.filter((it) => it.wasGrams).map((it) => ({ meal: m.title.split(" / ")[0], it })));
+  const offPlan = extra.length > 0 || meals.some((m) => m.plate);
+  const over = Math.round(view.total.kcal + addUp([...extra, ...view.before.map((b) => b.food)]).kcal - goal.kcal);
+  const smaller = fitted.reduce((sum, { it }) => sum + it.food.grams - (it.wasGrams ?? 0), 0) < 0;
+  /** Whether the meals still to come would change, if they were fitted now. */
+  const couldFit = !coached && !locked && isToday && offPlan && !fitted.length && Object.keys(fitRest(plan, { ...today, fit: undefined }, weekSwaps, hourNow())).length > 0;
 
   /** Ticks or unticks foods. What they were is saved too, so this day stays the same if the plan changes. */
   function setEaten(foods: Record<string, ExtraFood | null>) {
@@ -87,6 +154,7 @@ export function DailyDietTracker({
         ...allItems.filter((it) => it.id !== id && it.eaten).map((it) => fixed(`eaten-${it.id}`, { name: it.label, ...it.macros })),
         ...view.before.map((b) => fixed(`eaten-${b.id}`, b.food)),
         ...extra.map((food, i) => fixed(`eaten-extra-${i}`, food)),
+        ...meals.flatMap((m) => (m.plate ?? []).map((food, i) => fixed(`eaten-plate-${m.id}-${i}`, food))),
       ],
     };
   }
@@ -102,13 +170,15 @@ export function DailyDietTracker({
     put(id, food);
     const fixed = fix && allItems.find((it) => it.id === fix.id);
     if (fix && fixed) put(fix.id, { ...fixed.food, grams: fix.to });
+    // A portion picked by hand counts, not the one worked out before.
+    const notChanged = Object.fromEntries(Object.entries(today.fit ?? {}).filter(([key]) => !changes[key]));
     if (scope === "day") {
-      updateDay({ swaps: { ...today.swaps, ...changes } });
+      updateDay({ swaps: { ...today.swaps, ...changes }, fit: notChanged });
     } else {
       // A swap for this day only would hide the new one.
       const daySwaps = Object.fromEntries(Object.entries(today.swaps ?? {}).filter(([key]) => !changes[key]));
       setDietValue(`swaps:${week}`, { ...weekSwaps, ...changes });
-      updateDay({ swaps: daySwaps });
+      updateDay({ swaps: daySwaps, fit: notChanged });
     }
     setSwapping(null);
   }
@@ -116,13 +186,21 @@ export function DailyDietTracker({
     setDietValue(`swaps:${week}`, {});
     updateDay({ swaps: {} });
   };
+  function dropBefore(id: string) {
+    const [, meal, at] = id.match(/^plate:(.+):(\d+)$/) ?? [];
+    if (!meal) return setEaten({ [id]: null });
+    const left = (today.plates?.[meal] ?? []).filter((_, i) => i !== Number(at));
+    if (left.length) eat({ plates: { ...today.plates, [meal]: left } });
+    else dropPlate(meal);
+  }
   const chosen = allItems.find((it) => it.id === swapping);
 
   /** Foods added on any day, newest week first, to add again in one tap. */
   const recent = useMemo(() => {
     const seen = new Map<string, ExtraFood>();
     for (const key of Object.keys(data).filter((k) => k.startsWith("day:")).sort().reverse()) {
-      for (const food of (data[key] as DietDay | null)?.extra ?? []) if (!seen.has(food.name)) seen.set(food.name, food);
+      const day = data[key] as DietDay | null;
+      for (const food of [...(day?.extra ?? []), ...Object.values(day?.plates ?? {}).flat()]) if (!seen.has(food.name)) seen.set(food.name, food);
     }
     return [...seen.values()].slice(0, 5);
   }, [data]);
@@ -135,20 +213,24 @@ export function DailyDietTracker({
       <div className="grid grid-cols-7 gap-1">
         {DAYS.map(({ day, label }) => {
           const active = day === selectedDay;
-          const log = dayOf(data, week, day).eaten ?? {};
-          const done = allItems.filter((it) => log[it.id]).length;
+          const log = dayOf(data, week, day);
+          const planned = plan.meals.flatMap((m) => m.items.map((it) => ({ id: it.id, plate: log.plates?.[m.id] })));
+          const done = planned.filter((it) => it.plate || log.eaten?.[it.id]).length;
           return (
             <button
               key={day}
               type="button"
               aria-pressed={active}
-              onClick={() => setSelectedDay(day)}
+              onClick={() => {
+                setSelectedDay(day);
+                setAdding(false);
+              }}
               className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl px-1.5 py-2.5 text-xs font-medium transition ${
                 active ? "bg-panel text-fg" : "text-muted hover:text-fg"
               }`}
             >
               {label}
-              <Bar label={`${label} meals eaten`} value={done} goal={allItems.length} />
+              <Bar label={`${label} meals eaten`} value={done} goal={planned.length} />
             </button>
           );
         })}
@@ -179,7 +261,51 @@ export function DailyDietTracker({
             </div>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            const at = coached || locked ? undefined : plan.meals[mealNow(plan.meals, hourNow())];
+            setPlate({ meal: at?.id ?? EXTRA });
+          }}
+          className={`${SECONDARY} mt-5 w-full`}
+        >
+          + Add what I ate
+        </button>
       </section>
+
+      {(fitted.length > 0 || couldFit || (!coached && !locked && offPlan && isToday && over > 100)) && (
+        <section aria-label="The rest of today" role="status" className="rounded-2xl bg-panel p-5 text-sm">
+          {fitted.length > 0 && (
+            <>
+              <p className="font-semibold">{smaller ? "The rest of today is smaller" : "The rest of today is bigger"}</p>
+              <p className="mt-1 text-muted">We fitted it to what you ate.{smaller && " Your protein stays."}</p>
+              <ul className="mt-3 flex flex-col gap-1.5">
+                {fitted.map(({ meal, it }) => (
+                  <li key={it.id} className="flex justify-between gap-4">
+                    <span className="min-w-0"><span className="text-muted">{meal}:</span> {it.food.name}</span>
+                    <span className="shrink-0 tabular-nums-ui"><span className="text-muted">{it.wasGrams}g →</span> <span className="font-semibold">{it.food.grams}g</span></span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {over > 100 && (
+            <p className={fitted.length > 0 ? "mt-3 text-muted" : "text-muted"}>
+              Today {fitted.length > 0 ? "is still" : "is"} about {(Math.round(over / 10) * 10).toLocaleString()} kcal over your target. That&apos;s OK. Tomorrow is your normal plan again.
+            </p>
+          )}
+          {fitted.length > 0 && (
+            <button type="button" onClick={() => updateDay({ fit: {}, keep: true })} className="mt-3 min-h-11 cursor-pointer font-medium text-accent">
+              Undo, keep my normal meals
+            </button>
+          )}
+          {couldFit && (
+            <button type="button" onClick={() => eat({ keep: false })} className={`min-h-11 cursor-pointer font-medium text-accent ${over > 100 ? "mt-3" : ""}`}>
+              Fit the rest of today to what I ate
+            </button>
+          )}
+        </section>
+      )}
 
       {hasSwaps && (
         <div className="flex items-start justify-between gap-4 text-sm text-muted">
@@ -194,7 +320,37 @@ export function DailyDietTracker({
         </div>
       )}
 
-      {meals.map((meal) => (
+      {meals.map((meal) => {
+        const again = meal.items.some((it) => it.eaten) ? {} : eatenBefore(meal.items);
+        const plateBefore = !coached && !locked && !meal.items.some((it) => it.eaten) ? before?.plates?.[meal.id] : undefined;
+        if (meal.plate) {
+          return (
+            <section key={meal.id} aria-label={meal.title}>
+              <div className="mb-2 flex items-baseline justify-between px-1">
+                <h2 className="text-base font-semibold">{meal.title}</h2>
+                <span className="text-xs text-muted tabular-nums-ui">{Math.round(addUp(meal.plate).kcal).toLocaleString()} kcal</span>
+              </div>
+              <div className="rounded-2xl bg-panel px-4 py-3">
+                <p className="text-xs font-medium text-accent">✓ What you ate</p>
+                <ul className="mt-1">
+                  {meal.plate.map((food, i) => (
+                    <li key={i} className="py-2 text-sm">
+                      {food.name}
+                      <span className="mt-0.5 block text-xs text-muted tabular-nums-ui">
+                        {howMuch(food) && `${howMuch(food)} · `}{food.oil ? `${food.oil} ml oil · ` : ""}{food.kcal} kcal · {Math.round(food.p)}P · {Math.round(food.c)}C · {Math.round(food.f)}F
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex gap-5 text-sm font-medium">
+                  <button type="button" aria-label={`Change ${meal.title}`} onClick={() => setPlate({ meal: meal.id, saved: meal.plate })} className="min-h-11 cursor-pointer text-accent">Change</button>
+                  <button type="button" aria-label={`Remove this and use the planned ${meal.title}`} onClick={() => dropPlate(meal.id)} className="min-h-11 cursor-pointer text-muted hover:text-fg">Use the plan again</button>
+                </div>
+              </div>
+            </section>
+          );
+        }
+        return (
         <section key={meal.id}>
           <div className="mb-2 flex items-baseline justify-between px-1">
             <h2 className="text-base font-semibold">{meal.title}</h2>
@@ -227,6 +383,7 @@ export function DailyDietTracker({
                         {it.label}
                       </span>
                       <span className="mt-0.5 block text-xs text-muted tabular-nums-ui">
+                        {it.wasGrams && <span className="text-accent">was {it.wasGrams}g · </span>}
                         {Math.round(it.macros.kcal)} kcal
                         {it.kcalChange !== 0 && (
                           <span className={it.kcalChange > 0 ? "text-amber-300" : "text-accent"}>
@@ -251,8 +408,21 @@ export function DailyDietTracker({
               );
             })}
           </ul>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+            {(plateBefore || Object.keys(again).length > 0) && (
+              <button type="button" aria-label={`${meal.title}: ${sameAs.toLowerCase()}`} onClick={() => (plateBefore ? savePlate(meal.id, plateBefore) : setEaten(again))} className={`${QUICK} mt-1`}>
+                ✓ {sameAs}
+              </button>
+            )}
+            {!coached && !locked && !meal.items.every((it) => it.eaten) && (
+              <button type="button" aria-label={`${meal.title}: I ate something else`} onClick={() => setPlate({ meal: meal.id })} className="min-h-11 cursor-pointer px-1 text-sm font-medium text-muted hover:text-fg">
+                I ate something else
+              </button>
+            )}
+          </div>
         </section>
-      ))}
+        );
+      })}
 
       {view.before.length > 0 && (
         <section>
@@ -264,7 +434,7 @@ export function DailyDietTracker({
                   {foodLabel(food)}
                   <span className="block text-xs text-muted">{food.kcal} kcal</span>
                 </span>
-                <button type="button" aria-label={`Remove ${food.name}`} onClick={() => setEaten({ [id]: null })} className="h-10 w-10 shrink-0 cursor-pointer text-lg text-muted hover:text-rose-300">×</button>
+                <button type="button" aria-label={`Remove ${food.name}`} onClick={() => dropBefore(id)} className="h-10 w-10 shrink-0 cursor-pointer text-lg text-muted hover:text-rose-300">×</button>
               </li>
             ))}
           </ul>
@@ -273,12 +443,31 @@ export function DailyDietTracker({
 
       <FoodLog
         key={`${week}:${selectedDay}`}
+        open={adding}
+        setOpen={setAdding}
         foods={extra}
         recent={recent}
+        before={before?.extra ?? []}
+        sameAs={sameAs}
+        usual={getDietValue(data, USUAL_KEY)?.usual ?? []}
+        onUsual={(usual) => setDietValue(USUAL_KEY, { usual })}
         planned={allItems.filter((it) => !it.eaten).map((it) => ({ id: it.id, label: it.label }))}
-        onChange={(next) => updateDay({ extra: next })}
+        onChange={(next) => eat({ extra: next })}
         onInstead={(id, food) => setEaten({ [id]: food })}
       />
+
+      {full && <p role="alert" className="text-sm text-rose-300">This day is full. Remove some food first.</p>}
+
+      {plate && (
+        <PlateSheet
+          meals={coached || locked ? [] : plan.meals.map((m) => ({ id: m.id, title: m.title, hasPlate: Boolean(today.plates?.[m.id]) }))}
+          startAt={plate.meal}
+          saved={plate.saved}
+          usual={getDietValue(data, USUAL_KEY)?.usual ?? []}
+          onSave={(place, foods) => savePlate(place, foods, Boolean(plate.saved))}
+          onClose={() => setPlate(null)}
+        />
+      )}
 
       {chosen && (
         <FoodPicker
@@ -294,7 +483,7 @@ export function DailyDietTracker({
         />
       )}
 
-      <button
+      {allItems.length > 0 && <button
         type="button"
         onClick={() => setWholeDay(!allDone)}
         className={`cursor-pointer rounded-xl px-5 py-3.5 text-sm font-semibold transition ${
@@ -302,7 +491,7 @@ export function DailyDietTracker({
         }`}
       >
         {allDone ? "Untick all meals" : "Mark all meals eaten"}
-      </button>
+      </button>}
 
       <details className="rounded-2xl bg-panel px-5 py-4">
         <summary className="cursor-pointer text-sm font-medium">Log weight &amp; waist</summary>

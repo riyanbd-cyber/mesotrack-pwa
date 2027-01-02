@@ -71,7 +71,7 @@ export default function DietClient() {
         onAddWeek={addWeek}
         onDeleteWeek={(wk) => deleteDietWeek(wk, weeks.filter((w) => w !== wk))}
       />
-      <DailyDietTracker week={week} plan={diet.plan} locked={diet.locked} waterL={diet.stats.waterL} data={data} />
+      <DailyDietTracker week={week} weeks={weeks} plan={diet.plan} locked={diet.locked} coached={Boolean(diet.coach && !diet.coach.ended)} waterL={diet.stats.waterL} data={data} />
       <p role="status" className="mt-4 text-xs text-muted">
         {SYNC_TEXT[sync]}
         {sync === "guest" && (

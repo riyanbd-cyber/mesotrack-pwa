@@ -39,15 +39,18 @@ export type DayItem = {
   macros: MacroTargets;
   eaten: boolean;
   swapped: boolean;
+  /** The portion before it was changed to fit the rest of the day. */
+  wasGrams?: number;
   /** Calories more or less than the planned food. */
   kcalChange: number;
 };
 export type DayView = {
-  meals: { id: string; title: string; items: DayItem[] }[];
+  /** `plate` is what was eaten instead of the whole meal, which then has no items. */
+  meals: { id: string; title: string; items: DayItem[]; plate?: ExtraFood[] }[];
   /** Ticked before the plan changed, so no longer part of it. */
   before: { id: string; food: ExtraFood }[];
   eaten: MacroTargets;
-  /** Everything planned for the day, eaten or not. */
+  /** Every meal of the day, eaten or not. Other food is not in it. */
   total: MacroTargets;
 };
 
@@ -75,13 +78,18 @@ export function dayView(plan: DietPlanSnapshot, day: DietDay, weekSwaps: Swaps, 
   const meals = plan.meals.map((meal) => ({
     id: meal.id,
     title: meal.title,
-    items: meal.items.map((planned): DayItem => {
+    plate: day.plates?.[meal.id],
+    items: (day.plates?.[meal.id] ? [] : meal.items).map((planned): DayItem => {
       known.add(planned.id);
-      const food = locked ? planned : applySwap(planned, day.swaps?.[planned.id] ?? weekSwaps[planned.id]);
+      const chosen = locked ? planned : applySwap(planned, day.swaps?.[planned.id] ?? weekSwaps[planned.id]);
+      const fit = locked ? undefined : day.fit?.[planned.id];
+      // Only while it's still the same food and portion it was worked out for.
+      const fits = fit?.name === chosen.name && fit.from === chosen.grams;
+      const food = fits ? { ...chosen, grams: fit.to } : chosen;
       const eaten = Boolean(day.eaten?.[planned.id]);
       const saved = eaten ? ate[planned.id] : undefined;
       const macros = saved ? { kcal: saved.kcal, p: saved.p, c: saved.c, f: saved.f } : foodMacros(food);
-      const swapped = saved ? saved.name !== planned.name : food !== planned;
+      const swapped = saved ? saved.name !== planned.name : chosen !== planned;
       return {
         id: planned.id,
         planned,
@@ -90,17 +98,22 @@ export function dayView(plan: DietPlanSnapshot, day: DietDay, weekSwaps: Swaps, 
         macros,
         eaten,
         swapped,
+        ...(fits && !eaten && { wasGrams: fit.from }),
         kcalChange: swapped ? Math.round(macros.kcal) - Math.round(foodMacros(planned).kcal) : 0,
       };
     }),
   }));
-  const before = Object.entries(ate).flatMap(([id, food]) => (known.has(id) || !day.eaten?.[id] ? [] : [{ id, food }]));
+  // Plates of a plan that has changed since still count as eaten.
+  const lost = Object.entries(day.plates ?? {}).flatMap(([id, foods]) => (plan.meals.some((m) => m.id === id) ? [] : foods.map((food, i) => ({ id: `plate:${id}:${i}`, food }))));
+  for (const m of plan.meals) if (day.plates?.[m.id]) m.items.forEach((it) => known.add(it.id));
+  const before = Object.entries(ate).flatMap(([id, food]) => (known.has(id) || !day.eaten?.[id] ? [] : [{ id, food }])).concat(lost);
   const items = meals.flatMap((m) => m.items);
+  const plates = meals.flatMap((m) => m.plate ?? []);
   return {
     meals,
     before,
-    eaten: addUp([...items.filter((it) => it.eaten).map((it) => it.macros), ...before.map((b) => b.food), ...(day.extra ?? [])]),
-    total: addUp(items.map((it) => it.macros)),
+    eaten: addUp([...items.filter((it) => it.eaten).map((it) => it.macros), ...plates, ...before.map((b) => b.food), ...(day.extra ?? [])]),
+    total: addUp([...items.map((it) => it.macros), ...plates]),
   };
 }
 
@@ -131,6 +144,13 @@ export function dietPlan(data: DietSnapshot["data"]) {
 
 export function dayOf(data: DietSnapshot["data"], week: number, day: number): DietDay {
   return getDietValue(data, `day:${week}:${day}`) ?? {};
+}
+
+/** The day before this one, or null when there's none. Saturday comes from the week before. */
+export function dayBefore(data: DietSnapshot["data"], weeks: number[], week: number, day: number): DietDay | null {
+  if (day > 1) return dayOf(data, week, day - 1);
+  const earlier = weeks.filter((w) => w < week);
+  return earlier.length ? dayOf(data, Math.max(...earlier), 7) : null;
 }
 
 /** What's eaten and what the target is for today, the same numbers the Diet page opens with. */

@@ -3,9 +3,11 @@
 import { useState } from "react";
 import SwipeToDelete from "@/components/workout/SwipeToDelete";
 import {
+  LOAD_STEP_KG,
   SET_TYPES,
   beatsLast,
   setType,
+  startSet,
   suggestDropLoad,
   suggestSet,
   type PrescribedSet,
@@ -18,6 +20,8 @@ import {
 export const SET_GRID = "grid grid-cols-[2.5rem_1fr_1fr_3.5rem_2.75rem] items-center gap-2";
 const INPUT =
   "w-full min-w-0 rounded-lg bg-field px-2 py-2.5 text-center text-base font-semibold text-fg outline-none placeholder:font-normal placeholder:text-muted/60 focus:ring-1 focus:ring-accent disabled:opacity-60 tabular-nums-ui";
+/** A number that the tick will save, so it looks like one that was typed. */
+const READY = "placeholder:font-semibold! placeholder:text-fg!";
 const MAX_SUBS = 10;
 
 export default function SetRow({
@@ -25,6 +29,8 @@ export default function SetRow({
   log,
   prev,
   nudge = false,
+  active = false,
+  hint = false,
   onLog,
   onDone,
   onUpdateSet,
@@ -35,6 +41,10 @@ export default function SetRow({
   prev?: PrevSet;
   /** Slides a little by itself, to show that it can be swiped. */
   nudge?: boolean;
+  /** The set being done now. It gets big − and + buttons. */
+  active?: boolean;
+  /** Say that the tick alone is enough. */
+  hint?: boolean;
   onLog: (patch: Partial<SetLog>) => void;
   onDone: () => void;
   onUpdateSet: (patch: Partial<PrescribedSet>) => void;
@@ -44,17 +54,19 @@ export default function SetRow({
   const type = setType(set);
   const meta = SET_TYPES.find((t) => t.id === type) ?? SET_TYPES[0];
   const locked = Boolean(log.savedAt);
+  const start = startSet(set, prev);
   const aim = suggestSet(set, prev);
+  const more = prev && (aim.load !== start.load || aim.reps !== start.reps);
   const n = set.set_number;
 
   function toggleDone() {
     if (log.done) return onLog({ done: false });
-    // Blank boxes take the grey suggestion shown in them.
+    // Blank boxes take the number shown in them.
     onLog({
       done: true,
-      load: log.load || aim.load || "0",
-      reps: log.reps || aim.reps,
-      rir: log.rir || aim.rir,
+      load: log.load || start.load || "0",
+      reps: log.reps || start.reps,
+      rir: log.rir || start.rir,
     });
     onDone();
   }
@@ -74,9 +86,9 @@ export default function SetRow({
           aria-label={`Set ${n} weight in kg`}
           disabled={locked}
           value={log.load}
-          placeholder={aim.load || "kg"}
+          placeholder={start.load || "kg"}
           onChange={(e) => onLog({ load: e.target.value })}
-          className={INPUT}
+          className={`${INPUT} ${start.load ? READY : ""}`}
         />
         <input
           type="number"
@@ -85,9 +97,9 @@ export default function SetRow({
           aria-label={`Set ${n} reps done`}
           disabled={locked}
           value={log.reps}
-          placeholder={aim.reps}
+          placeholder={start.reps}
           onChange={(e) => onLog({ reps: e.target.value })}
-          className={INPUT}
+          className={`${INPUT} ${READY}`}
         />
         <input
           type="number"
@@ -97,9 +109,9 @@ export default function SetRow({
           aria-label={`Set ${n} reps in reserve`}
           disabled={locked}
           value={log.rir}
-          placeholder={aim.rir || "–"}
+          placeholder={start.rir || "–"}
           onChange={(e) => onLog({ rir: e.target.value })}
-          className={INPUT}
+          className={`${INPUT} ${start.rir ? READY : ""}`}
         />
         <button
           type="button"
@@ -122,7 +134,10 @@ export default function SetRow({
           Aim {set.target_reps_min}–{set.target_reps_max} reps
           {set.target_load ? ` at ${set.target_load}kg` : ""}
           {set.target_rir !== null && ` @ ${set.target_rir} RIR`}
-          {prev && ` · Last ${prev.load}kg × ${prev.reps}`}
+          {prev && <> · <span className="whitespace-nowrap">Last {prev.load}kg × {prev.reps}</span></>}
+          {!log.done && more && (
+            <> · <span className="whitespace-nowrap font-medium text-accent">Try {aim.load && `${aim.load}kg × `}{aim.reps}</span></>
+          )}
           {log.done && beatsLast(log, prev) && <span className="font-semibold text-accent"> · Better than last time</span>}
         </p>
         <button
@@ -136,8 +151,34 @@ export default function SetRow({
         </button>
       </div>
 
+      {active && !log.done && !locked && (
+        <div className="mt-3">
+          <div className="grid grid-cols-2 gap-2">
+            <Stepper
+              label={`set ${n} weight`}
+              step={`${LOAD_STEP_KG} kg`}
+              value={Number(log.load || start.load) || 0}
+              by={LOAD_STEP_KG}
+              min={0}
+              onChange={(load) => onLog({ load })}
+            />
+            <Stepper
+              label={`set ${n} reps`}
+              step="1 rep"
+              value={Number(log.reps || start.reps) || 0}
+              by={1}
+              min={1}
+              onChange={(reps) => onLog({ reps })}
+            />
+          </div>
+          {hint && !log.load && !log.reps && (
+            <p className="mt-2 text-center text-xs text-muted">{prev ? "Same as last time? Just tap ✓" : "Did what it says? Just tap ✓"}</p>
+          )}
+        </div>
+      )}
+
       {(type === "D" || type === "M") && (
-        <SubSets type={type} log={log} mainLoad={log.load || aim.load} prev={prev} setNumber={n} locked={locked} onChange={(subs) => onLog({ subs })} />
+        <SubSets type={type} log={log} mainLoad={log.load || start.load} prev={prev} setNumber={n} locked={locked} onChange={(subs) => onLog({ subs })} />
       )}
 
       {(type === "P" || log.partials) && !open && (
@@ -154,6 +195,37 @@ export default function SetRow({
         />
       )}
     </SwipeToDelete>
+  );
+}
+
+/** Changes a number without the keyboard. */
+function Stepper({
+  label,
+  step,
+  value,
+  by,
+  min,
+  onChange,
+}: {
+  label: string;
+  step: string;
+  value: number;
+  by: number;
+  min: number;
+  onChange: (value: string) => void;
+}) {
+  const button =
+    "h-12 w-12 shrink-0 cursor-pointer text-2xl leading-none text-fg transition active:bg-fg/10 disabled:cursor-default disabled:opacity-30";
+  return (
+    <div className="flex items-center justify-between overflow-hidden rounded-xl bg-field">
+      <button type="button" aria-label={`Less ${label}`} disabled={value <= min} onClick={() => onChange(String(Math.max(min, value - by)))} className={button}>
+        −
+      </button>
+      <span aria-hidden="true" className="text-xs text-muted">{step}</span>
+      <button type="button" aria-label={`More ${label}`} onClick={() => onChange(String(value + by))} className={button}>
+        +
+      </button>
+    </div>
   );
 }
 
