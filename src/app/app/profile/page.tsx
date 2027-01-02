@@ -25,6 +25,7 @@ async function Profile() {
   if (!user) redirect('/auth');
 
   const { data: isOwner } = await supabase.rpc('is_site_admin');
+  const { data: unread } = isOwner ? await supabase.rpc('new_feedback') : { data: 0 };
   // Null until approvals are set up in the database.
   const { data: sent } = isOwner ? await supabase.rpc('admin_list_certificates') : { data: null };
   const toCheck = ((sent ?? []) as { status: string }[]).filter((c) => c.status === 'pending').length;
@@ -34,15 +35,18 @@ async function Profile() {
     <>
       <p className="mt-1 text-sm text-muted">{user.email}</p>
       <div className="mt-6 divide-y divide-line rounded-2xl bg-panel">
-        {(isOwner ? [ownerLink, ...LINKS] : LINKS).map((item) => (
+        {(isOwner ? [ownerLink, ...LINKS] : LINKS).map((item) => {
+          const fresh = item.href === '/app/feedback' && unread > 0;
+          return (
           <Link key={item.href} href={item.href} className="flex items-center justify-between gap-4 px-5 py-4">
             <span>
               <span className="block text-sm font-medium text-fg">{item.title}</span>
-              <span className="mt-0.5 block text-xs text-muted">{item.desc}</span>
+              <span className={`mt-0.5 block text-xs ${fresh ? 'font-medium text-accent' : 'text-muted'}`}>{fresh ? `${unread} new ${unread === 1 ? 'message' : 'messages'} to read` : item.desc}</span>
             </span>
             <span aria-hidden="true" className="text-muted">›</span>
           </Link>
-        ))}
+          );
+        })}
       </div>
       <ThemePicker className="mt-6" />
       <InstallApp className="mt-6" />

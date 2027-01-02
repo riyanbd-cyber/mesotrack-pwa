@@ -3,26 +3,36 @@ import { publicKey, sendAlert } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
 
 type Alert = { kind: "asked" | "ate" | "yes" | "no"; name: string; meal: string; link_id: string; devices: string[] };
+type Given = { name: string; meal: string; on_date: string; devices: string[] };
 
-const TEXT: Record<Alert["kind"], (a: Alert) => { title: string; body: string }> = {
-  asked: (a) => ({ title: `${a.name} is asking you`, body: `Can I eat this? (${a.meal}) Tap to see the food and answer.` }),
-  ate: (a) => ({ title: `${a.name} ate something else`, body: `${a.meal}. Tap to adjust the rest of the day.` }),
-  yes: (a) => ({ title: `${a.name} answered`, body: `${a.meal}: your food and the rest of today are ready.` }),
-  no: (a) => ({ title: `${a.name} answered`, body: `${a.meal}: please stay with your plan. Tap to see why.` }),
-};
+const isId = (id: unknown): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id);
+const none = () => NextResponse.json({ sent: 0 });
+const onTop = (meal: string) => (meal === "Extra" ? "Extra meal" : meal);
 
-/** Alerts the other person about a food request. The database decides who that is, and that it happens once. */
+/**
+ * Alerts the other person about a cheat meal: `cheat` when the coach gave one, `id` when it was sent or checked.
+ * The database decides who that is, and that it happens once.
+ */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
-  if (typeof body?.id !== "string" || !/^[0-9a-f-]{36}$/.test(body.id)) return NextResponse.json({ error: "id" }, { status: 400 });
-  if (!publicKey()) return NextResponse.json({ sent: 0 });
+  if (!isId(body?.id) && !isId(body?.cheat)) return NextResponse.json({ error: "id" }, { status: 400 });
+  if (!publicKey()) return none();
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("food_alert", { p_id: body.id });
+
+  if (isId(body.cheat)) {
+    const { data } = await supabase.rpc("cheat_alert", { p_id: body.cheat });
+    const given = (data as Given[] | null)?.[0];
+    if (!given?.devices.length) return none();
+    const day = new Date(given.on_date).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+    const sent = await sendAlert(given.devices, { title: `${given.name} gave you a cheat meal`, body: `${onTop(given.meal)}, ${day}. Take a picture of it in Diet on the day.`, url: "/app/diet", tag: body.cheat });
+    return NextResponse.json({ sent });
+  }
+
+  const { data } = await supabase.rpc("food_alert", { p_id: body.id });
   const alert = (data as Alert[] | null)?.[0];
-  if (error || !alert?.devices.length) return NextResponse.json({ sent: 0 });
-  const toCoach = alert.kind === "asked" || alert.kind === "ate";
-  const sent = await sendAlert(alert.devices, {
-    ...TEXT[alert.kind](alert), url: toCoach ? `/coach/clients/${alert.link_id}?tab=diet` : "/app/diet", tag: body.id,
-  });
+  if (!alert?.devices.length) return none();
+  const sent = await sendAlert(alert.devices, alert.kind === "ate"
+    ? { title: `${alert.name} sent a cheat meal`, body: `${onTop(alert.meal)}. Tap to check the numbers.`, url: `/coach/clients/${alert.link_id}?tab=diet`, tag: body.id }
+    : { title: `${alert.name} checked your cheat meal`, body: `${onTop(alert.meal)}. Tap to see your day.`, url: "/app/diet", tag: body.id });
   return NextResponse.json({ sent });
 }

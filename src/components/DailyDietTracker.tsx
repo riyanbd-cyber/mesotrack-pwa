@@ -5,14 +5,15 @@ import { useMemo, useState } from "react";
 
 import FoodLog, { howMuch } from "@/components/FoodLog";
 import FoodPicker, { targetNote } from "@/components/FoodPicker";
-import FoodAsked from "@/components/FoodAsked";
+import { CheatMealCard, CheatMealSent } from "@/components/CheatMealCard";
 import PlateSheet from "@/components/PlateSheet";
 import { QUICK, SECONDARY } from "@/components/ui";
 import { asEaten, dayBefore, dayOf, dayView, foodLabel } from "@/lib/dietDay";
 import { addUp, type DietPlanSnapshot, type Fix, type PlanFood, type PlanItem } from "@/lib/dietPlanEngine";
 import { fitRest, mealNow } from "@/lib/fitDay";
-import { EXTRA, sendFoodRequest } from "@/lib/foodRequests";
-import type { AskCoach } from "@/lib/useFoodRequests";
+import { addDays, dietDayOf, todayHere } from "@/lib/cheatMeals";
+import { EXTRA, withoutRequest } from "@/lib/foodRequests";
+import type { CheatMeals } from "@/lib/useFoodRequests";
 import { USUAL_KEY, dayFits, getDietValue, setDietValue, type DietDay, type DietSnapshot, type ExtraFood, type Swap, type Swaps } from "@/lib/dietStore";
 
 // Day 1 is Sunday, the same week start as the workout tracker.
@@ -52,7 +53,7 @@ export function DailyDietTracker({
   plan,
   locked,
   coached,
-  ask,
+  cheat,
   waterL,
   data,
 }: {
@@ -61,10 +62,10 @@ export function DailyDietTracker({
   plan: DietPlanSnapshot;
   /** The coach decides the foods, so there's nothing to swap. */
   locked: boolean;
-  /** With a coach, nothing in the plan changes by itself: what was eaten goes under Other food. */
+  /** With a coach, food outside the plan is only for cheat meals the coach gives. */
   coached: boolean;
-  /** Sends food outside the plan to the coach. Empty when that can't be done now. */
-  ask: AskCoach | null;
+  /** Empty without a coach, or when they can't be loaded now. */
+  cheat: CheatMeals | null;
   waterL: string;
   data: DietSnapshot["data"];
 }) {
@@ -78,13 +79,15 @@ export function DailyDietTracker({
   const today = dayOf(data, week, selectedDay);
   const updateDay = (patch: DietDay) => setDietValue(`day:${week}:${selectedDay}`, { ...today, ...patch });
   const isToday = selectedDay === new Date().getDay() + 1;
-  const asking = isToday ? ask : null;
-  const requests = (ask?.requests ?? []).filter((r) => r.week === week && r.day === selectedDay);
+  const own = !coached && !locked;
+  const requests = (cheat?.requests ?? []).filter((r) => r.week === week && r.day === selectedDay);
+  const given = (cheat?.cheats ?? []).filter((m) => !m.sent_at && !m.cancelled_at && m.on_date >= addDays(todayHere(), -1)).reverse();
+  const cheatNow = isToday ? given.find((m) => m.on_date === todayHere()) : undefined;
 
   /** Saves what was eaten outside the plan, and fits the rest of today to it. False when the day is full. */
   function eat(patch: Pick<DietDay, "plates" | "extra" | "eaten" | "ate" | "keep">): boolean {
     const next: DietDay = { ...today, ...patch };
-    if (!coached && !locked && isToday && !next.keep) {
+    if (own && isToday && !next.keep) {
       next.fit = fitRest(plan, next, weekSwaps, hourNow());
     }
     // Taking food away always works.
@@ -137,7 +140,7 @@ export function DailyDietTracker({
   const over = Math.round(view.total.kcal + addUp([...extra, ...view.before.map((b) => b.food)]).kcal - goal.kcal);
   const smaller = fitted.reduce((sum, { it }) => sum + it.food.grams - (it.wasGrams ?? 0), 0) < 0;
   /** Whether the meals still to come would change, if they were fitted now. */
-  const couldFit = !coached && !locked && isToday && offPlan && !fitted.length && Object.keys(fitRest(plan, { ...today, fit: undefined }, weekSwaps, hourNow())).length > 0;
+  const couldFit = own && isToday && offPlan && !fitted.length && Object.keys(fitRest(plan, { ...today, fit: undefined }, weekSwaps, hourNow())).length > 0;
 
   /** Ticks or unticks foods. What they were is saved too, so this day stays the same if the plan changes. */
   function setEaten(foods: Record<string, ExtraFood | null>) {
@@ -269,27 +272,29 @@ export function DailyDietTracker({
             </div>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            const at = (coached || locked) && !asking ? undefined : plan.meals[mealNow(plan.meals, hourNow())];
-            setPlate({ meal: at?.id ?? EXTRA });
-          }}
-          className={`${SECONDARY} mt-5 w-full`}
-        >
-          {asking ? "+ Food outside my plan" : "+ Add what I ate"}
-        </button>
+        {own && (
+          <button type="button" onClick={() => setPlate({ meal: plan.meals[mealNow(plan.meals, hourNow())]?.id ?? EXTRA })} className={`${SECONDARY} mt-5 w-full`}>
+            + Add what I ate
+          </button>
+        )}
       </section>
 
-      {ask && requests.map((r) => (
-        <FoodAsked key={r.id} request={r} coach={ask.name} onChanged={ask.reload} day={today} onDay={(next) => setDietValue(`day:${week}:${selectedDay}`, next)} />
+      {cheat && given.map((m) => <CheatMealCard key={m.id} cheat={m} coach={cheat.name} week={dietDayOf(data, m.on_date).week} onSent={cheat.reload} />)}
+      {cheat && requests.map((r) => (
+        <CheatMealSent
+          key={r.id} request={r} coach={cheat.name}
+          onTakenBack={async () => {
+            setDietValue(`day:${week}:${selectedDay}`, withoutRequest(today, r));
+            await cheat.reload();
+          }}
+        />
       ))}
 
-      {(fitted.length > 0 || couldFit || (!coached && !locked && offPlan && isToday && over > 100)) && (
+      {(fitted.length > 0 || couldFit || (own && offPlan && isToday && over > 100)) && (
         <section aria-label="The rest of today" role="status" className="rounded-2xl bg-panel p-5 text-sm">
           {fitted.length > 0 && (
             <>
-              <p className="font-semibold">{coached ? `${ask?.name ?? "Your coach"} changed the rest of today` : smaller ? "The rest of today is smaller" : "The rest of today is bigger"}</p>
+              <p className="font-semibold">{coached ? `${cheat?.name ?? "Your coach"} changed the rest of today` : smaller ? "The rest of today is smaller" : "The rest of today is bigger"}</p>
               {!coached && <p className="mt-1 text-muted">We fitted it to what you ate.{smaller && " Your protein stays."}</p>}
               <ul className="mt-3 flex flex-col gap-1.5">
                 {fitted.map(({ meal, it }) => (
@@ -334,7 +339,7 @@ export function DailyDietTracker({
 
       {meals.map((meal) => {
         const again = meal.items.some((it) => it.eaten) ? {} : eatenBefore(meal.items);
-        const plateBefore = !coached && !locked && !meal.items.some((it) => it.eaten) ? before?.plates?.[meal.id] : undefined;
+        const plateBefore = own && !meal.items.some((it) => it.eaten) ? before?.plates?.[meal.id] : undefined;
         if (meal.plate) {
           return (
             <section key={meal.id} aria-label={meal.title}>
@@ -343,7 +348,7 @@ export function DailyDietTracker({
                 <span className="text-xs text-muted tabular-nums-ui">{Math.round(addUp(meal.plate).kcal).toLocaleString()} kcal</span>
               </div>
               <div className="rounded-2xl bg-panel px-4 py-3">
-                <p className="text-xs font-medium text-accent">{coached && requests.some((r) => r.meal === meal.id && r.status === "yes" && !r.ate) ? `✓ ${ask?.name} said yes` : "✓ What you ate"}</p>
+                <p className="text-xs font-medium text-accent">{requests.some((r) => r.meal === meal.id) ? "✓ Cheat meal" : "✓ What you ate"}</p>
                 <ul className="mt-1">
                   {meal.plate.map((food, i) => (
                     <li key={i} className="py-2 text-sm">
@@ -370,6 +375,7 @@ export function DailyDietTracker({
               {Math.round(addUp(meal.items.map((it) => it.macros)).kcal)} kcal
             </span>
           </div>
+          {cheatNow?.meal === meal.id && <p className="mb-2 px-1 text-xs text-accent">Cheat meal today. Your picture takes the place of these.</p>}
           <ul className="divide-y divide-line rounded-2xl bg-panel">
             {meal.items.map((it) => {
               const checked = it.eaten;
@@ -426,9 +432,9 @@ export function DailyDietTracker({
                 ✓ {sameAs}
               </button>
             )}
-            {((!coached && !locked) || asking) && !meal.items.every((it) => it.eaten) && (
-              <button type="button" aria-label={`${meal.title}: ${asking ? "ask for" : "I ate"} something else`} onClick={() => setPlate({ meal: meal.id })} className="min-h-11 cursor-pointer px-1 text-sm font-medium text-muted hover:text-fg">
-                {asking ? "Ask for something else" : "I ate something else"}
+            {own && !meal.items.every((it) => it.eaten) && (
+              <button type="button" aria-label={`${meal.title}: I ate something else`} onClick={() => setPlate({ meal: meal.id })} className="min-h-11 cursor-pointer px-1 text-sm font-medium text-muted hover:text-fg">
+                I ate something else
               </button>
             )}
           </div>
@@ -453,7 +459,7 @@ export function DailyDietTracker({
         </section>
       )}
 
-      {asking ? extra.length > 0 && (
+      {!own ? extra.length > 0 && (
         <section>
           <h2 className="mb-2 px-1 text-base font-semibold">Extra food</h2>
           <ul className="divide-y divide-line rounded-2xl bg-panel">
@@ -463,7 +469,9 @@ export function DailyDietTracker({
                   {food.name}
                   <span className="block text-xs text-muted tabular-nums-ui">{howMuch(food) && `${howMuch(food)} · `}{food.kcal} kcal</span>
                 </span>
-                <button type="button" aria-label={`Remove ${food.name}`} onClick={() => eat({ extra: extra.filter((_, at) => at !== i) })} className="h-10 w-10 shrink-0 cursor-pointer text-lg text-muted hover:text-rose-300">×</button>
+                {!requests.some((r) => r.meal === EXTRA && r.foods.some((f) => f.name === food.name)) && (
+                  <button type="button" aria-label={`Remove ${food.name}`} onClick={() => eat({ extra: extra.filter((_, at) => at !== i) })} className="h-10 w-10 shrink-0 cursor-pointer text-lg text-muted hover:text-rose-300">×</button>
+                )}
               </li>
             ))}
           </ul>
@@ -487,20 +495,9 @@ export function DailyDietTracker({
 
       {plate && (
         <PlateSheet
-          meals={(coached || locked) && !asking ? [] : plan.meals.map((m) => ({ id: m.id, title: m.title, hasPlate: Boolean(today.plates?.[m.id]) }))}
+          meals={plan.meals.map((m) => ({ id: m.id, title: m.title, hasPlate: Boolean(today.plates?.[m.id]) }))}
           startAt={plate.meal}
           saved={plate.saved}
-          coach={asking?.name}
-          onAsk={async ({ place, foods, ate, note: text, photo }) => {
-            if (!asking) return "Please try again.";
-            try {
-              await sendFoodRequest({ linkId: asking.linkId, week, day: selectedDay, meal: place, title: plan.meals.find((m) => m.id === place)?.title.split(" / ")[0] ?? "Extra", foods, ate, note: text, photo });
-            } catch (e) {
-              return e instanceof Error ? e.message : "That didn't work. Try again.";
-            }
-            setPlate(null);
-            await asking.reload();
-          }}
           usual={getDietValue(data, USUAL_KEY)?.usual ?? []}
           onSave={(place, foods) => savePlate(place, foods, Boolean(plate.saved))}
           onClose={() => setPlate(null)}

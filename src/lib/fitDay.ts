@@ -17,7 +17,7 @@ export function mealNow(meals: { title: string }[], hour: number): number {
 
 /**
  * The first meal that can still change: not eaten yet, and not before the last one eaten.
- * `ahead` are meals with food that's allowed but not eaten yet, like a dinner asked about in the morning.
+ * `ahead` are meals with food that says nothing about the ones before it, like a cheat meal for dinner sent at noon.
  */
 export function restStarts(plan: DietPlanSnapshot, day: DietDay, weekSwaps: Swaps, hour: number, locked = false, ahead: string[] = []): number {
   const now = dayView(plan, day, weekSwaps, locked);

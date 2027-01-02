@@ -381,13 +381,21 @@ export function daysAgo(iso: string | null | undefined) {
   return days <= 0 ? "Trained today" : days === 1 ? "Trained yesterday" : `Trained ${days} days ago`;
 }
 
-export type Feedback = { id: string; email: string; body: string; created_at: string };
+export type Feedback = { id: string; email: string; body: string; created_at: string; seen_at: string | null };
 export async function sendFeedback(body: string) {
-  check(await db().from("feedback").insert({ body }));
+  const res = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body }) });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "That didn't send.");
 }
-/** For the site owner: the latest messages. */
+/** For the site owner: the latest messages. They count as read from now on. */
 export async function listFeedback(): Promise<Feedback[]> {
-  return check(
-    await db().from("feedback").select("id, email, body, created_at").order("created_at", { ascending: false }).limit(200)
+  const messages = check<Feedback[]>(
+    await db().from("feedback").select("id, email, body, created_at, seen_at").order("created_at", { ascending: false }).limit(200)
   );
+  if (messages.some((m) => !m.seen_at)) await db().rpc("see_feedback");
+  return messages;
+}
+/** How many messages the site owner hasn't read. Zero for everyone else. */
+export async function countNewFeedback(): Promise<number> {
+  if (!(await getUserId())) return 0;
+  return (await db().rpc("new_feedback")).data ?? 0;
 }

@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const [diet, workouts, coaching, messages, feedback, payments, checkIns, certificate, calls, answers, savedPlans, foodRequests, notes] = await Promise.all([
+  const [diet, workouts, coaching, messages, feedback, payments, checkIns, certificate, calls, answers, savedPlans, foodRequests, cheatMeals, notes] = await Promise.all([
     supabase.from("diet_data").select("key, value, updated_at").eq("user_id", user.id),
     supabase.from("workout_sessions").select("*, logged_sets(*)").eq("user_id", user.id),
     supabase.from("coach_clients").select("*").eq("client_id", user.id),
@@ -25,12 +25,13 @@ export async function GET(req: Request) {
     supabase.from("coach_calls").select("starts_at, ends_at, topic, status, created_at").eq("client_id", user.id),
     supabase.from("client_answers").select("injuries, health, avoid_foods, experience, days, place, updated_at").eq("client_id", user.id),
     supabase.from("coach_templates").select("kind, name, data, created_at").eq("coach_id", user.id),
-    supabase.from("food_requests").select("on_date, meal_title, foods, note, ate, status, fit, reply, created_at, answered_at, photo").eq("client_id", user.id),
+    supabase.from("food_requests").select("on_date, meal_title, foods, first_foods, note, ate, status, fit, reply, created_at, answered_at, photo").eq("client_id", user.id),
+    supabase.from("cheat_meals").select("on_date, meal_title, note, fit, created_at, sent_at, cancelled_at").eq("client_id", user.id),
     supabase.from("routine_slots").select("client_note, exercises(name), schedule_days!inner(workout_schedules!inner(user_id))")
       .not("client_note", "is", null),
   ]);
   // PGRST205: the table hasn't been created yet, so there is nothing in it.
-  const extraFailed = [feedback, payments, checkIns, certificate, calls, answers, savedPlans, foodRequests, notes].some((r) => r.error && r.error.code !== "PGRST205");
+  const extraFailed = [feedback, payments, checkIns, certificate, calls, answers, savedPlans, foodRequests, cheatMeals, notes].some((r) => r.error && r.error.code !== "PGRST205");
   if (extraFailed || diet.error || workouts.error || coaching.error || messages.error) {
     return NextResponse.json({ error: "Couldn't collect all of your data. Please try again." }, { status: 502 });
   }
@@ -47,7 +48,7 @@ export async function GET(req: Request) {
   if (links?.error) return NextResponse.json({ error: "Couldn't collect all of your data. Please try again." }, { status: 502 });
 
   return NextResponse.json(
-    { exported_at: new Date().toISOString(), email: user.email, diet: diet.data, workouts: workouts.data, coaching: coaching.data, messages: messages.data, feedback: feedback.data ?? [], payments: payments.data ?? [], check_ins: checkIns.data ?? [], check_in_pictures_for_one_day: links?.data.map((l) => l.signedUrl) ?? [], certificate: certificate.data ?? [], calls: calls.data ?? [], starting_answers: answers.data ?? [], saved_plans: savedPlans.data ?? [], food_requests: foodRequests.data ?? [], exercise_notes: myNotes },
+    { exported_at: new Date().toISOString(), email: user.email, diet: diet.data, workouts: workouts.data, coaching: coaching.data, messages: messages.data, feedback: feedback.data ?? [], payments: payments.data ?? [], check_ins: checkIns.data ?? [], check_in_pictures_for_one_day: links?.data.map((l) => l.signedUrl) ?? [], certificate: certificate.data ?? [], calls: calls.data ?? [], starting_answers: answers.data ?? [], saved_plans: savedPlans.data ?? [], food_requests: foodRequests.data ?? [], cheat_meals: cheatMeals.data ?? [], exercise_notes: myNotes },
     { headers: { "Content-Disposition": 'attachment; filename="meso-and-diet.json"' } }
   );
 }

@@ -74,7 +74,7 @@ export default function CoachClientsPage() {
 
       <div className="flex flex-col gap-3 empty:hidden">
         <NeedsYou needs={needs} />
-        {active.length > 0 && <AlertsSwitch showOff text="Get an alert on this phone when a client asks about food" />}
+        {active.length > 0 && <AlertsSwitch showOff text="Get an alert on this phone when a client sends a cheat meal" />}
       </div>
 
       {requests.length > 0 && (

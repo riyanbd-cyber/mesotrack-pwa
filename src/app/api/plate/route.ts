@@ -31,6 +31,8 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null);
   const photo: unknown = body?.photo;
+  /** A cheat meal this is for. Those don't use up the person's own photos. */
+  const cheat: unknown = body?.cheat;
   // Every JPEG starts with these letters in base64.
   if (typeof photo !== 'string' || photo.length > MAX_PHOTO || !/^\/9j\/[A-Za-z0-9+/]+=*$/.test(photo)) {
     return reply({ error: 'photo' }, 400);
@@ -41,7 +43,9 @@ export async function POST(req: Request) {
     if (!owner) return reply({ error: 'off' }, 404);
   }
 
-  const { data: use, error } = await supabase.rpc('use_photo').single<{ scan_id: string | null; left_count: number; site_full: boolean }>();
+  const { data: use, error } = await (typeof cheat === 'string'
+    ? supabase.rpc('use_cheat_photo', { p_cheat: cheat, p_offset: Number(body.offset) || 0 })
+    : supabase.rpc('use_photo')).single<{ scan_id: string | null; left_count: number; site_full: boolean }>();
   if (error || !use) return reply({ error: 'failed' }, 500);
   if (!use.scan_id) return reply({ error: use.site_full ? 'paused' : 'none_left' }, 429);
 

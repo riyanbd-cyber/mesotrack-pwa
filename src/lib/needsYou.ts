@@ -74,7 +74,7 @@ export async function getNeeds(clients: CoachLink[], lastWorkouts: Record<string
     const about = (kind: NeedKind, key: string, text: string, query: string): Need => ({ id: `${c.id}:${kind}:${key}`, linkId: c.id, name: c.client_name, kind, text, href: `${page}?${query}` });
     const needs: Need[] = food.filter((f) => f.link_id === c.id).map((f) => {
       const meal = f.meal === EXTRA ? "" : ` ${mealWords(f)}`;
-      return about("food", f.id, f.ate ? `Ate something else${meal}. Adjust the rest of the day` : `Asks to eat something else${meal}`, "tab=diet");
+      return about("food", f.id, `Sent a cheat meal${meal}. Check it`, "tab=diet");
     });
     needs.push(...pain.filter((p) => p.link_id === c.id).map((p) => about("pain", p.id, `Pain: ${shorten(p.pain)}`, "tab=progress")));
     for (const n of notes) {
@@ -91,9 +91,9 @@ export async function getNeeds(clients: CoachLink[], lastWorkouts: Record<string
     if (low) needs.push(about("protein", "", `Eating ${low.eaten}g of ${low.goal}g protein a day`, "tab=chat&about=protein"));
     return needs;
   });
-  // Someone may be waiting with the food in front of them.
-  const hungry = new Set(all.filter((n) => n.kind === "food").map((n) => n.linkId));
-  return [...all.filter((n) => hungry.has(n.linkId)), ...all.filter((n) => !hungry.has(n.linkId))];
+  // Cheat meals first: the rest of their day depends on it.
+  const withFood = new Set(all.filter((n) => n.kind === "food").map((n) => n.linkId));
+  return [...all.filter((n) => withFood.has(n.linkId)), ...all.filter((n) => !withFood.has(n.linkId))];
 }
 
 /** A message to start from. The coach can change it before sending. */

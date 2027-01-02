@@ -24,7 +24,7 @@ export default function DietClient() {
   const { phase, sync, data } = useDietStore();
   const coach = getDietValue(data, "plan");
   const coached = Boolean(coach && !coach.ended);
-  const ask = useFoodRequests(coached ? coach!.coachName : null, { phase, sync, data });
+  const cheat = useFoodRequests(coached ? coach!.coachName : null, { phase, sync, data });
   const [chosenWeek, setChosenWeek] = useState<number | null>(null);
 
   if (phase !== "ready") {
@@ -67,7 +67,7 @@ export default function DietClient() {
         <h1 className="text-2xl font-bold tracking-tight">Diet</h1>
         <Link href="/app/profile/body" className="text-sm text-muted hover:text-fg">{diet.locked ? "My details" : "Change target"}</Link>
       </div>
-      {diet.coach && <CoachPlanNote plan={diet.coach} asks={Boolean(ask)} />}
+      {diet.coach && <CoachPlanNote plan={diet.coach} />}
       {diet.ramadan && (
         <Link href="/app/ramadan" className="mb-4 flex items-center justify-between gap-4 rounded-2xl bg-panel px-5 py-4 text-sm">
           <span><span className="font-semibold">Ramadan meals</span><span className="mt-0.5 block text-xs text-muted">Each day has its sehri, iftar and dinner.</span></span>
@@ -81,7 +81,7 @@ export default function DietClient() {
         onAddWeek={addWeek}
         onDeleteWeek={(wk) => deleteDietWeek(wk, weeks.filter((w) => w !== wk))}
       />
-      <DailyDietTracker week={week} weeks={weeks} plan={diet.plan} locked={diet.locked} coached={coached} ask={ask} waterL={diet.stats.waterL} data={data} />
+      <DailyDietTracker week={week} weeks={weeks} plan={diet.plan} locked={diet.locked} coached={coached} cheat={cheat} waterL={diet.stats.waterL} data={data} />
       <p role="status" className="mt-4 text-xs text-muted">
         {SYNC_TEXT[sync]}
         {sync === "guest" && (
@@ -96,7 +96,7 @@ export default function DietClient() {
 }
 
 /** Who wrote the plan, what they said about it, and whether it can be changed. */
-function CoachPlanNote({ plan, asks }: { plan: CoachPlan; asks: boolean }) {
+function CoachPlanNote({ plan }: { plan: CoachPlan }) {
   useEffect(() => markPlanSeen(plan), [plan]);
   return (
     <section aria-label="Your coach's plan" className="mb-4 rounded-2xl bg-panel px-5 py-4 text-sm">
@@ -104,8 +104,9 @@ function CoachPlanNote({ plan, asks }: { plan: CoachPlan; asks: boolean }) {
       {plan.note && <p className="mt-1 whitespace-pre-wrap">{plan.note}</p>}
       <p className="mt-1 text-xs text-muted">
         {plan.locked
-          ? `Only your coach can change these foods. ${asks ? "Want something else? Ask below. If you can't wait, eat it and say so." : "If you ate something else, add it under Other food."}`
+          ? "Only your coach can change these foods."
           : "You can swap foods and change your target."}
+        {!plan.ended && <> Want something else? <Link href="/coaching" className="font-medium text-fg">Message {plan.coachName}</Link>. They can give you a cheat meal.</>}
         {plan.ended && (
           <>
             {" "}

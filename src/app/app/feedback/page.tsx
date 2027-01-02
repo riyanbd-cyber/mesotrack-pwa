@@ -17,17 +17,20 @@ async function load() {
 export default function FeedbackPage() {
   const { data } = useLoad(load);
   const [body, setBody] = useState("");
-  const [status, setStatus] = useState<"" | "sending" | "sent" | "failed">("");
+  const [status, setStatus] = useState<"" | "sending" | "sent">("");
+  const [problem, setProblem] = useState("");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setStatus("sending");
+    setProblem("");
     try {
       await sendFeedback(body.trim());
       setBody("");
       setStatus("sent");
-    } catch {
-      setStatus("failed");
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "That didn't send.");
+      setStatus("");
     }
   }
 
@@ -52,9 +55,9 @@ export default function FeedbackPage() {
           <button type="submit" disabled={!body.trim() || status === "sending"} className={PRIMARY}>
             {status === "sending" ? "Sending..." : "Send"}
           </button>
-          {status === "failed" && (
+          {problem && (
             <p role="alert" className="text-sm text-rose-300">
-              That didn&apos;t send. Try again, or <a href={mail} className="underline">email it to us</a>.
+              {problem} Try again, or <a href={mail} className="underline">email it to us</a>.
             </p>
           )}
         </form>
@@ -66,6 +69,7 @@ export default function FeedbackPage() {
           <ul className="flex flex-col gap-2">
             {data.messages.map((m) => (
               <li key={m.id} className={CARD}>
+                {!m.seen_at && <p className="mb-1 text-xs font-semibold text-accent">New</p>}
                 <p className="whitespace-pre-wrap break-words text-sm">{m.body}</p>
                 <p className="mt-2 text-xs text-muted">
                   <a href={`mailto:${m.email}`} className="hover:text-fg">{m.email}</a> · {new Date(m.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}

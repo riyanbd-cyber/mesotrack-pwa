@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 /** The meal of a request for food that doesn't take the place of a planned one. */
 export const EXTRA = "extra";
 
-/** Food a client asks their coach about, or already ate, and what the coach said. */
+/** A cheat meal the client sent, and what the coach said. */
 export type FoodRequest = {
   id: string;
   link_id: string;
@@ -19,7 +19,10 @@ export type FoodRequest = {
   day: number;
   meal: string;
   meal_title: string;
+  /** Empty when the picture couldn't be read and the coach hasn't filled it in yet. */
   foods: ExtraFood[];
+  /** What was counted before the coach checked it. */
+  first_foods: ExtraFood[] | null;
   photo: string | null;
   note: string;
   ate: boolean;
@@ -48,7 +51,6 @@ export function clientNow(r: Pick<FoodRequest, "utc_offset">, now = Date.now()) 
   const local = new Date(now + r.utc_offset * 60_000);
   return { date: local.toISOString().slice(0, 10), hour: local.getUTCHours() + local.getUTCMinutes() / 60 };
 }
-const dateHere = (now = new Date()) => clientNow({ utc_offset: -now.getTimezoneOffset() }, now.getTime()).date;
 
 /** Newest first. Null while the database doesn't have requests yet. */
 export async function listFoodRequests(linkId: string): Promise<FoodRequest[] | null> {
@@ -59,58 +61,27 @@ export async function listFoodRequests(linkId: string): Promise<FoodRequest[] | 
 }
 
 /** What's still waiting for a coach's answer, for all clients. */
-export async function listWaitingFood(linkIds: string[]): Promise<Pick<FoodRequest, "id" | "link_id" | "meal" | "meal_title" | "ate">[]> {
+export async function listWaitingFood(linkIds: string[]): Promise<Pick<FoodRequest, "id" | "link_id" | "meal" | "meal_title">[]> {
   if (!linkIds.length) return [];
-  return check(await db().from("food_requests").select("id, link_id, meal, meal_title, ate").in("link_id", linkIds).eq("status", "waiting").order("created_at").limit(200));
+  return check(await db().from("food_requests").select("id, link_id, meal, meal_title").in("link_id", linkIds).eq("status", "waiting").order("created_at").limit(200));
 }
 
-/** Something to answer as a coach, or an answer to read as a client. */
+/** Something to check as a coach. As a client, a cheat meal to send today or an answer to read. */
 export async function getFoodNews(): Promise<{ coach: boolean; client: boolean }> {
   const uid = await getUserId();
   if (!uid) return { coach: false, client: false };
-  const [waiting, answers] = await Promise.all([
+  const today = clientNow({ utc_offset: -new Date().getTimezoneOffset() }).date;
+  const [waiting, answers, cheat] = await Promise.all([
     db().from("food_requests").select("id").neq("client_id", uid).eq("status", "waiting").limit(1),
     db().from("food_requests").select("id").eq("client_id", uid).neq("status", "waiting").is("seen_at", null).limit(1),
+    db().from("cheat_meals").select("id").eq("client_id", uid).eq("on_date", today).is("sent_at", null).is("cancelled_at", null).limit(1),
   ]);
-  return { coach: Boolean(waiting.data?.length), client: Boolean(answers.data?.length) };
+  return { coach: Boolean(waiting.data?.length), client: Boolean(answers.data?.length || cheat.data?.length) };
 }
 
-/** Tells the other person's phone. Nothing is lost when it fails: they also see it in the app. */
-const alertThem = (id: string) =>
-  void fetch("/api/push/food", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {});
-
-export async function sendFoodRequest(r: {
-  linkId: string; week: number; day: number; meal: string; title: string; foods: ExtraFood[]; photo: Blob | null; note: string; ate: boolean;
-}) {
-  let path: string | null = null;
-  if (r.photo) {
-    const uid = await getUserId();
-    path = `${uid}/${r.linkId}/${crypto.randomUUID()}.jpg`;
-    const { error } = await bucket().upload(path, r.photo, { contentType: "image/jpeg", cacheControl: "3600" });
-    if (error) throw new Error("Your picture didn't upload. Check your connection and try again.");
-  }
-  try {
-    const id = check<string>(await db().rpc("send_food_request", {
-      p_link: r.linkId, p_date: dateHere(), p_offset: -new Date().getTimezoneOffset(), p_week: r.week, p_day: r.day,
-      p_meal: r.meal, p_title: r.title, p_foods: r.foods, p_photo: path, p_note: r.note, p_ate: r.ate,
-    }));
-    alertThem(id);
-  } catch (e) {
-    if (path) await bucket().remove([path]).catch(() => {});
-    throw e;
-  }
-}
-export async function ateFoodRequest(id: string) {
-  check(await db().rpc("ate_food_request", { p_id: id }));
-  alertThem(id);
-}
 export async function cancelFoodRequest(r: FoodRequest) {
   check(await db().rpc("cancel_food_request", { p_id: r.id }));
   if (r.photo) await bucket().remove([r.photo]).catch(() => {});
-}
-export async function answerFoodRequest(r: FoodRequest, yes: boolean, foods: ExtraFood[], fit: FoodRequest["fit"], reply: string) {
-  check(await db().rpc("answer_food_request", { p_id: r.id, p_yes: yes, p_foods: foods, p_fit: fit, p_reply: reply, p_ate: r.ate }));
-  alertThem(r.id);
 }
 export async function seeFoodAnswers() {
   check(await db().rpc("see_food_answers"));
@@ -144,49 +115,47 @@ export async function deleteAllFoodPhotos(uid: string) {
   }
 }
 
-/** Puts eaten or allowed food in the day, in place of the planned meal's ticks. */
-function putFood(plan: DietPlanSnapshot, day: DietDay, r: Pick<FoodRequest, "meal" | "foods">): DietDay {
-  if (r.meal === EXTRA) return { ...day, extra: [...(day.extra ?? []), ...r.foods] };
+/** Puts food in the day, in place of the planned meal and its ticks. */
+function putFood(plan: DietPlanSnapshot, day: DietDay, meal: string, foods: ExtraFood[]): DietDay {
+  if (meal === EXTRA) return { ...day, extra: [...(day.extra ?? []), ...foods] };
   const eaten = { ...day.eaten };
   const ate = { ...day.ate };
-  for (const { id } of plan.meals.find((m) => m.id === r.meal)?.items ?? []) {
+  for (const { id } of plan.meals.find((m) => m.id === meal)?.items ?? []) {
     delete eaten[id];
     delete ate[id];
   }
-  return { ...day, eaten, ate, plates: { ...day.plates, [r.meal]: [...(day.plates?.[r.meal] ?? []), ...r.foods] } };
+  return { ...day, eaten, ate, plates: { ...day.plates, [meal]: [...(day.plates?.[meal] ?? []), ...foods] } };
+}
+function takeOut(day: DietDay, meal: string, foods: ExtraFood[]): DietDay {
+  const left = [...((meal === EXTRA ? day.extra : day.plates?.[meal]) ?? [])];
+  for (const food of foods) {
+    const at = left.findIndex((f) => f.name === food.name && f.kcal === food.kcal && f.amount === food.amount);
+    if (at >= 0) left.splice(at, 1);
+  }
+  if (meal === EXTRA) return { ...day, extra: left };
+  const plates = { ...day.plates };
+  if (left.length) plates[meal] = left;
+  else delete plates[meal];
+  return { ...day, plates };
 }
 
-const shortId = (id: string) => id.slice(0, 8);
+/** Enough to tell them apart within a day. */
+export const shortId = (id: string) => id.slice(0, 8);
 
 /**
- * The day with one request worked in. Food counts once it's eaten or the coach said yes; the rest of the day
- * only changes with the coach's answer. Each step happens once, so it's safe to run again and again.
+ * The day with a cheat meal worked in. It counts from the moment it's sent, and the coach's numbers and portions
+ * take over once they come. Each step happens once, so it's safe to run again and again.
  */
 export function withRequest(plan: DietPlanSnapshot, day: DietDay, r: FoodRequest): DietDay {
   const done = day.asked?.[shortId(r.id)];
   const asked = (step: 1 | 2) => ({ ...day.asked, [shortId(r.id)]: step });
-  let next = day;
-  if (!done && (r.ate || r.status === "yes")) next = { ...putFood(plan, next, r), asked: asked(1) };
-  if (r.status === "yes" && done !== 2) next = { ...next, fit: { ...next.fit, ...r.fit }, asked: asked(2) };
-  return next;
+  if (r.status !== "yes") return done || !r.ate || r.status === "no" ? day : { ...putFood(plan, day, r.meal, r.foods), asked: asked(1) };
+  if (done === 2) return day;
+  const before = done ? takeOut(day, r.meal, r.first_foods ?? r.foods) : day;
+  return { ...putFood(plan, before, r.meal, r.foods), fit: { ...day.fit, ...r.fit }, asked: asked(2) };
 }
-
-/** Takes the food of a request out again, and brings back the coach's first plan for the day. */
-export function withoutRequest(day: DietDay, r: FoodRequest): DietDay {
-  const same = (a: ExtraFood, b: ExtraFood) => a.name === b.name && a.kcal === b.kcal && a.amount === b.amount;
-  const left = [...((r.meal === EXTRA ? day.extra : day.plates?.[r.meal]) ?? [])];
-  for (const food of r.foods) {
-    const at = left.findIndex((f) => same(f, food));
-    if (at >= 0) left.splice(at, 1);
-  }
-  const plates = { ...day.plates };
-  if (r.meal !== EXTRA) {
-    if (left.length) plates[r.meal] = left;
-    else delete plates[r.meal];
-  }
-  const fit = Object.fromEntries(Object.entries(day.fit ?? {}).filter(([id, f]) => r.fit[id]?.to !== f.to));
-  return { ...day, ...(r.meal === EXTRA ? { extra: left } : { plates }), fit, asked: { ...day.asked, [shortId(r.id)]: 2 } };
-}
+/** Takes a cheat meal out again that the coach hasn't checked yet. */
+export const withoutRequest = (day: DietDay, r: FoodRequest): DietDay => ({ ...takeOut(day, r.meal, r.foods), asked: { ...day.asked, [shortId(r.id)]: 2 } });
 
 /** Everything in the day, as planned and eaten, with the food outside the plan. */
 export function wholeDay(view: ReturnType<typeof dayView>, extra: ExtraFood[] = []) {
